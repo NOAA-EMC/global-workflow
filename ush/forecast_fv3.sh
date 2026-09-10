@@ -229,14 +229,7 @@ FV3_predet() {
 
     # Conserve total energy as heat globally
     consv_te=${consv_te:-1.} # range 0.-1., 1. will restore energy to orig. val. before physics
-    if [[ "${DO_NEST:-NO}" == "YES" ]]; then
-        consv_te=0
-        k_split=${k_split:-1}
-        k_split_nest=${k_split_nest:-4}
-    else
-        consv_te=${consv_te:-1.} # range 0.-1., 1. will restore energy to orig. val. before physics
-        k_split=${k_split:-2}
-    fi
+    k_split=${k_split:-2}
 
     # time step parameters in FV3
     n_split=${n_split:-5}
@@ -402,14 +395,6 @@ FV3_predet() {
             cpreq "${FIXugwd}/${CASE}/${CASE}_oro_data_ls.tile${tt}.nc" "${DATA}/INPUT/oro_data_ls.tile${tt}.nc"
             cpreq "${FIXugwd}/${CASE}/${CASE}_oro_data_ss.tile${tt}.nc" "${DATA}/INPUT/oro_data_ss.tile${tt}.nc"
         done
-    fi
-
-    if [[ "${DO_NEST:-NO}" == "YES" ]]; then
-        ${NLN} "${DATA}/INPUT/oro_data.tile7.nc" "${DATA}/INPUT/oro_data.nest02.tile7.nc"
-        ${NLN} "${DATA}/INPUT/${CASE}_grid.tile7.nc" "${DATA}/INPUT/${CASE}_grid.nest02.tile7.nc"
-        ${NLN} "${DATA}/INPUT/${CASE}_grid.tile7.nc" "${DATA}/INPUT/grid.nest02.tile7.nc"
-        ${NLN} "${DATA}/INPUT/oro_data_ls.tile7.nc" "${DATA}/INPUT/oro_data_ls.nest02.tile7.nc"
-        ${NLN} "${DATA}/INPUT/oro_data_ss.tile7.nc" "${DATA}/INPUT/oro_data_ss.nest02.tile7.nc"
     fi
 
     # NoahMP table
@@ -917,10 +902,6 @@ EOF
                 else
                     ${NLN} "${COMOUT_ATMOS_MASTER}/${RUN}.t${cyc}z.master.f${FH3}.grib2" "${DATAoutput}/FV3ATM_OUTPUT/GFSPRS.GrbF${FH2}"
                     ${NLN} "${COMOUT_ATMOS_MASTER}/${RUN}.t${cyc}z.sflux.f${FH3}.grib2" "${DATAoutput}/FV3ATM_OUTPUT/GFSFLX.GrbF${FH2}"
-                    if [[ "${DO_NEST:-NO}" == "YES" ]]; then
-                        ${NLN} "${COMOUT_ATMOS_MASTER}/${RUN}.t${cyc}z.master.nest.f${FH3}.grib2" "${DATAoutput}/FV3ATM_OUTPUT/GFSPRS.GrbF${FH2}.nest02"
-                        ${NLN} "${COMOUT_ATMOS_MASTER}/${RUN}.t${cyc}z.sflux.nest.f${FH3}.grib2" "${DATAoutput}/FV3ATM_OUTPUT/GFSFLX.GrbF${FH2}.nest02"
-                    fi
                 fi
             fi
         done
@@ -966,14 +947,7 @@ FV3_nml() {
     source "${USHglobal}/parsing_namelists_fv3.sh"
     source "${USHglobal}/parsing_model_configure_fv3.sh"
 
-    # Call the appropriate namelist functions
-    if [[ "${DO_NEST:-NO}" == "YES" ]]; then
-        source "${USHglobal}/parsing_namelists_fv3_nest.sh"
-        FV3_namelists_nest global
-        FV3_namelists_nest nest
-    else
-        FV3_namelists
-    fi
+    FV3_namelists
     FV3_model_configure
 
     echo "SUB ${FUNCNAME[0]}: FV3 name lists and model configure file created"
