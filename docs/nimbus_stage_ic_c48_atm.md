@@ -112,51 +112,15 @@ git -C sorc/gdas.cd submodule update --init sorc/jcb
 `link_workflow.sh` creates the links in `parm/` and `fix/` (the `fix` links
 point into `/lfs-c1b/global_workflow_data/fix`).
 
-## 5. Create the three input files
+## 5. Create the batch script
 
-Create these files in `${WORKDIR}` (not inside the clone). They use the
-environment variables `WORKDIR` and `RUNTESTS`, which the batch script sets, so
-they do not need to be edited.
+The experiment is defined by the existing CI case
+`global-workflow/dev/ci/cases/pr/C48_ATM.yaml`, and the Nimbus defaults in
+`dev/workflow/hosts/nimbus.yaml` already point at the shared data and at your
+output directory, so the batch script is the only file you need to create.
 
-`${WORKDIR}/C48_ATM.yaml`: the experiment definition.
-
-```yaml
-experiment:
-  net: gfs
-  mode: forecast-only
-  pslot: {{ 'pslot' | getenv }}
-  app: ATM
-  resdetatmos: 48
-  comroot: {{ 'RUNTESTS' | getenv }}/COMROOT
-  expdir: {{ 'RUNTESTS' | getenv }}/EXPDIR
-  idate: 2021032312
-  edate: 2021032312
-  gwrc: {{ 'WORKDIR' | getenv }}/gwrc
-  yaml: {{ HOMEglobal }}/dev/ci/cases/yamls/gfs_defaults_ci.yaml
-
-workflow:
-  engine: rocoto
-  rocoto:
-    maxtries: 2
-    cyclethrottle: 3
-    taskthrottle: 25
-    verbosity: 2
-```
-
-`${WORKDIR}/gwrc`: your user settings. The default `HOMEDIR` of the Nimbus host
-file (`/work/${USER}`) does not exist for most users, and `setup_workflow.py`
-requires it to be writable.
-
-```yaml
-user:
-  HOMEDIR: '{{ 'WORKDIR' | getenv }}'
-  STMP: '{{ 'RUNTESTS' | getenv }}/stmp'
-  PTMP: '{{ 'RUNTESTS' | getenv }}/ptmp'
-  NOSCRUB: 'default'
-  HPSS_PROJECT: 'default'
-```
-
-`${WORKDIR}/stage_ic.sbatch`: the batch script.
+Create `${WORKDIR}/stage_ic.sbatch` (next to the `global-workflow` clone, not
+inside it). It does not need to be edited.
 
 ```bash
 #!/bin/bash
@@ -169,12 +133,12 @@ user:
 #SBATCH --job-name=c48_atm_stage_ic
 #SBATCH --output=%x.%j.out
 
-# Submit this script from WORKDIR; Slurm starts the job in the submit directory
-export WORKDIR="${SLURM_SUBMIT_DIR}"
-# Per-user output area (EXPDIR, COMROOT, RUNDIRS); /lfs-c1b/global_workflow_exp_data is writable by everyone
+# Submit this script from the directory that contains the global-workflow clone
+export HOMEglobal="${SLURM_SUBMIT_DIR}/global-workflow"
+
+# Per-user output area (EXPDIR, COMROOT, RUNDIRS); same path as HOMEDIR in dev/workflow/hosts/nimbus.yaml
 export RUNTESTS="/lfs-c1b/global_workflow_exp_data/${USER%_hpc_noaa_gov}"
 mkdir -p "${RUNTESTS}" || exit 1
-export HOMEglobal="${WORKDIR}/global-workflow"
 
 # Compute nodes (wcoss3-compute-*) are not matched by detect_machine.sh
 export MACHINE_ID="nimbus"
@@ -182,12 +146,12 @@ export MACHINE_ID="nimbus"
 # Set up the workflow environment (modules, PYTHONPATH)
 source "${HOMEglobal}/dev/ush/gw_setup.sh"
 
-# Create the experiment. This must run before the job variables below are
-# exported: setup_workflow ignores config.base values already set in the
-# environment (HOMEglobal is therefore removed for this one command).
+# Create the experiment from the C48_ATM CI case. This must run before the job
+# variables below are exported: setup_workflow ignores config.base values
+# already set in the environment (HOMEglobal is removed for this one command).
 export pslot="c48_atm"
 env -u HOMEglobal python "${HOMEglobal}/dev/workflow/create_experiment.py" \
-  --yaml "${WORKDIR}/C48_ATM.yaml" --overwrite || exit 1
+  --yaml "${HOMEglobal}/dev/ci/cases/pr/C48_ATM.yaml" --overwrite || exit 1
 
 # Extra python modules used by the stage_ic task
 module load py-packaging/26.2 py-six/1.17.0 py-python-dateutil/2.9.0.post0 py-pandas/3.0.3 \
@@ -215,8 +179,8 @@ mkdir -p "${DATAROOT}"
 
 ## 6. Submit the job
 
-Run on a submit node, from `${WORKDIR}` (the script uses the submit directory as
-`WORKDIR`).
+Run on a submit node, from `${WORKDIR}` (the script finds the clone in the
+submit directory).
 
 ```bash
 cd "${WORKDIR}"
@@ -266,6 +230,6 @@ keep manual edits there.
 | Lmod `The following module(s) are unknown` | `MACHINE_ID` is not `nimbus`, so the WCOSS2 modules were requested. Keep `export MACHINE_ID="nimbus"` in the script. |
 | `ModuleNotFoundError: No module named 'wxflow'` or `'jcb'` | A submodule is missing. Repeat the `git submodule update` commands in section 4. |
 | `ufs.configure.atm.IN either doesn't exist` | `link_workflow.sh` was not run (section 4). |
-| `The HOMEDIR path ... cannot be written to` | The `gwrc` file is missing or not found. It must be at `${WORKDIR}/gwrc`. |
+| `The HOMEDIR path ... cannot be written to` | `/lfs-c1b/global_workflow_exp_data` is missing or not writable (see section 3), or a `~/.gwrc` file overrides `HOMEDIR`. |
 | `Target file '/work/global_workflow_data/...' does not exist` | The experiment was created with old settings. Make sure you cloned this branch (data paths are `/lfs-c1b/global_workflow_data`) and resubmit. |
 | `KeyError: 'EXPDIR'` or `'HOMEglobal'` from `setup_workflow.py` | `EXPDIR` or `HOMEglobal` was exported before `create_experiment.py` ran. Keep the order used in the batch script. |
