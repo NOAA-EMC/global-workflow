@@ -13,9 +13,9 @@ while getopts ":j:dv" option; do
         d)
             _opts+="-c -DCMAKE_BUILD_TYPE=Debug "
             if [[ "${MACHINE_ID}" == "nimbus" || "${MACHINE_ID}" == "wcoss2" ]]; then
-               export CMAKE_TOOLCHAIN_FILE="${HOMEglobal_}/sorc/nco-debug-gdas-${MACHINE_ID}.cmake"
+                export CMAKE_TOOLCHAIN_FILE="${HOMEglobal_}/sorc/nco-debug-gdas-${MACHINE_ID}.cmake"
             fi
-	    ;;
+            ;;
         j) BUILD_JOBS=${OPTARG} ;;
         v) _opts+="-v " ;;
         :)
