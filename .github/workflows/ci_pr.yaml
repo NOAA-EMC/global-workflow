@@ -38,7 +38,7 @@ jobs:
     timeout-minutes: 5
 
     # Restricts to only run on master repository
-    if: github.repository == 'WalterKolczynski-NOAA/global-workflow'
+    if: github.repository == 'NOAA-EMC/global-workflow'
 
     steps:
       - name: Approval
