@@ -4,14 +4,18 @@ set -eux
 # shellcheck disable=SC2155
 readonly HOMEglobal_=$(cd "$(dirname "$(readlink -f -n "${BASH_SOURCE[0]}")")/.." && pwd -P)
 
+source "${HOMEglobal_}/ush/detect_machine.sh"
+
 OPTIND=1
 _opts="-f " # forces a clean build
 while getopts ":j:dv" option; do
     case "${option}" in
         d)
             _opts+="-c -DCMAKE_BUILD_TYPE=Debug "
-            export CMAKE_TOOLCHAIN_FILE="${HOMEglobal_}/sorc/nco-debug-gdas.cmake"
-            ;;
+            if [[ "${MACHINE_ID}" == "nimbus" || "${MACHINE_ID}" == "wcoss2" ]]; then
+               export CMAKE_TOOLCHAIN_FILE="${HOMEglobal_}/sorc/nco-debug-gdas-${MACHINE_ID}.cmake"
+            fi
+	    ;;
         j) BUILD_JOBS=${OPTARG} ;;
         v) _opts+="-v " ;;
         :)
@@ -23,8 +27,6 @@ while getopts ":j:dv" option; do
     esac
 done
 shift $((OPTIND - 1))
-
-source "${HOMEglobal_}/ush/detect_machine.sh"
 
 # double quoting opts will not work since it is a string of options
 # shellcheck disable=SC2086
