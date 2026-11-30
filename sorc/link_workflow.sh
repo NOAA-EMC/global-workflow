@@ -88,21 +88,13 @@ fi
 #------------------------------
 case "${machine}" in
     "wcoss2") FIX_DIR="/lfs/h2/emc/global/noscrub/emc.global/FIX/fix" ;;
-    "nimbus") FIX_DIR="/work/global_workflow_data/fix" ;;
+    "nimbus") FIX_DIR="/lfs-c1b/global_workflow_data/fix" ;;
     "hera" | "ursa") FIX_DIR="/scratch3/NCEPDEV/global/role.glopara/fix" ;;
     "orion") FIX_DIR="/work2/noaa/global/role-global/fix" ;;
     "hercules") FIX_DIR="/work2/noaa/global/role-global/fix" ;;
     "gaeac5") FIX_DIR="/gpfs/f5/ufs-ard/world-shared/global/glopara/data/fix" ;;
     "gaeac6") FIX_DIR="/gpfs/f6/drsa-precip3/world-shared/role.glopara/fix" ;;
     "noaacloud") FIX_DIR="/lustre/fix" ;;
-    "nimbus")
-        # TODO: Set the default once FIX files are staged on Nimbus
-        FIX_DIR="${FIX_DIR:-}"
-        if [[ -z "${FIX_DIR}" ]]; then
-            echo "FATAL: FIX files are not yet staged on Nimbus; export FIX_DIR to override"
-            exit 1
-        fi
-        ;;
     *)
         echo "FATAL: Unknown target machine ${machine}, couldn't set FIX_DIR"
         exit 1

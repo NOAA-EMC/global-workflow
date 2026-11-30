@@ -1,17 +1,17 @@
 # Paths
-DMPDIR: '/work/global_workflow_data'
-IODADIR: '/work/global_workflow_data'
-BASE_GIT: '/work/global_workflow_data'
-BASE_DATA: '/work/global_workflow_data'
-BASE_IC: '/work/global_workflow_data/ICSDIR'
-AERO_INPUTS_DIR: '/work/global_workflow_data/fix'
-PACKAGEROOT: '/work/global_workflow_data'
+DMPDIR: '/lfs-c1b/global_workflow_data'
+IODADIR: '/lfs-c1b/global_workflow_data'
+BASE_GIT: '/lfs-c1b/global_workflow_data'
+BASE_DATA: '/lfs-c1b/global_workflow_data'
+BASE_IC: '/lfs-c1b/global_workflow_data/ICSDIR'
+AERO_INPUTS_DIR: '/lfs-c1b/global_workflow_data/fix'
+PACKAGEROOT: '/lfs-c1b/global_workflow_data'
 HOMEDIR: '/work/${USER}'
 STMP: '/work/${USER}/stmp/${machine^^}'
 PTMP: '/work/${USER}/ptmp/${machine^^}'
 NOSCRUB: '${HOMEDIR}'
-COMINsyn: '/work/global_workflow_data'
-COMINnam: '/work/global_workflow_data'
+COMINsyn: '/lfs-c1b/global_workflow_data'
+COMINnam: '/lfs-c1b/global_workflow_data'
 # BQS properties
 SCHEDULER: slurm
 QUEUE: generalPool

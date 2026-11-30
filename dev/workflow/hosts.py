@@ -79,7 +79,7 @@ class Host:
                 print(f'Detected host {machine}; assuming this is a GitHub runner.')
                 self.machine = 'HERA'
 
-        elif os.path.exists('/work/global_workflow_data'):
+        elif os.path.exists('/lfs-c1b/global_workflow_data'):
             self.machine = 'NIMBUS'
         elif os.path.exists('/work/noaa'):
             # Orion or Hercules

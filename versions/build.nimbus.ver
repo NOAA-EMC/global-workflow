@@ -1,18 +1,12 @@
 #!/bin/bash
 # Build version file for NIMBUS (Spack-Stack nco-sci-oneapi-2026.1.0)
-# NOTE: Self-contained; do NOT source spack.ver (it would override these versions)
-
-# Module paths (TODO: replace personal stack path once an official install exists)
-export intel_modulepath="/opt/intel/oneapi/modulefiles"
-export stack_core_path="/lfs/work/alexander_richert/stack/spack-stack/envs/nco-sci-oneapi-2026.1.0/modules_flat/Core"
 
 export stack_intel_ver=2026.1.1
 export stack_intel_mpi_ver=2021.18
 export stack_python_ver=3.11.15
+
 export cmake_ver=3.31.11
 export git_lfs_ver=3.7.1
-export libpng_ver=1.6.55
-export wgrib2_ver=3.8.0
 
 # Core I/O & Compression
 export zlib_ver=1.3.2
@@ -40,7 +34,6 @@ export gsl_lite_ver=0.41.0
 
 # NCEPLIBS
 export bacio_ver=2.4.1
-export bufr_ver=12.3.0
 export sp_ver=2.5.0
 export ip_ver=5.4.0
 export w3emc_ver=2.13.0
@@ -48,21 +41,10 @@ export g2_ver=3.5.1
 export g2tmpl_ver=1.17.0
 export nemsio_ver=2.5.5
 export sigio_ver=2.3.3
-export wrf_io_ver=1.3.0
 export gsi_ncdiag_ver=1.1.3
-export ncdiag_ver="${gsi_ncdiag_ver}" # name read by GSI common modulefiles
 export crtm_ver=2.4.0.1
 export wgrib2_ver=3.8.0
 export grib_util_ver=1.4.0
-# TODO: Verify these exist in nco-sci-oneapi-2026.1.0 (needed by GSI/gfs_utils/UFS);
-#       modulefile defaults are used while unset
-# export sfcio_ver=1.4.2
-# export wrf_io_ver=1.2.0
-# export ncio_ver=1.1.2
-# export landsfcutil_ver=2.4.2
-# export nemsiogfs_ver=2.5.3
-# export gftl_shared_ver=1.9.0
-# export scotch_ver=7.0.4
 
 # Earth System Modeling
 export esmf_ver=8.8.0
