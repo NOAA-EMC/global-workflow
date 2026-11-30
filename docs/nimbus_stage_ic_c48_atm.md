@@ -71,6 +71,17 @@ The fix files, observations and initial conditions are shared by everyone in
 `/lfs-c1b/global_workflow_data`. You only need to read them. Do not copy them
 into your own directory.
 
+The output of the job (`EXPDIR`, `COMROOT` and `RUNDIRS`) goes to
+`/lfs-c1b/global_workflow_exp_data/<your name>`. Check that you can write there:
+
+```bash
+ls -ld /lfs-c1b/global_workflow_exp_data
+```
+
+It should show `drwxrwxrwt` (writable by everyone, sticky bit). If the directory
+does not exist, an administrator has to create it with
+`mkdir /lfs-c1b/global_workflow_exp_data && chmod 1777 /lfs-c1b/global_workflow_exp_data`.
+
 ```bash
 ls /lfs-c1b/global_workflow_data
 ls /lfs-c1b/global_workflow_data/ICSDIR/C48/20250808/gfs.20210323/12/model/atmos/input
@@ -153,7 +164,9 @@ user:
 
 # Submit this script from WORKDIR; Slurm starts the job in the submit directory
 export WORKDIR="${SLURM_SUBMIT_DIR}"
-export RUNTESTS="${WORKDIR}/run"
+# Per-user output area (EXPDIR, COMROOT, RUNDIRS); /lfs-c1b/global_workflow_exp_data is writable by everyone
+export RUNTESTS="/lfs-c1b/global_workflow_exp_data/${USER%_hpc_noaa_gov}"
+mkdir -p "${RUNTESTS}" || exit 1
 export HOMEglobal="${WORKDIR}/global-workflow"
 
 # Compute nodes (wcoss3-compute-*) are not matched by detect_machine.sh
@@ -217,22 +230,25 @@ To run the same script interactively on a compute node, use
 ```bash
 sacct -j <jobid> -o JobID,State,ExitCode,Elapsed
 grep -E "End JGLOBAL_STAGE_IC|Traceback" "${WORKDIR}"/c48_atm_stage_ic.<jobid>.out
-ls "${WORKDIR}"/run/COMROOT/c48_atm/gfs.20210323/12/model/atmos/input
+ls "/lfs-c1b/global_workflow_exp_data/${USER%_hpc_noaa_gov}"/COMROOT/c48_atm/gfs.20210323/12/model/atmos/input
 ```
 
 The job succeeded when `sacct` shows `COMPLETED 0:0`, the log contains
 `End JGLOBAL_STAGE_IC ... with error code 0`, and the `input` directory contains
 `gfs_ctrl.nc`, `gfs_data.tile[1-6].nc` and `sfc_data.tile[1-6].nc`.
 
-Results are written under `${WORKDIR}/run`:
+Results are written under `/lfs-c1b/global_workflow_exp_data/<your name>` (your
+user name without `_hpc_noaa_gov`). The batch script creates this directory;
+`/lfs-c1b/global_workflow_exp_data` is writable by everyone, and the sticky bit
+stops other users from deleting your directory.
 
-| Path | Content |
+| Path (under `<your name>`) | Content |
 | --- | --- |
-| `run/EXPDIR/c48_atm` | Experiment directory (`config.*`, `c48_atm.xml`) |
-| `run/COMROOT/c48_atm` | Staged initial conditions (links to the shared data) |
-| `run/stmp/RUNDIRS/c48_atm` | Job working directory |
+| `EXPDIR/c48_atm` | Experiment directory (`config.*`, `c48_atm.xml`) |
+| `COMROOT/c48_atm` | Staged initial conditions (links to the shared data) |
+| `stmp/RUNDIRS/c48_atm` | Job working directory |
 
-Resubmitting the job recreates `run/EXPDIR/c48_atm` (`--overwrite`), so do not
+Resubmitting the job recreates `EXPDIR/c48_atm` (`--overwrite`), so do not
 keep manual edits there.
 
 ## Troubleshooting
