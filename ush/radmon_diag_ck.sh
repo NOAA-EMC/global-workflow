@@ -73,7 +73,7 @@ radstat_contents=$(tar -tf "${radstat_file}" | grep -Po '(?<=diag_).*(?=_ges.*)'
 #---------------------------------------------
 #  load contents of satype_file into an array
 #
-readarray -t satype_contents < "${satype_file}"
+IFS=$' \t\n' read -r -d '' -a satype_contents < <(tr -d '\r' < "${satype_file}" && printf '\0') || true
 
 #-------------------------------------------------
 #  compare $satype_contents and $radstat_contents
