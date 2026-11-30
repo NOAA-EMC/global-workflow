@@ -10,12 +10,19 @@ case (GFS, 2021-03-23 12Z) as a Slurm batch job on Nimbus. The job:
 
 Each step states where it runs:
 
-- **Login node**: `wcoss3-login-*`. Use it only for short commands.
-- **Compute node**: a Slurm batch job in the `compute-c1b` partition.
+- **Submit node**: any of the `wcoss3-compute-c1b-01` ... `wcoss3-compute-c1b-15`
+  nodes. Log in to one of them (for example
+  `ssh <your user name>@wcoss3-compute-c1b-01`) and do all the setup steps and
+  the `sbatch` submission there. These nodes see `/lfs-c1b`, have `sbatch`,
+  `git` and network access, and your `eae-users` account. Do not use the
+  `wcoss3-login-*` nodes: they mount a different `/work` filesystem than the
+  `compute-c1b` batch nodes.
+- **Batch job**: the Slurm job itself, which runs in the `compute-c1b`
+  partition (`wcoss3-compute-h4d-c1b-*` nodes).
 
 ## 1. Check your Slurm access
 
-Run on a login node.
+Run on a submit node.
 
 ```bash
 sacctmgr show assoc user=${USER} format=user,account,partition,qos
@@ -36,9 +43,9 @@ Useful Slurm commands:
 
 ## 2. Create your work directory
 
-Only `/lfs-c1b` is visible from the `compute-c1b` compute nodes, so everything
-must live there. `/work` is a different filesystem (`wcoss3fs`) and is not
-mounted on these nodes.
+Run on a submit node. Only `/lfs-c1b` is shared with the `compute-c1b` batch
+nodes, so everything must live there. The `/work` seen from the `wcoss3-login-*`
+nodes is a different filesystem (`wcoss3fs`) that the batch nodes cannot see.
 
 The directory name is your user name without the `_hpc_noaa_gov` suffix.
 
@@ -89,7 +96,7 @@ ls /lfs-c1b/global_workflow_data/ICSDIR/C48/20250808/gfs.20210323/12/model/atmos
 
 ## 4. Clone this branch
 
-Run on a login node, in `${WORKDIR}`. Only the submodules the job needs are
+Run on a submit node, in `${WORKDIR}`. Only the submodules the job needs are
 initialized (`wxflow`, `ufs_model.fd` for the `parm/ufs` templates, and `jcb`
 inside `gdas.cd`).
 
@@ -208,7 +215,7 @@ mkdir -p "${DATAROOT}"
 
 ## 6. Submit the job
 
-Run on a login node, from `${WORKDIR}` (the script uses the submit directory as
+Run on a submit node, from `${WORKDIR}` (the script uses the submit directory as
 `WORKDIR`).
 
 ```bash
@@ -221,9 +228,9 @@ squeue -u ${USER}
 `${WORKDIR}/c48_atm_stage_ic.<jobid>.out`. The job takes under a minute once it
 starts.
 
-To run the same script interactively on a compute node, use
+To run the same script interactively on a batch node, use
 `srun -A eae-users -p compute-c1b -N1 -n1 -t 15 ./stage_ic.sbatch` instead of
-`sbatch`. Do not run it on a login node.
+`sbatch`. Do not run it directly on the submit node.
 
 ## 7. Check the result
 
