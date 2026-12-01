@@ -15,22 +15,22 @@
 # If HOMEglobal is not given, it is read from the experiment XML (${EXPDIR}/${pslot}.xml),
 # so the experiment must be created (setup_expt.py and setup_xml.py) before running this job.
 while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --pslot) pslot="$2" ;;
-    --runtests) RUNTESTS="$2" ;;
-    --homeglobal) HOMEglobal="$2" ;;
-    --expdir) EXPDIR="$2" ;;
-    --comroot) COMROOT="$2" ;;
-    *)
-      echo "Unknown option: $1" >&2
-      exit 1
-      ;;
-  esac
-  if [[ $# -lt 2 ]]; then
-    echo "Missing value for $1" >&2
-    exit 1
-  fi
-  shift 2
+    case "$1" in
+        --pslot) pslot="$2" ;;
+        --runtests) RUNTESTS="$2" ;;
+        --homeglobal) HOMEglobal="$2" ;;
+        --expdir) EXPDIR="$2" ;;
+        --comroot) COMROOT="$2" ;;
+        *)
+            echo "Unknown option: $1" >&2
+            exit 1
+            ;;
+    esac
+    if [[ $# -lt 2 ]]; then
+        echo "Missing value for $1" >&2
+        exit 1
+    fi
+    shift 2
 done
 
 # Per-user output area (EXPDIR, COMROOT, RUNDIRS); same path as HOMEDIR in dev/workflow/hosts/nimbus.yaml
