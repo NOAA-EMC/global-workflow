@@ -28,11 +28,8 @@ export gcyc=${GDATE:8:2}
 if [[ "${RUN_ENVIR:-emc}" == "nco" ]]; then
     COMINobsproc=$(compath.py "${envir}/obsproc/${obsproc_ver}")/"${RUN}.${PDY}/${cyc}/atmos"
     declare -rx COMINobsproc
-    COMINobsproc_PREV=$(compath.py "${envir}/obsproc/${obsproc_ver}")/"${RUN}.${gPDY}/${gcyc}/atmos"
-    declare -rx COMINobsproc_PREV
 else
     declare -rx COMINobsproc="${DMPDIR}/${RUN}.${PDY}/${cyc}/atmos"
-    declare -rx COMINobsproc_PREV="${DMPDIR}/${RUN}.${gPDY}/${gcyc}/atmos"
 fi
 declare -rx COMOUT_OBS="${ROTDIR}/${RUN}.${PDY}/${cyc}/obs"
 declare -rx COMIN_OBS_PREV="${ROTDIR}/${RUN}.${gPDY}/${gcyc}/obs"
