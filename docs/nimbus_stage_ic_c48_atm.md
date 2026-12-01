@@ -59,9 +59,27 @@ ls -ld "${WORKDIR}"
 ```
 
 The directory must be owned by you and writable by you, for example
-`drwxr-xr-x ... <your user> ...`. `/lfs-c1b/work` itself is owned by root, so if
-`${WORKDIR}` does not exist or has the wrong owner, ask an administrator to
-create it and change its owner to you.
+`drwxr-xr-x ... <your user> ...`. `/lfs-c1b/work` itself is owned by root, so
+you cannot create `${WORKDIR}` there without administrator access.
+
+If `${WORKDIR}` does not exist, create it and change the owner to your account:
+
+```bash
+sudo mkdir -p "${WORKDIR}"
+sudo chown "${USER}:$(id -gn)" "${WORKDIR}"
+ls -ld "${WORKDIR}"
+```
+
+If `${WORKDIR}` already exists but is owned by a different user or group, change
+it to your account:
+
+```bash
+sudo chown "${USER}:$(id -gn)" "${WORKDIR}"
+ls -ld "${WORKDIR}"
+```
+
+Do not change the ownership of `/lfs-c1b/work` itself. Use `sudo` only for
+creating or correcting your own work directory.
 
 ## 3. Check the shared data
 
