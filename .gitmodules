@@ -28,8 +28,8 @@
   branch = feature/nimbus 
 [submodule "sorc/gdas.cd"]
   path = sorc/gdas.cd
-  url = https://github.com/AntonMFernando-NOAA/GDASApp.git
-  branch = nimbus_v17_compute_build
+  url = https://github.com/NOAA-EMC/GDASApp.git
+  branch = feature/v17_nimbus
   #branch = release/gfs.v17
   ignore = dirty
 [submodule "sorc/gsi_utils.fd"]
