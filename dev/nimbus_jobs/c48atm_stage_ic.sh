@@ -39,9 +39,10 @@ export pslot="${pslot:-c48_atm}"
 export EXPDIR="${EXPDIR:-${RUNTESTS}/EXPDIR/${pslot}}"
 export COMROOT="${COMROOT:-${RUNTESTS}/COMROOT}"
 
-# #SBATCH cannot expand variables, so send job output to EXPDIR from here
-mkdir -p "${EXPDIR}" || exit 1
-exec > "${EXPDIR}/${SLURM_JOB_NAME}.${SLURM_JOB_ID}.out" 2>&1
+# #SBATCH cannot expand variables, so send job output to COMROOT/<pslot>/logs from here
+logdir="${COMROOT}/${pslot}/logs"
+mkdir -p "${logdir}" || exit 1
+exec > "${logdir}/${SLURM_JOB_NAME}.${SLURM_JOB_ID}.out" 2>&1
 
 if [[ -z "${HOMEglobal:-}" ]]; then
     xml="${EXPDIR}/${pslot}.xml"
