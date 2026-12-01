@@ -65,7 +65,7 @@ source "${HOMEglobal}/dev/ush/gw_setup.sh"
 
 # Extra python modules used by the stage_ic task
 module load py-packaging/26.2 py-six/1.17.0 py-python-dateutil/2.9.0.post0 py-pandas/3.0.3 \
-  py-xarray/2022.3.0 py-f90nml/1.4.3 py-certifi/2026.2.25 py-cftime/1.6.4 py-netcdf4/1.7.2
+    py-xarray/2022.3.0 py-f90nml/1.4.3 py-certifi/2026.2.25 py-cftime/1.6.4 py-netcdf4/1.7.2
 
 export PYTHONPATH="${HOMEglobal}/ush/python:${HOMEglobal}/sorc/gdas.cd/sorc/jcb/src:${PYTHONPATH}"
 
