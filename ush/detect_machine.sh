@@ -55,6 +55,7 @@ case $(hostname -f) in
     discover3[1-5].prv.cube) MACHINE_ID=discover ;; ### discover31-35
 
     wcoss3-login-[0-9]*) MACHINE_ID=nimbus ;; ### nimbus login nodes
+    wcoss3-compute-*) MACHINE_ID=nimbus ;; ### nimbus compute nodes
 
     *) MACHINE_ID=UNKNOWN ;;                        # Unknown platform
 esac
