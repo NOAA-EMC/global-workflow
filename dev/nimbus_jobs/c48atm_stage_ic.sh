@@ -44,16 +44,16 @@ mkdir -p "${EXPDIR}" || exit 1
 exec > "${EXPDIR}/${SLURM_JOB_NAME}.${SLURM_JOB_ID}.out" 2>&1
 
 if [[ -z "${HOMEglobal:-}" ]]; then
-  xml="${EXPDIR}/${pslot}.xml"
-  if [[ ! -f "${xml}" ]]; then
-    echo "HOMEglobal not given and ${xml} not found; use --homeglobal or create the experiment XML" >&2
-    exit 1
-  fi
-  HOMEglobal="$(sed -n 's|.*<name>HOMEglobal</name><value>\(.*\)</value>.*|\1|p' "${xml}" | head -n 1)"
-  if [[ -z "${HOMEglobal}" ]]; then
-    echo "HOMEglobal not found in ${xml}; use --homeglobal" >&2
-    exit 1
-  fi
+    xml="${EXPDIR}/${pslot}.xml"
+    if [[ ! -f "${xml}" ]]; then
+        echo "HOMEglobal not given and ${xml} not found; use --homeglobal or create the experiment XML" >&2
+        exit 1
+    fi
+    HOMEglobal="$(sed -n 's|.*<name>HOMEglobal</name><value>\(.*\)</value>.*|\1|p' "${xml}" | head -n 1)"
+    if [[ -z "${HOMEglobal}" ]]; then
+        echo "HOMEglobal not found in ${xml}; use --homeglobal" >&2
+        exit 1
+    fi
 fi
 export HOMEglobal
 
