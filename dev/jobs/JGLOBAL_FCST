@@ -36,6 +36,9 @@ export DATArestart="${DATAjob}/restart"
 if [[ ! -d "${DATArestart}" ]]; then mkdir -p "${DATArestart}"; fi
 export DATAoutput="${DATAjob}/output"
 if [[ ! -d "${DATAoutput}" ]]; then mkdir -p "${DATAoutput}"; fi
+if [[ -s "${DATAjob}/fcst_finalized_seg${FCST_SEGMENT:-0}" ]]; then
+    mv "${DATAjob}/fcst_finalized_seg${FCST_SEGMENT:-0}" "${DATAjob}/failed_fcst_finalized_seg${FCST_SEGMENT:-0}"
+fi
 
 ##############################################
 # Begin JOB SPECIFIC work
