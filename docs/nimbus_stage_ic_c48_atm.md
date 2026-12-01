@@ -162,7 +162,7 @@ export PYTHONPATH="${HOMEglobal}/ush/python:${HOMEglobal}/sorc/gdas.cd/sorc/jcb/
 # Job variables for stage_ic
 export EXPDIR="${RUNTESTS}/EXPDIR/${pslot}"
 export COMROOT="${RUNTESTS}/COMROOT"
-export DATAROOT="${RUNTESTS}/stmp/RUNDIRS/${pslot}/gfs.2021032312"
+export DATAROOT="${RUNTESTS}/RUNDIRS/${pslot}/gfs.2021032312"
 export RUN_ENVIR="emc"
 export envir="para"
 export NET="gfs"
@@ -217,7 +217,7 @@ stops other users from deleting your directory.
 | --- | --- |
 | `EXPDIR/c48_atm` | Experiment directory (`config.*`, `c48_atm.xml`) |
 | `COMROOT/c48_atm` | Staged initial conditions (links to the shared data) |
-| `stmp/RUNDIRS/c48_atm` | Job working directory |
+| `RUNDIRS/c48_atm` | Job working directory |
 
 Resubmitting the job recreates `EXPDIR/c48_atm` (`--overwrite`), so do not
 keep manual edits there.

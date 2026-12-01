@@ -70,7 +70,7 @@ module load py-packaging/26.2 py-six/1.17.0 py-python-dateutil/2.9.0.post0 py-pa
 export PYTHONPATH="${HOMEglobal}/ush/python:${HOMEglobal}/sorc/gdas.cd/sorc/jcb/src:${PYTHONPATH}"
 
 # Job variables for stage_ic
-export DATAROOT="${RUNTESTS}/stmp/RUNDIRS/${pslot}/gfs.2021032312"
+export DATAROOT="${RUNTESTS}/RUNDIRS/${pslot}/gfs.2021032312"
 export RUN_ENVIR="emc"
 export envir="para"
 export NET="gfs"
