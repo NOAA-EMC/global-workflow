@@ -153,22 +153,18 @@ export pslot="c48_atm"
 env -u HOMEglobal python "${HOMEglobal}/dev/workflow/create_experiment.py" \
   --yaml "${HOMEglobal}/dev/ci/cases/pr/C48_ATM.yaml" --overwrite || exit 1
 
-# Extra python modules used by the stage_ic task
-module load py-packaging/26.2 py-six/1.17.0 py-python-dateutil/2.9.0.post0 py-pandas/3.0.3 \
-  py-xarray/2022.3.0 py-f90nml/1.4.3 py-certifi/2026.2.25 py-cftime/1.6.4 py-netcdf4/1.7.2
-
 export PYTHONPATH="${HOMEglobal}/ush/python:${HOMEglobal}/sorc/gdas.cd/sorc/jcb/src:${PYTHONPATH}"
 
 # Job variables for stage_ic
 export EXPDIR="${RUNTESTS}/EXPDIR/${pslot}"
 export COMROOT="${RUNTESTS}/COMROOT"
-export DATAROOT="${RUNTESTS}/RUNDIRS/${pslot}/gfs.2021032312"
 export RUN_ENVIR="emc"
 export envir="para"
 export NET="gfs"
 export RUN="gfs"
 export PDY="20210323"
 export cyc="12"
+export DATAROOT="${RUNTESTS}/RUNDIRS/${pslot}/${RUN}.${PDY}${cyc}"
 export job="stage_ic"
 export jobid="${job}.$$"
 
