@@ -397,23 +397,6 @@ if [[ -d "${HOMEglobal}/sorc/gsi_enkf.fd/fix/build_gsinfo" ]]; then
 fi
 
 #------------------------------
-#--add NEXUS files
-#------------------------------
-if [[ -d "${HOMEglobal}/sorc/nexus.fd" ]]; then
-    cd "${HOMEglobal}/parm/chem" || exit 1
-    if [[ -d nexus ]]; then
-        rm -rf nexus
-    fi
-    mkdir -p nexus/gocart
-    cd nexus/gocart || exit 1
-    ${LINK_OR_COPY} "${HOMEglobal}/sorc/nexus.fd/config/gocart/NEXUS_Config.rc.j2" .
-    ${LINK_OR_COPY} "${HOMEglobal}/sorc/nexus.fd/config/gocart/HEMCO_sa_Grid.rc.j2" .
-    ${LINK_OR_COPY} "${HOMEglobal}/sorc/nexus.fd/config/gocart/HEMCO_sa_Time.rc.j2" .
-    ${LINK_OR_COPY} "${HOMEglobal}/sorc/nexus.fd/config/gocart/HEMCO_sa_Diag.rc.j2" .
-    ${LINK_OR_COPY} "${HOMEglobal}/sorc/nexus.fd/config/gocart/HEMCO_sa_Spec.rc.j2" .
-fi
-
-#------------------------------
 #--link executables
 #------------------------------
 
@@ -518,12 +501,6 @@ if [[ -d "${HOMEglobal}/sorc/gdas.cd/install" ]]; then
     mkdir -p "${HOMEglobal}/lib" || exit 1
     cd "${HOMEglobal}/lib" || exit 1
     cp -af "${HOMEglobal}/sorc/gdas.cd/install/lib/." ./
-fi
-
-# NEXUS executable
-if [[ -d "${HOMEglobal}/sorc/nexus.fd/build/bin" ]]; then
-    cd "${HOMEglobal}/exec" || exit 1
-    ${LINK_OR_COPY} "${HOMEglobal}/sorc/nexus.fd/build/bin/nexus" nexus.x
 fi
 
 #------------------------------
