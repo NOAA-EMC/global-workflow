@@ -75,23 +75,23 @@ cd "${WORKDIR}"
 ## 3. Check the shared input data
 
 The fix files, observations and initial conditions are shared by everyone in
-`/lfs-c1b/global_workflow_data`. You only need to read them. Do not copy them
+`/lfs-c1b/work/global-workflow-data/global_workflow_ics`. You only need to read them. Do not copy them
 into your own directory.
 
 The output of the job (`EXPDIR`, `COMROOT` and `RUNDIRS`) goes to
-`/lfs-c1b/global_workflow_exp_data/<your name>`. Check that you can write there:
+`/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/<your name>`. Check that you can write there:
 
 ```bash
-ls -ld /lfs-c1b/global_workflow_exp_data
+ls -ld /lfs-c1b/work/global-workflow-data/global_workflow_exp_data
 ```
 
 It should show `drwxrwxrwt` (writable by everyone, sticky bit). If the directory
 does not exist, an administrator has to create it with
-`mkdir /lfs-c1b/global_workflow_exp_data && chmod 1777 /lfs-c1b/global_workflow_exp_data`.
+`mkdir /lfs-c1b/work/global-workflow-data/global_workflow_exp_data && chmod 1777 /lfs-c1b/work/global-workflow-data/global_workflow_exp_data`.
 
 ```bash
-ls /lfs-c1b/global_workflow_data
-ls /lfs-c1b/global_workflow_data/ICSDIR/C48/20250808/gfs.20210323/12/model/atmos/input
+ls /lfs-c1b/work/global-workflow-data/global_workflow_ics
+ls /lfs-c1b/work/global-workflow-data/global_workflow_ics/ICSDIR/C48/20250808/gfs.20210323/12/model/atmos/input
 ```
 
 ## 4. Clone this branch
@@ -110,7 +110,7 @@ git -C sorc/gdas.cd submodule update --init sorc/jcb
 ```
 
 `link_workflow.sh` creates the links in `parm/` and `fix/` (the `fix` links
-point into `/lfs-c1b/global_workflow_data/fix`).
+point into `/lfs-c1b/work/global-workflow-data/global_workflow_ics/fix`).
 
 ## 5. Create the batch script
 
@@ -137,7 +137,7 @@ inside it). It does not need to be edited.
 export HOMEglobal="${SLURM_SUBMIT_DIR}/global-workflow"
 
 # Per-user output area (EXPDIR, COMROOT, RUNDIRS); same path as HOMEDIR in dev/workflow/hosts/nimbus.yaml
-export RUNTESTS="/lfs-c1b/global_workflow_exp_data/${USER%_hpc_noaa_gov}"
+export RUNTESTS="/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/${USER%_hpc_noaa_gov}"
 mkdir -p "${RUNTESTS}" || exit 1
 
 # Compute nodes (wcoss3-compute-*) are not matched by detect_machine.sh
@@ -201,16 +201,16 @@ To run the same script interactively on a batch node, use
 ```bash
 sacct -j <jobid> -o JobID,State,ExitCode,Elapsed
 grep -E "End JGLOBAL_STAGE_IC|Traceback" "${WORKDIR}"/c48_atm_stage_ic.<jobid>.out
-ls "/lfs-c1b/global_workflow_exp_data/${USER%_hpc_noaa_gov}"/COMROOT/c48_atm/gfs.20210323/12/model/atmos/input
+ls "/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/${USER%_hpc_noaa_gov}"/COMROOT/c48_atm/gfs.20210323/12/model/atmos/input
 ```
 
 The job succeeded when `sacct` shows `COMPLETED 0:0`, the log contains
 `End JGLOBAL_STAGE_IC ... with error code 0`, and the `input` directory contains
 `gfs_ctrl.nc`, `gfs_data.tile[1-6].nc` and `sfc_data.tile[1-6].nc`.
 
-Results are written under `/lfs-c1b/global_workflow_exp_data/<your name>` (your
+Results are written under `/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/<your name>` (your
 user name without `_hpc_noaa_gov`). The batch script creates this directory;
-`/lfs-c1b/global_workflow_exp_data` is writable by everyone, and the sticky bit
+`/lfs-c1b/work/global-workflow-data/global_workflow_exp_data` is writable by everyone, and the sticky bit
 stops other users from deleting your directory.
 
 | Path (under `<your name>`) | Content |
@@ -230,6 +230,6 @@ keep manual edits there.
 | Lmod `The following module(s) are unknown` | `MACHINE_ID` is not `nimbus`, so the WCOSS2 modules were requested. Keep `export MACHINE_ID="nimbus"` in the script. |
 | `ModuleNotFoundError: No module named 'wxflow'` or `'jcb'` | A submodule is missing. Repeat the `git submodule update` commands in section 4. |
 | `ufs.configure.atm.IN either doesn't exist` | `link_workflow.sh` was not run (section 4). |
-| `The HOMEDIR path ... cannot be written to` | `/lfs-c1b/global_workflow_exp_data` is missing or not writable (see section 3), or a `~/.gwrc` file overrides `HOMEDIR`. |
-| `Target file '/work/global_workflow_data/...' does not exist` | The experiment was created with old settings. Make sure you cloned this branch (data paths are `/lfs-c1b/global_workflow_data`) and resubmit. |
+| `The HOMEDIR path ... cannot be written to` | `/lfs-c1b/work/global-workflow-data/global_workflow_exp_data` is missing or not writable (see section 3), or a `~/.gwrc` file overrides `HOMEDIR`. |
+| `Target file '/work/global_workflow_data/...' does not exist` | The experiment was created with old settings. Make sure you cloned this branch (data paths are `/lfs-c1b/work/global-workflow-data/global_workflow_ics`) and resubmit. |
 | `KeyError: 'EXPDIR'` or `'HOMEglobal'` from `setup_workflow.py` | `EXPDIR` or `HOMEglobal` was exported before `create_experiment.py` ran. Keep the order used in the batch script. |

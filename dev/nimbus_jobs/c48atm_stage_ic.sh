@@ -34,7 +34,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 # Per-user output area (EXPDIR, COMROOT, RUNDIRS); same path as HOMEDIR in dev/workflow/hosts/nimbus.yaml
-export RUNTESTS="${RUNTESTS:-/lfs-c1b/global_workflow_exp_data/${USER%_hpc_noaa_gov}}"
+export RUNTESTS="${RUNTESTS:-/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/${USER%_hpc_noaa_gov}}"
 export pslot="${pslot:-c48_atm}"
 export EXPDIR="${EXPDIR:-${RUNTESTS}/EXPDIR/${pslot}}"
 export COMROOT="${COMROOT:-${RUNTESTS}/COMROOT}"

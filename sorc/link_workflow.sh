@@ -88,7 +88,7 @@ fi
 #------------------------------
 case "${machine}" in
     "wcoss2") FIX_DIR="/lfs/h2/emc/global/noscrub/emc.global/FIX/fix" ;;
-    "nimbus") FIX_DIR="/lfs-c1b/global_workflow_data/fix" ;;
+    "nimbus") FIX_DIR="/lfs-c1b/work/global-workflow-data/global_workflow_ics/fix" ;;
     "hera" | "ursa") FIX_DIR="/scratch3/NCEPDEV/global/role.glopara/fix" ;;
     "orion") FIX_DIR="/work2/noaa/global/role-global/fix" ;;
     "hercules") FIX_DIR="/work2/noaa/global/role-global/fix" ;;
