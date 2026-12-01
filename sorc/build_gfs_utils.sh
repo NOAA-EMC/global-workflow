@@ -44,9 +44,7 @@ readonly HOMEglobal_=$(cd "$(dirname "$(readlink -f -n "${BASH_SOURCE[0]}")")" &
 
 source "${HOMEglobal_}/ush/detect_machine.sh"
 
-# The gfs_utils.fd build script runs its own detect_machine.sh, which honors MACHINE
-MACHINE="${MACHINE_ID}" \
-    BUILD_TYPE=${BUILD_TYPE:-"Release"} \
+BUILD_TYPE=${BUILD_TYPE:-"Release"} \
     BUILD_VERBOSE=${BUILD_VERBOSE:-"NO"} \
     BUILD_JOBS=${BUILD_JOBS:-8} \
     "${HOMEglobal_}/sorc/gfs_utils.fd/ush/build.sh"
