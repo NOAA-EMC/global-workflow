@@ -33,6 +33,13 @@ export _calling_script=${_calling_script:-$(basename "${BASH_SOURCE[1]}")}
 source "${USHglobal}/wait_for_file.sh"
 source "${USHglobal}/dataroot_com_path.sh"
 source "${USHglobal}/timer.sh"
+if command -v err_exit > /dev/null 2>&1; then
+    err_exit() {
+        export -n SHELLOPTS
+        command err_exit "$@"
+    }
+    declare -xf err_exit
+fi
 shopt -s nullglob # Allow null globs instead of treating * as literal
 
 ##############################################
