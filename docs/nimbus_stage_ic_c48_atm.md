@@ -237,6 +237,21 @@ sbatch dev/nimbus_jobs/c48atm_stage_ic.sh --pslot C48_ATM_t1
 squeue -u ${USER}
 ```
 
+Advanced users can copy the script anywhere under `/lfs-c1b` and edit a copy
+instead of changing the checked-out branch, for example:
+
+```bash
+cp "${WORKDIR}/global-workflow/dev/nimbus_jobs/c48atm_stage_ic.sh" \
+  "${WORKDIR}/c48_atm_stage_ic_custom.sbatch"
+
+cd "${WORKDIR}"
+sbatch c48_atm_stage_ic_custom.sbatch --pslot C48_ATM_t1
+```
+
+The copy is not tied to its original location: keep `${HOMEglobal}` or
+`--homeglobal` explicit if the script cannot find `${EXPDIR}/<pslot>.xml`, or
+use `--expdir`, `--comroot` and `--runtests` to point to your experiment.
+
 `sbatch` prints `Submitted batch job <jobid>`. The job runs in the
 `compute-c1b` partition with the `eae-users` account (1 core, 15 minutes) and
 takes under a minute once it starts.
