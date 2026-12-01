@@ -35,6 +35,7 @@ else
     declare -rx COMINobsproc_PREV="${DMPDIR}/${RUN}.${gPDY}/${gcyc}/atmos"
 fi
 declare -rx COMOUT_OBS="${ROTDIR}/${RUN}.${PDY}/${cyc}/obs"
+declare -rx COMIN_OBS_PREV="${ROTDIR}/${RUN}.${gPDY}/${gcyc}/obs"
 
 mkdir -p "${COMOUT_OBS}"
 
