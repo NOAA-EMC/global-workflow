@@ -1,28 +1,35 @@
-# Running the `stage_ic` job for C48 ATM on Nimbus (WCOSS3)
+# Running the C48 ATM case on Nimbus (WCOSS3), from scratch
 
-This guide explains how to run the `stage_ic` job of the `C48_ATM` forecast-only
-case (GFS, 2021-03-23 12Z) as a Slurm batch job on Nimbus. The job:
+This guide takes you from an empty directory to a successful `stage_ic` job of
+the `C48_ATM` forecast-only case (GFS, 2021-03-23 12Z) on Nimbus. You will:
 
-1. creates the experiment directories (`setup_expt.py` and `setup_workflow.py`,
-   through `create_experiment.py`), and
-2. runs `JGLOBAL_STAGE_IC`, which links the C48 initial conditions into
-   `COMROOT`.
+1. clone this branch and its submodules,
+2. build the workflow executables (optional for `stage_ic`, see section 5),
+3. create an experiment with `generate_workflows.sh`, and
+4. submit the `stage_ic` job with `sbatch` and check the result.
 
-Each step states where it runs:
+The `stage_ic` job only links the C48 initial conditions into `COMROOT`, so it
+does not need any executable. You need the build when you want to run the
+forecast and the other tasks of the case.
 
-- **Submit node**: any of the `wcoss3-compute-c1b-01` ... `wcoss3-compute-c1b-15`
-  nodes. Log in to one of them (for example
-  `ssh <your user name>@wcoss3-compute-c1b-01`) and do all the setup steps and
-  the `sbatch` submission there. These nodes see `/lfs-c1b`, have `sbatch`,
-  `git` and network access, and your `eae-users` account. Do not use the
-  `wcoss3-login-*` nodes: they mount a different `/work` filesystem than the
-  `compute-c1b` batch nodes.
-- **Batch job**: the Slurm job itself, which runs in the `compute-c1b`
-  partition (`wcoss3-compute-h4d-c1b-*` nodes).
+Where each step runs:
+
+- **Login node** (`wcoss3-login-*`): everything except the job itself, that is
+  the clone, the build, `generate_workflows.sh` and `sbatch`. Builds must run
+  here: the software stack the `compute-c1b` nodes see is only a partial copy of
+  the login stack, so the builds fail there. `generate_workflows.sh` also needs
+  a login node, because only the login nodes are recognized as Nimbus by
+  `ush/detect_machine.sh`.
+- **Batch job**: the Slurm job itself, which runs in the `compute-c1b` partition
+  (`wcoss3-compute-h4d-c1b-*` nodes). The batch script sets `MACHINE_ID=nimbus`
+  itself, so nothing else is needed.
+
+Only `/lfs-c1b` is shared with the `compute-c1b` batch nodes, so the clone and
+all output must live there.
 
 ## 1. Check your Slurm access
 
-Run on a submit node.
+Run on a login node.
 
 ```bash
 sacctmgr show assoc user=${USER} format=user,account,partition,qos
@@ -41,191 +48,237 @@ Useful Slurm commands:
 | `scancel <jobid>` | Cancel a job |
 | `sacct -j <jobid> -o JobID,State,ExitCode,Elapsed` | Result of a finished job |
 
-## 2. Create your work directory
+## 2. Check your work directory
 
-Run on a submit node. Only `/lfs-c1b` is shared with the `compute-c1b` batch
-nodes, so everything must live there. The `/work` seen from the `wcoss3-login-*`
-nodes is a different filesystem (`wcoss3fs`) that the batch nodes cannot see.
-
-The directory name is your user name without the `_hpc_noaa_gov` suffix.
+Run on a login node. The clone must be in `/lfs-c1b/work/<your name>`, where
+`<your name>` is your user name without the `_hpc_noaa_gov` suffix.
 
 ```bash
-export WORKDIR=/lfs-c1b/work/${USER%_hpc_noaa_gov}/c48_atm_stage_ic
-ls -ld "$(dirname "${WORKDIR}")"
+export WORKDIR=/lfs-c1b/work/${USER%_hpc_noaa_gov}
+ls -ld "${WORKDIR}"
 ```
 
-Check the permissions. The directory must be owned by you and writable by you,
-for example `drwxr-xr-x ... <your user> ...`. If it is not, change the owner
-(this needs `sudo`, or ask an administrator):
+The directory must be owned by you and writable by you, for example
+`drwxr-xr-x ... <your user> ...`. `/lfs-c1b/work` itself is owned by root, so if
+`${WORKDIR}` does not exist or has the wrong owner, ask an administrator to
+create it and change its owner to you.
 
-```bash
-sudo chown "${USER}:" "/lfs-c1b/work/${USER%_hpc_noaa_gov}"
-```
-
-`/lfs-c1b/work` itself is owned by root. If `/lfs-c1b/work/<your name>` does not
-exist, an administrator has to create it and change its owner to you.
-
-Then create the work directory:
-
-```bash
-mkdir -p "${WORKDIR}"
-cd "${WORKDIR}"
-```
-
-## 3. Check the shared input data
+## 3. Check the shared data
 
 The fix files, observations and initial conditions are shared by everyone in
-`/lfs-c1b/work/global-workflow-data/global_workflow_ics`. You only need to read them. Do not copy them
-into your own directory.
+`/lfs-c1b/work/global-workflow-data/global_workflow_ics`. You only need to read
+them. Do not copy them into your own directory.
 
-The output of the job (`EXPDIR`, `COMROOT` and `RUNDIRS`) goes to
-`/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/<your name>`. Check that you can write there:
+The output of your experiments goes to
+`/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/<your name>`.
+`global_workflow_exp_data` is writable by everyone, and the sticky bit stops
+other users from deleting your directory. Check both:
 
 ```bash
 ls -ld /lfs-c1b/work/global-workflow-data/global_workflow_exp_data
-```
-
-It should show `drwxrwxrwt` (writable by everyone, sticky bit). If the directory
-does not exist, an administrator has to create it with
-`mkdir /lfs-c1b/work/global-workflow-data/global_workflow_exp_data && chmod 1777 /lfs-c1b/work/global-workflow-data/global_workflow_exp_data`.
-
-```bash
 ls /lfs-c1b/work/global-workflow-data/global_workflow_ics
 ls /lfs-c1b/work/global-workflow-data/global_workflow_ics/ICSDIR/C48/20250808/gfs.20210323/12/model/atmos/input
 ```
 
+`global_workflow_exp_data` should show `drwxrwxrwt`. If it does not exist, an
+administrator has to create it with
+`mkdir /lfs-c1b/work/global-workflow-data/global_workflow_exp_data && chmod 1777 /lfs-c1b/work/global-workflow-data/global_workflow_exp_data`.
+
 ## 4. Clone this branch
 
-Run on a submit node, in `${WORKDIR}`. Only the submodules the job needs are
-initialized (`wxflow`, `ufs_model.fd` for the `parm/ufs` templates, and `jcb`
-inside `gdas.cd`).
+Run on a login node. Start from a fresh shell: if you sourced the Intel oneAPI
+`setvars.sh` earlier in the same shell (for example from your `~/.bashrc`), the
+UFS build picks the wrong compiler (see Troubleshooting).
 
 ```bash
 cd "${WORKDIR}"
 git clone -b nimbus_fix_c48_atm https://github.com/AntonMFernando-NOAA/global-workflow
 cd global-workflow
-git submodule update --init sorc/wxflow sorc/ufs_model.fd sorc/gdas.cd
-git -C sorc/gdas.cd submodule update --init sorc/jcb
-(cd sorc && MACHINE_ID=nimbus ./link_workflow.sh)
+git submodule update --init --recursive -j 10
 ```
 
-`link_workflow.sh` creates the links in `parm/` and `fix/` (the `fix` links
-point into `/lfs-c1b/work/global-workflow-data/global_workflow_ics/fix`).
-
-## 5. Create the batch script
-
-The experiment is defined by the existing CI case
-`global-workflow/dev/ci/cases/pr/C48_ATM.yaml`, and the Nimbus defaults in
-`dev/workflow/hosts/nimbus.yaml` already point at the shared data and at your
-output directory, so the batch script is the only file you need to create.
-
-Create `${WORKDIR}/stage_ic.sbatch` (next to the `global-workflow` clone, not
-inside it). It does not need to be edited.
+This fetches every submodule and takes a while. The `stage_ic` job alone only
+needs `wxflow`, `ufs_model.fd` (for the `parm/ufs` templates) and `jcb` inside
+`gdas.cd`. If you do not build, you can fetch just those:
 
 ```bash
-#!/bin/bash
-#SBATCH --account=eae-users
-#SBATCH --partition=compute-c1b
-#SBATCH --nodes=1
-#SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=1
-#SBATCH --time=15
-#SBATCH --job-name=c48_atm_stage_ic
-#SBATCH --output=%x.%j.out
-
-# Submit this script from the directory that contains the global-workflow clone
-export HOMEglobal="${SLURM_SUBMIT_DIR}/global-workflow"
-
-# Per-user output area (EXPDIR, COMROOT, RUNDIRS); same path as HOMEDIR in dev/workflow/hosts/nimbus.yaml
-export RUNTESTS="/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/${USER%_hpc_noaa_gov}"
-mkdir -p "${RUNTESTS}" || exit 1
-
-# Compute nodes (wcoss3-compute-*) are not matched by detect_machine.sh
-export MACHINE_ID="nimbus"
-
-# Set up the workflow environment (modules, PYTHONPATH)
-source "${HOMEglobal}/dev/ush/gw_setup.sh"
-
-# Create the experiment from the C48_ATM CI case. This must run before the job
-# variables below are exported: setup_workflow ignores config.base values
-# already set in the environment (HOMEglobal is removed for this one command).
-export pslot="c48_atm"
-env -u HOMEglobal python "${HOMEglobal}/dev/workflow/create_experiment.py" \
-  --yaml "${HOMEglobal}/dev/ci/cases/pr/C48_ATM.yaml" --overwrite || exit 1
-
-export PYTHONPATH="${HOMEglobal}/ush/python:${HOMEglobal}/sorc/gdas.cd/sorc/jcb/src:${PYTHONPATH}"
-
-# Job variables for stage_ic
-export EXPDIR="${RUNTESTS}/EXPDIR/${pslot}"
-export COMROOT="${RUNTESTS}/COMROOT"
-export RUN_ENVIR="emc"
-export envir="para"
-export NET="gfs"
-export RUN="gfs"
-export PDY="20210323"
-export cyc="12"
-export DATAROOT="${RUNTESTS}/RUNDIRS/${pslot}/${RUN}.${PDY}${cyc}"
-export job="stage_ic"
-export jobid="${job}.$$"
-
-mkdir -p "${DATAROOT}"
-
-"${HOMEglobal}/dev/jobs/JGLOBAL_STAGE_IC"
+git submodule update --init sorc/wxflow sorc/ufs_model.fd sorc/gdas.cd
+git -C sorc/gdas.cd submodule update --init sorc/jcb
 ```
+
+## 5. Build and create the experiment
+
+`dev/workflow/generate_workflows.sh` creates the experiment (the `EXPDIR`,
+`COMROOT` and `RUNDIRS` of a case, the `config.*` files and the Rocoto XML) from
+a case file in `dev/ci/cases/pr`. It links the workflow (`sorc/link_workflow.sh`)
+by itself. Run it on a login node **from the `dev/workflow` directory**: it
+calls `./create_experiment.py` with a relative path.
+
+Options used here:
+
+| Option | Meaning |
+| --- | --- |
+| `-H <dir>` | Root of your clone |
+| `-A eae-users` | Slurm account (there is no Nimbus platform file that sets a default) |
+| `-y C48_ATM` | Case to create. Give the case name, not a path: the script reads `dev/ci/cases/pr/C48_ATM.yaml` |
+| `-t <tag>` | Optional. Appended to the case name to make the experiment name (`pslot`): `-t t1` gives `C48_ATM_t1` |
+| `-b` | Build before creating the experiment (see below) |
+| last argument | `RUNTESTS`: the directory that holds `EXPDIR`, `COMROOT` and `RUNDIRS` |
+
+Use `/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/<your name>` as
+`RUNTESTS`. Every experiment you create then goes to the same place, with one
+directory per `pslot` inside each of `EXPDIR`, `COMROOT` and `RUNDIRS`.
+
+### Option A: build and create the experiment with one command
+
+`-b` runs `sorc/build_all.sh` with its default, which builds the GFS
+forecast-only components: `ufs_gfs`, `gfs_utils`, `ufs_utils`, `upp` and
+`ww3_gfs`. It does not build the GSI or GDASApp.
+
+```bash
+export RUNTESTS=/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/${USER%_hpc_noaa_gov}
+cd "${WORKDIR}/global-workflow/dev/workflow"
+
+printf 'N\n' | ./generate_workflows.sh \
+  -H "${WORKDIR}/global-workflow" \
+  -A eae-users \
+  -b \
+  -y C48_ATM \
+  -t t1 \
+  "${RUNTESTS}"
+```
+
+Add `-u` to update the submodules first. The build logs are in
+`${WORKDIR}/global-workflow/sorc/logs`.
+
+### Option B: build first, then create the experiment
+
+Use this when you want to build by yourself, to rebuild a single component, or
+to build components that `-b` does not (GDASApp and the GSI).
+
+```bash
+cd "${WORKDIR}/global-workflow/sorc"
+./build_all.sh              # GFS forecast-only build, same as -b
+# ./build_all.sh gdas       # GDASApp
+# ./build_all.sh all        # everything
+# ./build_all.sh -h         # all options
+```
+
+Then create the experiment without `-b`:
+
+```bash
+export RUNTESTS=/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/${USER%_hpc_noaa_gov}
+cd "${WORKDIR}/global-workflow/dev/workflow"
+
+printf 'N\n' | ./generate_workflows.sh \
+  -H "${WORKDIR}/global-workflow" \
+  -A eae-users \
+  -y C48_ATM \
+  -t t1 \
+  "${RUNTESTS}"
+```
+
+### Option C: skip the build (`stage_ic` only)
+
+Run the command of option B without running `build_all.sh` first. The
+experiment is created and `stage_ic` works, but there are no executables, so
+the forecast tasks cannot run.
+
+### What the command does and prints
+
+- It creates:
+
+  ```text
+  ${RUNTESTS}/EXPDIR/C48_ATM_t1/    config.* files and C48_ATM_t1.xml
+  ${RUNTESTS}/COMROOT/C48_ATM_t1/
+  ${RUNTESTS}/RUNDIRS/C48_ATM_t1/   (created by the job)
+  ```
+
+- **"Would you like to remove ...?"**: the script asks this when the `RUNTESTS`
+  directory already exists, which it does after your first experiment. Answer
+  **N**, otherwise the script deletes `RUNTESTS` and all of your experiments.
+  The `printf 'N\n' |` in the commands answers it for you. Never use the `-D`
+  option, which deletes without asking.
+- To re-create an experiment with the same `pslot`, the script also asks whether
+  to remove `RUNDIRS/<pslot>`. Answer **Y** to that one (run without the
+  `printf` pipe and answer the two questions yourself). The experiment files are
+  overwritten.
+- At the end it prints `Could not find a crontab file for case C48_ATM_t1!` and
+  stops. This is expected: Rocoto is not installed on Nimbus yet, so no crontab
+  is written. The experiment has already been created.
 
 ## 6. Submit the job
 
-Run on a submit node, from `${WORKDIR}` (the script finds the clone in the
-submit directory).
+The batch script is `dev/nimbus_jobs/c48atm_stage_ic.sh`. Pass the `pslot` of
+the experiment you just created. The script reads the location of your clone
+from `${EXPDIR}/<pslot>.xml`, so it needs no other option.
 
 ```bash
-cd "${WORKDIR}"
-sbatch stage_ic.sbatch
+cd "${WORKDIR}/global-workflow"
+sbatch dev/nimbus_jobs/c48atm_stage_ic.sh --pslot C48_ATM_t1
 squeue -u ${USER}
 ```
 
-`sbatch` prints `Submitted batch job <jobid>`. The output goes to
-`${WORKDIR}/c48_atm_stage_ic.<jobid>.out`. The job takes under a minute once it
-starts.
+`sbatch` prints `Submitted batch job <jobid>`. The job runs in the
+`compute-c1b` partition with the `eae-users` account (1 core, 15 minutes) and
+takes under a minute once it starts.
 
-To run the same script interactively on a batch node, use
-`srun -A eae-users -p compute-c1b -N1 -n1 -t 15 ./stage_ic.sbatch` instead of
-`sbatch`. Do not run it directly on the submit node.
+The script also accepts these options, each overriding the environment variable
+of the same name: `--runtests` (default
+`/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/<your name>`),
+`--expdir`, `--comroot` and `--homeglobal`.
+
+In the script, `PDY=20210323` and `cyc=12` match `idate` in `C48_ATM.yaml`, and
+`DATAROOT` is `${RUNTESTS}/RUNDIRS/${pslot}/${RUN}.${PDY}${cyc}`.
 
 ## 7. Check the result
 
+Slurm reports `COMPLETED` even when `stage_ic` fails, so always read the log.
+The log is written to `COMROOT/<pslot>/logs`.
+
 ```bash
+export RUNTESTS=/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/${USER%_hpc_noaa_gov}
 sacct -j <jobid> -o JobID,State,ExitCode,Elapsed
-grep -E "End JGLOBAL_STAGE_IC|Traceback" "${WORKDIR}"/c48_atm_stage_ic.<jobid>.out
-ls "/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/${USER%_hpc_noaa_gov}"/COMROOT/c48_atm/gfs.20210323/12/model/atmos/input
+grep -E "End JGLOBAL_STAGE_IC|Traceback" "${RUNTESTS}"/COMROOT/C48_ATM_t1/logs/c48_atm_stage_ic.<jobid>.out
+ls "${RUNTESTS}"/COMROOT/C48_ATM_t1/gfs.20210323/12/model/atmos/input
 ```
 
 The job succeeded when `sacct` shows `COMPLETED 0:0`, the log contains
 `End JGLOBAL_STAGE_IC ... with error code 0`, and the `input` directory contains
 `gfs_ctrl.nc`, `gfs_data.tile[1-6].nc` and `sfc_data.tile[1-6].nc`.
 
-Results are written under `/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/<your name>` (your
-user name without `_hpc_noaa_gov`). The batch script creates this directory;
-`/lfs-c1b/work/global-workflow-data/global_workflow_exp_data` is writable by everyone, and the sticky bit
-stops other users from deleting your directory.
-
-| Path (under `<your name>`) | Content |
+| Path (under `RUNTESTS`) | Content |
 | --- | --- |
-| `EXPDIR/c48_atm` | Experiment directory (`config.*`, `c48_atm.xml`) |
-| `COMROOT/c48_atm` | Staged initial conditions (links to the shared data) |
-| `RUNDIRS/c48_atm` | Job working directory |
+| `EXPDIR/C48_ATM_t1` | Experiment directory (`config.*`, `C48_ATM_t1.xml`) |
+| `COMROOT/C48_ATM_t1` | Staged initial conditions (links to the shared data) |
+| `COMROOT/C48_ATM_t1/logs` | Log of the job (`c48_atm_stage_ic.<jobid>.out`) |
+| `RUNDIRS/C48_ATM_t1` | Job working directory |
 
-Resubmitting the job recreates `EXPDIR/c48_atm` (`--overwrite`), so do not
-keep manual edits there.
+Useful Slurm commands:
+
+| Command | Purpose |
+| --- | --- |
+| `sinfo -p compute-c1b` | State of the nodes in the partition used here |
+| `sbatch <script>` | Submit a batch job |
+| `squeue -u ${USER}` | Your pending and running jobs |
+| `scancel <jobid>` | Cancel a job |
+| `sacct -j <jobid> -o JobID,State,ExitCode,Elapsed` | Result of a finished job |
 
 ## Troubleshooting
 
 | Symptom | Cause and fix |
 | --- | --- |
 | `sbatch` rejects the job because of the account | You are not in `eae-users`. See section 1. |
-| Lmod `The following module(s) are unknown` | `MACHINE_ID` is not `nimbus`, so the WCOSS2 modules were requested. Keep `export MACHINE_ID="nimbus"` in the script. |
-| `ModuleNotFoundError: No module named 'wxflow'` or `'jcb'` | A submodule is missing. Repeat the `git submodule update` commands in section 4. |
-| `ufs.configure.atm.IN either doesn't exist` | `link_workflow.sh` was not run (section 4). |
-| `The HOMEDIR path ... cannot be written to` | `/lfs-c1b/work/global-workflow-data/global_workflow_exp_data` is missing or not writable (see section 3), or a `~/.gwrc` file overrides `HOMEDIR`. |
-| `Target file '/work/global_workflow_data/...' does not exist` | The experiment was created with old settings. Make sure you cloned this branch (data paths are `/lfs-c1b/work/global-workflow-data/global_workflow_ics`) and resubmit. |
-| `KeyError: 'EXPDIR'` or `'HOMEglobal'` from `setup_workflow.py` | `EXPDIR` or `HOMEglobal` was exported before `create_experiment.py` ran. Keep the order used in the batch script. |
+| `./create_experiment.py: No such file or directory` | `generate_workflows.sh` was started outside `dev/workflow`. `cd` there first (section 5). |
+| `ERROR Unknown HPC account!` | Add `-A eae-users` to `generate_workflows.sh`. |
+| `Failed to source .../gw_setup.sh` or Lmod `The following module(s) are unknown: "gw_setup.nimbus"` | You are not on a login node, or `modulefiles/gw_setup.nimbus.lua` is missing from your clone. Run on a `wcoss3-login-*` node and use this branch. |
+| `Would you like to remove <RUNTESTS>?` | Answer **N** (section 5). |
+| `Could not find a crontab file for case ...` | Expected on Nimbus, there is no Rocoto yet. The experiment has been created. |
+| `HOMEglobal not given and .../EXPDIR/<pslot>/<pslot>.xml not found` | The `--pslot` you passed does not match an experiment. Check `ls ${RUNTESTS}/EXPDIR`. The message is in `COMROOT/<pslot>/logs/c48_atm_stage_ic.<jobid>.out`. |
+| `ModuleNotFoundError: No module named 'wxflow'`, `'jcb'` or `'xarray'` | A submodule is missing (repeat the `git submodule update` commands in section 4), or `gw_setup.nimbus.lua` is not the one of this branch. |
+| `ufs.configure.atm.IN either doesn't exist` | The workflow was not linked. `generate_workflows.sh` does it, or run `sorc/link_workflow.sh` on a login node. |
+| `The HOMEDIR path ... cannot be written to` | `/lfs-c1b/work/global-workflow-data/global_workflow_exp_data` is missing or not writable (section 3), or a `~/.gwrc` file overrides `HOMEDIR`. |
+| `KeyError: 'EXPDIR'` or `'HOMEglobal'` from `setup_workflow.py` | `EXPDIR` or `HOMEglobal` was exported in your shell before running `generate_workflows.sh`. Unset them. |
+| `build_ufs.sh failed`: CMake finds `IntelLLVM 2023.x` and cannot find `crtm` | `setvars.sh` was already sourced in your shell. Run `unset SETVARS_COMPLETED` or open a fresh shell, then rebuild. |
+| A build fails because a module is unknown (for example `crtm` or `ecmwf-atlas`) | The software stack of the `compute-*` nodes is only a partial copy of the login stack. Build on a `wcoss3-login-*` node. |
+| A `fix/` link is broken (for example `fix/chem`, `fix/datm`, `fix/sfc_climo`) | The shared `fix` directory does not contain those versions. `stage_ic` does not use them. |
