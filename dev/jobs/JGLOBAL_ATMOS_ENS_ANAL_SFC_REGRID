@@ -34,6 +34,9 @@ export CASE=${CASE_ENS}
 export APREFIX="${RUN/enkf/}.t${cyc}z."
 export APREFIX_ENS="${RUN}.t${cyc}z."
 
+declare -rx COMIN=${COMIN:-${ROTDIR}}
+declare -rx COMOUT=${COMOUT:-${ROTDIR}}
+
 # Use CFP to stage and save files in parallel
 export USE_CFP=YES
 
