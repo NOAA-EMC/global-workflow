@@ -96,8 +96,8 @@ if [[ "${NMEM_REGRID}" -gt 1 ]]; then
 
         memdir=$(printf "mem%03i" "${imem}")
 
-        COMIN_SOIL_ANALYSIS_MEM="${ROTDIR}/${RUN}.${PDY}/${cyc}/${memdir}/analysis/atmos"
-        COMOUT_ATMOS_ANALYSIS_MEM="${ROTDIR}/${RUN}.${PDY}/${cyc}/${memdir}/analysis/atmos"
+        COMIN_SOIL_ANALYSIS_MEM="${COMIN}/${RUN}.${PDY}/${cyc}/${memdir}/analysis/atmos"
+        COMOUT_ATMOS_ANALYSIS_MEM="${COMOUT}/${RUN}.${PDY}/${cyc}/${memdir}/analysis/atmos"
 
         # Create MPMD command file for this member
         rm -f "cmdfile_in.${imem}" "cmdfile_out.${imem}"

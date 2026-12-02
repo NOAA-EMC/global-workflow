@@ -413,14 +413,14 @@ else
     echo "not using correlated obs error"
 fi
 
-# If GENDIAG is selected, verify that pCOMOUT_ATMOS_ANALYSIS is set
+# If GENDIAG is selected, verify that DATA_ATMOS_ANALYSIS is set
 if [[ "${GENDIAG}" == "YES" ]]; then
-    if [[ -z "${pCOMOUT_ATMOS_ANALYSIS}" ]]; then
+    if [[ -z "${DATA_ATMOS_ANALYSIS}" ]]; then
         export err=1
-        err_exit "pCOMOUT_ATMOS_ANALYSIS must be set when GENDIAG=YES"
+        err_exit "DATA_ATMOS_ANALYSIS must be set when GENDIAG=YES"
     fi
     # Make the gsidiags directory to house the GSI diagnostic data
-    GSIDIAGDIR=${GSIDIAGDIR:-"${pCOMOUT_ATMOS_ANALYSIS}/gsidiags"}
+    GSIDIAGDIR=${GSIDIAGDIR:-"${DATA_ATMOS_ANALYSIS}/gsidiags"}
     rm -rf "${GSIDIAGDIR}"
     mkdir -p "${GSIDIAGDIR}"
 fi
@@ -601,7 +601,7 @@ if [[ "${DOHYBVAR}" == "YES" ]]; then
 
     for imem in $(seq 1 "${NMEM_ENS}"); do
         memchar="mem$(printf %03i "${imem}")"
-        declare -x COMIN_ATMOS_HISTORY=${ROTDIR}/${GDUMP_ENS}.${gPDY}/${gcyc}/${memchar}/model/atmos/history
+        declare -x COMIN_ATMOS_HISTORY=${COMIN}/${GDUMP_ENS}.${gPDY}/${gcyc}/${memchar}/model/atmos/history
 
         for fhr in ${fhrs}; do
             ${NLN} "${COMIN_ATMOS_HISTORY}/${GPREFIX_ENS}${ENKF_SUFFIX}atm.f0${fhr}.nc" "./ensemble_data/sigf${fhr}_ens_${memchar}"
