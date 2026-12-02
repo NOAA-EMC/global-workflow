@@ -1,7 +1,6 @@
 {# ============================================================================ #}
 {# Analysis Staging Configuration                                             #}
 {# ============================================================================ #}
-{% if path_exists(ICSDIR ~ "/" ~ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR)) %}
 analysis:
     mkdir:
         - "{{ COMOUT_ATMOS_ANALYSIS }}"
@@ -20,24 +19,22 @@ analysis:
                     {# Deterministic Member (member == -1) #}
                     {% if member == -1 %}
                         {% if DOIAU %}
-                            {% set ftypes = ["jedi_increment.atm.i003", "jedi_increment.atm.i006", "jedi_increment.atm.i009" ] %}
+                            {% set ftypes = ["jedi_increment.atm.i003", "jedi_increment.atm.i006", "jedi_increment.atm.i009"] %}
                         {% else %}
-                            {% set ftypes = ["jedi_increment.atm.i006" ] %}
+                            {% set ftypes = ["jedi_increment.atm.i006"] %}
                         {% endif %}
 
                     {# Ensemble Members (member != -1) #}
                     {% else %}
                         {% if DOIAU_ENKF %}
-                            {% set ftypes = ["recentered_jedi_increment.atm.i003", "recentered_jedi_increment.atm.i006", "recentered_jedi_increment.atm.i009" ] %}
+                            {% set ftypes = ["recentered_jedi_increment.atm.i003", "recentered_jedi_increment.atm.i006", "recentered_jedi_increment.atm.i009"] %}
                         {% else %}
-                            {% set ftypes = ["recentered_jedi_increment.atm.i006" ] %}
+                            {% set ftypes = ["recentered_jedi_increment.atm.i006"] %}
                         {% endif %}
                     {% endif %}
 
                     {% for ftype in ftypes %}
-                        {% if path_exists(ICSDIR ~ "/" ~ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) ~ "/" ~ RUN ~ ".t" ~ current_cycle_HH ~ "z." ~ ftype ~ ".tile" ~ (itile+1) ~ ".nc") %}
         - ["{{ ICSDIR }}/{{ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) }}/{{ RUN }}.t{{ current_cycle_HH }}z.{{ ftype }}.tile{{ itile+1 }}.nc", "{{ COMOUT_ATMOS_ANALYSIS }}"]
-                        {% endif %}
                     {% endfor %}
 
                 {% endfor %}
@@ -45,23 +42,29 @@ analysis:
             {# Non-Cubed Sphere Grid Configuration #}
             {% else %}
 
-                {# Atmospheric Increments #}
-                {% for ftype in ["increment.atm.i006.nc", "increment.atm.i009.nc", "increment.atm.i003.nc",
-                                 "recentered_increment.atm.i006.nc", "recentered_increment.atm.i009.nc", "recentered_increment.atm.i003.nc"] %}
-                    {% if path_exists(ICSDIR ~ "/" ~ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) ~ "/" ~ RUN ~ ".t" ~ current_cycle_HH ~ "z." ~ ftype) %}
-        - ["{{ ICSDIR }}/{{ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) }}/{{ RUN }}.t{{ current_cycle_HH }}z.{{ ftype }}", "{{ COMOUT_ATMOS_ANALYSIS }}"]
+                {# Deterministic Member (member == -1) #}
+                {% if member == -1 %}
+                    {% if DOIAU %}
+                        {% set ftypes = ["increment.atm.i003.nc", "increment.atm.i006.nc", "increment.atm.i009.nc"] %}
+                    {% else %}
+                        {% set ftypes = ["increment.atm.i006.nc"] %}
                     {% endif %}
+
+                {# Ensemble Members (member != -1) #}
+                {% else %}
+                    {% if DOIAU_ENKF %}
+                        {% set ftypes = ["recentered_increment.atm.i003.nc", "recentered_increment.atm.i006.nc", "recentered_increment.atm.i009.nc"] %}
+                    {% else %}
+                        {% set ftypes = ["recentered_increment.atm.i006.nc"] %}
+                    {% endif %}
+                {% endif %}
+
+                {# Atmospheric Increments #}
+                {% for ftype in ftypes %}
+        - ["{{ ICSDIR }}/{{ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) }}/{{ RUN }}.t{{ current_cycle_HH }}z.{{ ftype }}", "{{ COMOUT_ATMOS_ANALYSIS }}"]
                 {% endfor %}
 
             {% endif %}
-
-                {# Bias Correction Files #}
-                {#TODO: remove abias files when JEDI can cycle bias correction files #}
-                {% for ftype in ["varbc_params.tar", "abias.txt", "abias_air.txt", "abias_int.txt", "abias_pc.txt"] %}
-                    {% if path_exists(ICSDIR ~ "/" ~ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) ~ "/" ~ RUN ~ ".t" ~ current_cycle_HH ~ "z." ~ ftype) %}
-        - ["{{ ICSDIR }}/{{ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) }}/{{ RUN }}.t{{ current_cycle_HH }}z.{{ ftype }}", "{{ COMOUT_ATMOS_ANALYSIS }}"]
-                    {% endif %}
-                {% endfor %}
 
         {# -------------------------------------------------------------------- #}
         {# JEDI Atmospheric Ensemble Data Assimilation                          #}
@@ -69,28 +72,25 @@ analysis:
         {% elif DO_JEDIATMENS %}
 
             {# Cubed Sphere Grid Configuration #}
-
             {% for itile in range(ntiles) %}
 
                 {# Ensemble Members (member != -1) #}
                 {% if not DOENKFONLY_ATM %}
                     {% if DOIAU_ENKF %}
-                        {% set ftypes = ["recentered_jedi_increment.atm.i003", "recentered_jedi_increment.atm.i006", "recentered_jedi_increment.atm.i009" ] %}
+                        {% set ftypes = ["recentered_jedi_increment.atm.i003", "recentered_jedi_increment.atm.i006", "recentered_jedi_increment.atm.i009"] %}
                     {% else %}
-                        {% set ftypes = ["recentered_jedi_increment.atm.i006" ] %}
+                        {% set ftypes = ["recentered_jedi_increment.atm.i006"] %}
                     {% endif %}
                 {% else %}
                     {% if DOIAU_ENKF %}
-                        {% set ftypes = ["jedi_increment.atm.i003", "jedi_increment.atm.i006", "jedi_increment.atm.i009" ] %}
+                        {% set ftypes = ["jedi_increment.atm.i003", "jedi_increment.atm.i006", "jedi_increment.atm.i009"] %}
                     {% else %}
-                        {% set ftypes = ["jedi_increment.atm.i006" ] %}
+                        {% set ftypes = ["jedi_increment.atm.i006"] %}
                     {% endif %}
                 {% endif %}
 
                 {% for ftype in ftypes %}
-                    {% if path_exists(ICSDIR ~ "/" ~ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) ~ "/" ~ RUN ~ ".t" ~ current_cycle_HH ~ "z." ~ ftype ~ ".tile" ~ (itile+1) ~ ".nc") %}
         - ["{{ ICSDIR }}/{{ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) }}/{{ RUN }}.t{{ current_cycle_HH }}z.{{ ftype }}.tile{{ itile+1 }}.nc", "{{ COMOUT_ATMOS_ANALYSIS }}"]
-                    {% endif %}
                 {% endfor %}
 
             {% endfor %}
@@ -100,13 +100,26 @@ analysis:
         {# -------------------------------------------------------------------- #}
         {% else %}
 
-            {# All GSI Analysis Files #}
-            {% for ftype in ["abias.txt", "abias_air.txt", "abias_int.txt", "abias_pc.txt",
-                             "increment.atm.i006.nc", "increment.atm.i009.nc", "increment.atm.i003.nc", "radstat.tar",
-                             "recentered_increment.atm.i006.nc", "recentered_increment.atm.i009.nc", "recentered_increment.atm.i003.nc"] %}
-                {% if path_exists(ICSDIR ~ "/" ~ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) ~ "/" ~ RUN ~ ".t" ~ current_cycle_HH ~ "z." ~ ftype) %}
-        - ["{{ ICSDIR }}/{{ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) }}/{{ RUN }}.t{{ current_cycle_HH }}z.{{ ftype }}", "{{ COMOUT_ATMOS_ANALYSIS }}"]
+            {# Deterministic Member (member == -1) #}
+            {% if member == -1 %}
+                {% if DOIAU %}
+                    {% set ftypes = ["increment.atm.i003.nc", "increment.atm.i006.nc", "increment.atm.i009.nc"] %}
+                {% else %}
+                    {% set ftypes = ["increment.atm.i006.nc"] %}
                 {% endif %}
+
+            {# Ensemble Members (member != -1) #}
+            {% else %}
+                {% if DOIAU_ENKF %}
+                    {% set ftypes = ["recentered_increment.atm.i003.nc", "recentered_increment.atm.i006.nc", "recentered_increment.atm.i009.nc"] %}
+                {% else %}
+                    {% set ftypes = ["recentered_increment.atm.i006.nc"] %}
+                {% endif %}
+            {% endif %}
+
+            {# Atmospheric Increments #}
+            {% for ftype in ftypes %}
+        - ["{{ ICSDIR }}/{{ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) }}/{{ RUN }}.t{{ current_cycle_HH }}z.{{ ftype }}", "{{ COMOUT_ATMOS_ANALYSIS }}"]
             {% endfor %}
 
         {% endif %}
@@ -117,10 +130,14 @@ analysis:
         {% if DO_GSISOILDA %}
 
             {# Surface Increments #}
-            {% for ftype in ["increment.sfc.i003.nc", "increment.sfc.i006.nc", "increment.sfc.i009.nc"] %}
-                {% if path_exists(ICSDIR ~ "/" ~ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) ~ "/" ~ RUN ~ ".t" ~ current_cycle_HH ~ "z." ~ ftype) %}
+            {% if DOIAU %}
+                {% set sfc_ftypes = ["increment.sfc.i003.nc", "increment.sfc.i006.nc", "increment.sfc.i009.nc"] %}
+            {% else %}
+                {% set sfc_ftypes = ["increment.sfc.i006.nc"] %}
+            {% endif %}
+
+            {% for ftype in sfc_ftypes %}
         - ["{{ ICSDIR }}/{{ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) }}/{{ RUN }}.t{{ current_cycle_HH }}z.{{ ftype }}", "{{ COMOUT_ATMOS_ANALYSIS }}"]
-                {% endif %}
             {% endfor %}
 
             {# Land IAU Increments (Tiled) #}
@@ -132,4 +149,16 @@ analysis:
 
         {% endif %}
 
-{% endif %}
+    link_opt:
+        {% if DO_JEDIATMVAR %}
+            {# Bias Correction Files #}
+            {#TODO: remove abias files when JEDI can cycle bias correction files #}
+            {% for ftype in ["varbc_params.tar", "abias.txt", "abias_air.txt", "abias_int.txt", "abias_pc.txt"] %}
+        - ["{{ ICSDIR }}/{{ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) }}/{{ RUN }}.t{{ current_cycle_HH }}z.{{ ftype }}", "{{ COMOUT_ATMOS_ANALYSIS }}"]
+            {% endfor %}
+        {% elif not DO_JEDIATMENS %}
+            {# GSI Bias Correction and Diagnostic Files #}
+            {% for ftype in ["abias.txt", "abias_air.txt", "abias_int.txt", "abias_pc.txt", "radstat.tar"] %}
+        - ["{{ ICSDIR }}/{{ COMOUT_ATMOS_ANALYSIS | relpath(ROTDIR) }}/{{ RUN }}.t{{ current_cycle_HH }}z.{{ ftype }}", "{{ COMOUT_ATMOS_ANALYSIS }}"]
+            {% endfor %}
+        {% endif %}
