@@ -191,12 +191,15 @@ cd "${WORKDIR}/global-workflow/sorc"
 # ./build_all.sh gdas         # GDASApp (with gsi_monitor and gsi_utils) only
 # ./build_all.sh all          # everything
 # ./build_all.sh -h           # all options
+
+./link_workflow.sh
 ```
 
 `gfs`, `gsi` and `gdas` are systems that `build_all.sh` expands into components:
 `gfs` is `ufs_gfs gfs_utils ufs_utils upp ww3_gfs`, `gsi` is
 `gsi_enkf gsi_monitor gsi_utils`, and `gdas` is `gdas gsi_monitor gsi_utils`.
-The build logs are in `sorc/logs`.
+The build logs are in `sorc/logs`. Run `./link_workflow.sh` after any manual
+build; it links the executables and fix files needed by the workflow.
 
 Then create the experiment without `-b`:
 
@@ -312,6 +315,23 @@ Useful Slurm commands:
 | `squeue -u ${USER}` | Your pending and running jobs |
 | `scancel <jobid>` | Cancel a job |
 | `sacct -j <jobid> -o JobID,State,ExitCode,Elapsed` | Result of a finished job |
+
+## 8. Run the forecast (after the build)
+
+Once `stage_ic` has succeeded and the build has finished (`exec/ufs_model_gfs.x`
+exists), submit the forecast job with the same options as `stage_ic`:
+
+```bash
+cd "${WORKDIR}/global-workflow"
+sbatch dev/nimbus_jobs/c48atm_fcst.sh --pslot C48_ATM_t1
+```
+
+The script `dev/nimbus_jobs/c48atm_fcst.sh` runs `dev/jobs/JGLOBAL_FCST` for
+the first forecast segment (`FCST_SEGMENT=0`) of the same cycle. It uses one
+exclusive `compute-c1b` node (192 tasks, 3 hours), stops early if the staged
+initial conditions or `exec/ufs_model_gfs.x` are missing, and writes its log to
+`COMROOT/<pslot>/logs/c48_atm_fcst.<jobid>.out`. The model output goes to
+`COMROOT/<pslot>/gfs.20210323/12/model/atmos/history`.
 
 ## Troubleshooting
 
