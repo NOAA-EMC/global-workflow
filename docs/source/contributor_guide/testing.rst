@@ -570,41 +570,9 @@ Best Practices
 CI/CD Integration
 *****************
 
-GitLab CI Pipeline
+GitHub CI Pipeline
 ==================
-
-The CTest framework integrates with GitLab CI/CD pipelines through configuration files:
-
-* ``dev/ci/gitlab-ci-hosts.yml``: Production pipeline configuration
-* ``dev/ci/gitlab-ci-hosts_dev.yml``: Development pipeline configuration
-
-**Pipeline Stages**:
-
-1. **build**: Compile workflow components
-2. **setup_tests**: Prepare test environments
-3. **run_tests**: Execute CTest test cases in parallel
-4. **setup_experiments**: Create full workflow experiments
-5. **run_experiments**: Execute workflow cycles
-6. **finalize**: Cleanup and archiving
-
-**Parallel Test Matrix**:
-
-.. code-block:: yaml
-
-    .ctests_cases_template:
-      extends: .run_ctests_template
-      stage: run_tests
-      parallel:
-        matrix:
-          - CTEST_NAME:
-            - C48_ATM-gfs_fcst_seg0
-            - C48_ATM-gfs_atmos_prod_f000-f002
-            - C48_S2SW-gfs_fcst_seg0
-            - C48_S2SW-gfs_ocean_prod_f006
-            - C48_S2SW-gfs_ice_prod_f006
-            - C48_S2SWA_gefs-gefs_fcst_mem001_seg0
-
-This configuration creates parallel CI jobs, running multiple tests simultaneously across available runners.
+Previous GitLab support for ctests has been removed. GitHub-based support will be added at a later date.
 
 Platform Support
 ================
@@ -811,7 +779,7 @@ Development History
 ===================
 
 * **Created**: January 2025
-* **Last Updated**: October 2025
+* **Last Updated**: December 2026
 * **Framework Version**: 1.0
 * **Status**: Active Development
 
