@@ -14,11 +14,12 @@ export GFS_CI_ROOT=/work2/noaa/global/role-global/GFS_CI_CD/HERCULES
 # Used by case yaml files for setting up the IC path
 export BASE_IC=/work2/noaa/global/role-global/data/ICSDIR
 
+export CTEST_BUILDS_DIR=${GFS_CI_ROOT}/hercules/build
 
 #########################################################################
 # CTest functional test directories for pre stagged input data
 #########################################################################
-export STAGED_CTESTS=${GITLAB_BUILDS_DIR}/stable/RUNTESTS
+export STAGED_CTESTS=${CTEST_BUILDS_DIR}/stable/RUNTESTS
 
 # HPC account which overides the default account
 export HPC_ACCOUNT=${HPC_ACCOUNT:-fv3-cpu}

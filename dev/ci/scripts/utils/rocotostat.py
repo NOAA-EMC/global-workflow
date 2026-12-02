@@ -34,12 +34,12 @@ TELESCOPING_DELAY_MULTIPLIER = 2       # Base multiplier for exponential backoff
 # Exit codes
 EXIT_CODE = {
     'DONE': 0,               # Exit code when workflow is done
+    'RUNNING': 0,            # Exit code when workflow is still running
     'FAIL': 1,               # Exit code when workflow has failed jobs
-    'RUNNING': 2,            # Exit code when workflow is still running
-    'STALLED': 3,            # Exit code when workflow is stalled
-    'UNAVAILABLE': 4,        # Exit code when workflow has unavailable jobs
-    'UNKNOWN': 5,            # Exit code when workflow has unknown job states
-    'MAX_TIME_EXCEEDED': 6   # Exit code when maximum time exceeded
+    'STALLED': 2,            # Exit code when workflow is stalled
+    'UNAVAILABLE': 3,        # Exit code when workflow has unavailable jobs
+    'UNKNOWN': 4,            # Exit code when workflow has unknown job states
+    'MAX_TIME_EXCEEDED': 5   # Exit code when maximum time exceeded
 }
 
 # ============================================================================
@@ -419,24 +419,26 @@ def rocoto_status(rocotostat, thread_logging_enabled=False):
     elif rocoto_status['DEAD'] > 0:
         rocoto_state = 'FAIL'
     elif rocoto_status['UNAVAILABLE'] > 0 or rocoto_status['UNKNOWN'] > 0:
-        rocoto_status = attempt_multiple_times(lambda: rocoto_statcount(rocotostat, thread_logging_enabled=thread_logging_enabled),
+        rocoto_status.update(attempt_multiple_times(lambda: rocoto_statcount(rocotostat, thread_logging_enabled=thread_logging_enabled),
                                                ROCOTO_RETRY_MAX_ATTEMPTS,
                                                ROCOTO_RETRY_SLEEP_DURATION,
                                                ProcessError,
-                                               thread_logging_enabled=thread_logging_enabled)
+                                               thread_logging_enabled=thread_logging_enabled))
         rocoto_state = 'RUNNING'
         if rocoto_status['UNAVAILABLE'] > 0:
             rocoto_state = 'UNAVAILABLE'
         if rocoto_status['UNKNOWN'] > 0:
             rocoto_state = 'UNKNOWN'
     elif is_stalled(rocoto_status):
-        rocoto_status = attempt_multiple_times(lambda: rocoto_statcount(rocotostat, thread_logging_enabled=thread_logging_enabled),
+        rocoto_status.update(attempt_multiple_times(lambda: rocoto_statcount(rocotostat, thread_logging_enabled=thread_logging_enabled),
                                                ROCOTO_RETRY_MAX_ATTEMPTS,
                                                ROCOTO_RETRY_SLEEP_DURATION,
                                                ProcessError,
-                                               thread_logging_enabled=thread_logging_enabled)
+                                               thread_logging_enabled=thread_logging_enabled))
         if is_stalled(rocoto_status):
             rocoto_state = 'STALLED'
+        else:
+            rocoto_state = 'RUNNING'
     else:
         rocoto_state = 'RUNNING'
 

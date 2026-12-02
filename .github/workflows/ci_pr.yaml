@@ -18,11 +18,6 @@ permissions:
   pull-requests: write
   issues: write
 
-# Limit one running set of tests per machine/PR combo
-concurrency:
-  group: ci_pr-${{ inputs.machine }}-${{ inputs.pr_number }}
-  cancel-in-progress: true
-
 # CI_RUN_ROOT is set by the GH "deployment" environment for the machine
 env:
   PR_ROOT: ${{ vars.CI_RUN_ROOT }}/PR_${{ inputs.pr_number }}
@@ -50,6 +45,10 @@ jobs:
     name: Clone Global Workflow
     needs: gate
     runs-on: ${{ inputs.machine }}
+    # Limit one running set of tests per machine/PR combo
+    concurrency:
+      group: ci_pr-${{ inputs.machine }}-${{ inputs.pr_number }}
+      cancel-in-progress: true
     environment:
       name: ${{ inputs.machine }}
       deployment: false
@@ -84,6 +83,10 @@ jobs:
     name: Build Global Workflow
     needs: clone
     runs-on: ${{ inputs.machine }}
+    # Limit one running set of tests per machine/PR combo
+    concurrency:
+      group: ci_pr-${{ inputs.machine }}-${{ inputs.pr_number }}
+      cancel-in-progress: true
     environment:
       name: ${{ inputs.machine }}
       deployment: false
@@ -119,6 +122,10 @@ jobs:
     name: Run tests
     needs: build
     runs-on: ${{ inputs.machine }}
+    # Limit one running set of tests per machine/PR combo
+    concurrency:
+      group: ci_pr-${{ inputs.machine }}-${{ inputs.pr_number }}
+      cancel-in-progress: true
     timeout-minutes: 1440
     environment:
       name: ${{ inputs.machine }}
@@ -152,6 +159,10 @@ jobs:
     name: Cleanup
     needs: run_tests
     runs-on: ${{ inputs.machine }}
+    # Limit one running set of tests per machine/PR combo
+    concurrency:
+      group: ci_pr-${{ inputs.machine }}-${{ inputs.pr_number }}
+      cancel-in-progress: true
     timeout-minutes: 30
     environment:
       name: ${{ inputs.machine }}
