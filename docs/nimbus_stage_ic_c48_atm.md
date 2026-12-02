@@ -149,9 +149,18 @@ directory per `pslot` inside each of `EXPDIR`, `COMROOT` and `RUNDIRS`.
 
 ### Option A: build and create the experiment with one command
 
-`-b` runs `sorc/build_all.sh` with its default, which builds the GFS
-forecast-only components: `ufs_gfs`, `gfs_utils`, `ufs_utils`, `upp` and
-`ww3_gfs`. It does not build the GSI or GDASApp.
+`-b` makes `generate_workflows.sh` run `sorc/build_all.sh` before it creates the
+experiment. Which components are built depends on how you select the cases:
+
+| Case selection | Command run by `-b` | Components built |
+| --- | --- | --- |
+| `-y C48_ATM` (used here) | `build_all.sh` | `gfs` (the default): `ufs_gfs`, `gfs_utils`, `ufs_utils`, `upp`, `ww3_gfs` |
+| `-G` (all GFS cases) | `build_all.sh gfs gsi gdas` | The `gfs` set plus `gsi_enkf`, `gsi_monitor`, `gsi_utils` and `gdas` |
+
+So with `-y C48_ATM`, `-b` builds the `gfs` forecast-only set and **does not
+build the GSI or GDASApp**. `-G` cannot be combined with `-y`, and it creates
+every GFS case instead of only `C48_ATM`. To build `gfs gsi gdas` and still
+create only `C48_ATM`, use option B.
 
 ```bash
 export RUNTESTS=/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/${USER%_hpc_noaa_gov}
@@ -171,16 +180,23 @@ Add `-u` to update the submodules first. The build logs are in
 
 ### Option B: build first, then create the experiment
 
-Use this when you want to build by yourself, to rebuild a single component, or
-to build components that `-b` does not (GDASApp and the GSI).
+Use this to build the full GFS system (`gfs gsi gdas`, which the GFS cycled and
+data assimilation cases need), to rebuild a single component, or to build
+components that `-b` with `-y` does not (GDASApp and the GSI).
 
 ```bash
 cd "${WORKDIR}/global-workflow/sorc"
-./build_all.sh              # GFS forecast-only build, same as -b
-# ./build_all.sh gdas       # GDASApp
-# ./build_all.sh all        # everything
-# ./build_all.sh -h         # all options
+./build_all.sh gfs gsi gdas   # full GFS build, same as -G with -b
+# ./build_all.sh              # gfs only, same as -y ... with -b
+# ./build_all.sh gdas         # GDASApp (with gsi_monitor and gsi_utils) only
+# ./build_all.sh all          # everything
+# ./build_all.sh -h           # all options
 ```
+
+`gfs`, `gsi` and `gdas` are systems that `build_all.sh` expands into components:
+`gfs` is `ufs_gfs gfs_utils ufs_utils upp ww3_gfs`, `gsi` is
+`gsi_enkf gsi_monitor gsi_utils`, and `gdas` is `gdas gsi_monitor gsi_utils`.
+The build logs are in `sorc/logs`.
 
 Then create the experiment without `-b`:
 
