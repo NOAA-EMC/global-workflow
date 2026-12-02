@@ -14,6 +14,7 @@ from time import sleep
 from wxflow import which, Logger, CommandNotFoundError, ProcessError
 import utils.rocotostat as rs
 from datetime import datetime, timedelta
+from copy import deepcopy
 
 SLEEP_DURATION = 120  # Sleep duration (seconds) between rocoto runs
 MAX_RUN_TIME = timedelta(hours=24)
@@ -61,8 +62,7 @@ def input_args():
     parser = ArgumentParser(description=description)
 
     parser.add_argument('expdir', help='Path to the experiment directory containing Rocoto workflow XML and database files')
-    parser.add_argument('--verbose', action='store_true', help='List the states and the number of jobs that are in each', required=False)
-    parser.add_argument('-v', dest='verbose')
+    parser.add_argument('--verbose', '-v', action='store_true', help='List the states and the number of jobs that are in each', required=False)
 
     args = parser.parse_args()
 
@@ -185,15 +185,15 @@ if __name__ == '__main__':
     args = input_args()
 
     try:
-        rocotorun = which("rocotorun")
+        rocotorun_clean = which("rocotorun")
     except CommandNotFoundError:
-        logger.exception("rocotorun not found in PATH")
+        logger.critical("rocotorun not found in PATH")
         raise CommandNotFoundError("rocotorun not found in PATH")
 
     try:
-        rocotostat = which("rocotostat")
+        rocotostat_clean = which("rocotostat")
     except CommandNotFoundError:
-        logger.exception("rocotostat not found in PATH")
+        logger.critical("rocotostat not found in PATH")
         raise CommandNotFoundError("rocotostat not found in PATH")
 
     experiments = [dir for dir in os.listdir(args.expdir) if os.path.isdir(os.path.join(args.expdir, dir))]
@@ -217,8 +217,12 @@ if __name__ == '__main__':
             database_file = os.path.join(experiment_path, f'{experiment}.db')
 
             if not os.path.isfile(workflow_file):
-                logger.warning(f"Workflow file not found: {workflow_file}")
-                continue
+                logger.critical(f"Workflow file not found: {workflow_file}")
+                raise FileNotFoundError(f"Workflow file not found: {workflow_file}")
+
+            # Limit shell calls by invoking which once and then copying the command object for each experiment
+            rocotorun = deepcopy(rocotorun_clean)
+            rocotostat = deepcopy(rocotostat_clean)
 
             rocotorun_args = ['-w', workflow_file, '-d', database_file]
             rocotostat_args = ['-w', workflow_file, '-d', database_file]
@@ -235,6 +239,12 @@ if __name__ == '__main__':
                 rocoto_status[experiment] = rs.rocoto_status(rocotostat)
             except ProcessError as e:
                 logger.error(f"Error running rocoto for experiment {experiment}: {e}")
+                rocoto_status[experiment] = {
+                     'ROCOTO_STATE': 'UNKNOWN',
+                     'CYCLES_DONE': 0,
+                     'CYCLES_TOTAL': 0,
+                     'DURATION': None,
+                 }
 
         # Print the status to STDOUT so it appears in the GH Action
         print_status(rocoto_status)

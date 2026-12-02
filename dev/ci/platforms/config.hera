@@ -16,11 +16,12 @@ export GFS_CI_ROOT=/scratch3/NCEPDEV/global/role.glopara/GFS_CI_CD/HERA
 # Used by case yaml files for setting up the IC path
 export BASE_IC=/scratch3/NCEPDEV/global/role.glopara/data/ICSDIR
 
+export CTEST_BUILDS_DIR=${GFS_CI_ROOT}/hera/build
 
 #########################################################################
 # CTest functional test directories for pre stagged input data
 #########################################################################
-export STAGED_CTESTS=${GITLAB_BUILDS_DIR}/stable/RUNTESTS
+export STAGED_CTESTS=${CTEST_BUILDS_DIR}/stable/RUNTESTS
 
 # HPC account which overides the default account
 export HPC_ACCOUNT=${HPC_ACCOUNT:-fv3-cpu}
