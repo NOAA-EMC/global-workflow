@@ -14,9 +14,9 @@ COMINsyn: '/lfs-c1b/work/global-workflow-data/global_workflow_ics'
 COMINnam: '/lfs-c1b/work/global-workflow-data/global_workflow_ics'
 # BQS properties
 SCHEDULER: slurm
-QUEUE: generalPool
-PARTITION_BATCH: compute
-PARTITION_SERVICE: compute
+QUEUE: normal
+PARTITION_BATCH: compute-c1b
+PARTITION_SERVICE: compute-c1b
 # HPSS properties
 HPSS_PROJECT: emc-global
 ARCHCOM_TO: 'local'

@@ -34,6 +34,10 @@ prepend_path("PYTHONPATH", pathJoin(prod_util_root, "ush"))
 setenv("UTILROOT", prod_util_root)
 setenv("prod_util_ROOT", prod_util_root)
 
+-- Temporary Nimbus configuration until Rocoto is provided by the platform stack.
+local rocoto_root="/lfs/work/alexander_richert/stack/rocoto-80f8ccc"
+prepend_path("PATH", pathJoin(rocoto_root, "bin"))
+
 load(pathJoin("python", stack_python_ver))
 load("python-venv")
 load(pathJoin("py-pyyaml", py_pyyaml_ver))
