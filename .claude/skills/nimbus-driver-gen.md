@@ -6,6 +6,13 @@ Generate SLURM driver scripts for running individual J-Jobs on Nimbus (GCP) outs
 
 Create standalone driver scripts in `dev/nimbus_jobs/` that can execute individual J-Jobs for testing and validation on the Nimbus platform. These drivers replicate the Rocoto workflow setup but with hardcoded cycle dates and simplified environment initialization.
 
+**Test Cycle Dates**: Determined by **resolution** and **workflow mode**:
+- **PDY** (date) is based on **resolution**: C48 uses `20210323`, C96C48 uses `20211220`
+- **RUN** (type) is based on **workflow mode**: cycled uses `gdas`, forecast-only uses `gfs`
+- **cyc** (hour) is `12` for all workflows
+
+Always verify the specific combination exists in `/lfs-c1b/work/global-workflow-data/global_workflow_ics/ICSDIR/<resolution>/20250808/` before setting values.
+
 ## When to Use
 
 - Creating a new test driver for a J-Job in a specific workflow (C48_ATM, C48_S2SW, etc.)
@@ -33,13 +40,39 @@ The driver must bridge the gap between:
 
 ## Driver Generation Process
 
-### Step 1: Identify the Target
+### Step 1: Identify the Target and Verify ICS Data
 
 Gather information about:
-- **Workflow name** (e.g., `C48_ATM`, `C48_S2SW`)
-- **Run type** (`gfs`, `gdas`, `enkfgdas`, `gefs`)
+- **Workflow name** (e.g., `C48_ATM`, `C48_S2SW`, `C96C48mx500_S2SW_cyc_gfs`)
+- **Resolution** (e.g., `C48`, `C96C48`) - **determines PDY (cycle date)**
+- **Workflow mode** (`cycled` or `forecast-only`) - **determines RUN type**
 - **J-Job name** (e.g., `JGLOBAL_STAGE_IC`, `JGLOBAL_FORECAST`)
 - **Task name** (e.g., `stage_ic`, `fcst`, `prep`)
+
+**CRITICAL FIRST STEP**: Verify available ICS data for your resolution and mode:
+
+```bash
+# Check what's available for your resolution
+ls -la /lfs-c1b/work/global-workflow-data/global_workflow_ics/ICSDIR/<resolution>/20250808/
+```
+
+This shows which combinations of date and RUN type are available:
+
+**Example for C48**:
+```
+gdas.20210323/      ← Cycled mode: PDY="20210323", RUN="gdas"
+gfs.20210323/       ← Forecast-only: PDY="20210323", RUN="gfs"
+enkfgdas.20210324/  ← Ensemble: PDY="20210324", RUN="enkfgdas"
+```
+
+**Example for C96C48**:
+```
+gdas.20211220/      ← Cycled mode: PDY="20211220", RUN="gdas"
+enkfgdas.20211220/  ← Ensemble: PDY="20211220", RUN="enkfgdas"
+(no gfs.*)          ← Forecast-only mode not available
+```
+
+**Key Principle**: The PDY and RUN combination in your driver **must match an existing directory** in the ICS data.
 
 ### Step 2: Trace the Rocoto Code Path
 
@@ -265,10 +298,10 @@ export PYTHONPATH="${HOMEglobal}/ush/python:${HOMEglobal}/sorc/gdas.cd/sorc/jcb/
 # Job variables for <task>
 export RUN_ENVIR="emc"
 export envir="para"
-export NET="gfs"  # or appropriate NET for workflow
-export RUN="<run_type>"  # gfs, gdas, enkfgdas, gefs
-export PDY="<hardcoded_date>"  # e.g., "20210323"
-export cyc="<hardcoded_cycle>"  # e.g., "12"
+export NET="gfs"
+export RUN="<run_type>"  # Based on workflow mode
+export PDY="<yyyymmdd>"  # Based on resolution
+export cyc="12"
 export DATAROOT="${RUNTESTS}/RUNDIRS/${pslot}/${RUN}.${PDY}${cyc}"
 export job="<task_name>"
 export jobid="${job}.$$"
@@ -276,10 +309,36 @@ export jobid="${job}.$$"
 mkdir -p "${DATAROOT}"
 ```
 
-**Hardcoded Values**:
-- `PDY`: Use the date for which test data has been staged
-- `cyc`: Use the cycle hour for which test data has been staged
+**Setting PDY and RUN**:
+
+These values are determined by checking available ICS data in Step 1:
+
+1. **PDY is determined by RESOLUTION**:
+   - **C48** workflows → `PDY="20210323"`
+   - **C96C48** workflows → `PDY="20211220"`
+
+2. **RUN is determined by WORKFLOW MODE**:
+   - **Cycled mode** → `RUN="gdas"` (stages from previous analysis)
+   - **Forecast-only mode** → `RUN="gfs"` (cold start)
+   - **Ensemble** → `RUN="enkfgdas"`
+
+3. **Verify the combination exists**:
+   ```bash
+   ls /lfs-c1b/work/global-workflow-data/global_workflow_ics/ICSDIR/<resolution>/20250808/<run>.<PDY>/
+   ```
+   
+   The directory `<run>.<PDY>` must exist (e.g., `gdas.20211220` or `gfs.20210323`).
+
+**Other values**:
+- `cyc="12"`: Standard test cycle hour (available for all resolutions)
+- `NET="gfs"`: All current test workflows use GFS
 - Keep `RUN_ENVIR="emc"` and `envir="para"` for consistency
+
+**Example**:
+For C96C48mx500_S2SW_cyc_gfs (a cycled workflow at C96C48 resolution):
+- Resolution is C96C48 → `PDY="20211220"`
+- Mode is cycled → `RUN="gdas"`
+- Verify: `gdas.20211220/` exists ✓
 
 #### 3.8 Execute the J-Job
 
@@ -382,10 +441,10 @@ export PYTHONPATH="${HOMEglobal}/ush/python:${HOMEglobal}/sorc/gdas.cd/sorc/jcb/
 # Job variables
 export RUN_ENVIR="emc"
 export envir="para"
-export NET="<net>"
-export RUN="<run>"
-export PDY="<date>"
-export cyc="<cycle>"
+export NET="gfs"
+export RUN="<run>"        # gdas (cycled), gfs (forecast-only), or enkfgdas (ensemble)
+export PDY="<yyyymmdd>"   # 20210323 (C48) or 20211220 (C96C48)
+export cyc="12"
 export DATAROOT="${RUNTESTS}/RUNDIRS/${pslot}/${RUN}.${PDY}${cyc}"
 export job="<task>"
 export jobid="${job}.$$"
@@ -496,9 +555,9 @@ export DMPDIR="<dump_directory>"
 export IODADIR="<ioda_directory>"
 ```
 
-### For Ensemble Tasks (enkf*, e*)
+### For Ensemble Tasks (enkfgdas)
 
-May need ensemble member specification:
+May need ensemble member specification for member-specific tasks:
 ```bash
 export ENSMEM="<member_number>"  # e.g., "001"
 ```
@@ -525,40 +584,84 @@ Use lowercase for consistency with existing drivers.
 
 ## Workflow-Specific Defaults
 
-### C48_ATM
+PDY depends on **resolution**, RUN depends on **workflow mode**. Use `cyc="12"` for all workflows.
 
+### C48 Resolution Workflows
+
+**Available ICS**: `/lfs-c1b/work/global-workflow-data/global_workflow_ics/ICSDIR/C48/20250808/`
+- `gdas.20210323/` - Cycled mode
+- `gfs.20210323/` - Forecast-only mode
+- `enkfgdas.20210324/` - Ensemble
+
+**C48_ATM (forecast-only example)**:
 ```bash
 export pslot="${pslot:-c48_atm}"
 export NET="gfs"
-export RUN="gfs"
+export RUN="gfs"         # Forecast-only mode
+export PDY="20210323"    # C48 resolution
+export cyc="12"
 ```
 
-### C48_S2SW
-
+**C48_S2SW cycled (hypothetical)**:
 ```bash
 export pslot="${pslot:-c48_s2sw}"
 export NET="gfs"
-export RUN="gfs"
+export RUN="gdas"        # Cycled mode
+export PDY="20210323"    # C48 resolution
+export cyc="12"
 ```
 
-### GEFS
-
+**C48 ensemble**:
 ```bash
-export pslot="${pslot:-c48_gefs}"
-export NET="gefs"
-export RUN="gefs"
+export pslot="${pslot:-c48_atm}"
+export NET="gfs"
+export RUN="enkfgdas"
+export PDY="20210324"    # Note: ensemble uses next day
+export cyc="12"
+export ENSMEM="<member_number>"  # e.g., "001"
 ```
+
+### C96C48 Resolution Workflows
+
+**Available ICS**: `/lfs-c1b/work/global-workflow-data/global_workflow_ics/ICSDIR/C96C48/20250808/`
+- `gdas.20211220/` - Cycled mode (only option available)
+- `enkfgdas.20211220/` - Ensemble
+
+**C96C48mx500_S2SW_cyc_gfs (cycled)**:
+```bash
+export pslot="${pslot:-c96c48mx500_s2sw}"
+export NET="gfs"
+export RUN="gdas"        # Cycled mode (only option for C96C48)
+export PDY="20211220"    # C96C48 resolution
+export cyc="12"
+```
+
+**C96C48 ensemble**:
+```bash
+export pslot="${pslot:-c96c48mx500_s2sw}"
+export NET="gfs"
+export RUN="enkfgdas"
+export PDY="20211220"
+export cyc="12"
+export ENSMEM="<member_number>"  # e.g., "001"
+```
+
+**Note**: Forecast-only mode (`gfs.*`) is not available for C96C48 resolution.
 
 ## Checklist
 
 Before submitting a generated driver:
 
+- [ ] **ICS data verified**: Directory `<run>.<PDY>` exists at `/lfs-c1b/work/global-workflow-data/global_workflow_ics/ICSDIR/<resolution>/20250808/`
+- [ ] **PDY set by resolution**: C48 → `20210323`, C96C48 → `20211220`
+- [ ] **RUN set by workflow mode**: cycled → `gdas`, forecast-only → `gfs`, ensemble → `enkfgdas`
+- [ ] **PDY + RUN combination exists**: `ls /lfs-c1b/.../ICSDIR/<resolution>/20250808/<run>.<PDY>/` succeeds
+- [ ] **cyc is correct**: Use `cyc="12"` (available for all resolutions)
 - [ ] SBATCH directives match resource requirements
 - [ ] `MACHINE_ID="nimbus"` is set before `gw_setup.sh`
 - [ ] `gw_setup.sh` is sourced (NOT `load_modules.sh run`)
 - [ ] `PYTHONPATH` includes `ush/python` and `gdas.cd` paths
 - [ ] Job variables (`RUN_ENVIR`, `envir`, `NET`, `RUN`, etc.) are set
-- [ ] `PDY` and `cyc` match available test data
 - [ ] `DATAROOT` is created before J-Job execution
 - [ ] J-Job path is correct (`dev/jobs/JGLOBAL_<TASK>`)
 - [ ] Output is redirected to `${COMROOT}/${pslot}/logs/`
@@ -571,3 +674,72 @@ Before submitting a generated driver:
 - J-Jobs: `dev/jobs/JGLOBAL_*`
 - Resource configs: `parm/config/*/config.resources`
 - Example driver: `dev/nimbus_jobs/c48atm_stage_ic.sh`
+
+## Common Issues and Solutions
+
+### Issue: FileNotFoundError for ICS files
+
+**Error**: `Target file '.../ICSDIR/.../gfs.YYYYMMDD/...' does not exist`
+
+**Cause**: The `RUN` type doesn't match available ICS data. For example, using `RUN="gfs"` when only `gdas.YYYYMMDD/` exists.
+
+**Solution**:
+1. Check what ICS data exists:
+   ```bash
+   ls /lfs-c1b/work/global-workflow-data/global_workflow_ics/ICSDIR/<resolution>/20250808/
+   ```
+2. Update driver's `RUN` variable to match an existing directory
+3. For cycled workflows, typically use `RUN="gdas"`
+4. For forecast-only workflows, use `RUN="gfs"` (if available)
+
+### Issue: Wrong cycle date
+
+**Error**: ICS files not found even though `RUN` type is correct
+
+**Cause**: PDY doesn't match the resolution's available test data.
+
+**Solution**:
+1. Verify resolution (C48 vs C96C48)
+2. Set PDY accordingly:
+   - C48 → `PDY="20210323"`
+   - C96C48 → `PDY="20211220"`
+
+### Issue: ICSDIR shows "UNDEFINED"
+
+**Cause**: Experiment was created without setting `ICSDIR_ROOT` environment variable, or `config.stage_ic` has wrong path.
+
+**Solution**:
+Edit `${EXPDIR}/${pslot}/config.stage_ic`:
+```bash
+# Change from:
+export ICSDIR="UNDEFINED/..."
+
+# To the full path:
+export ICSDIR="/lfs-c1b/work/global-workflow-data/global_workflow_ics/ICSDIR/<resolution>/20250808"
+```
+
+## Real-World Example
+
+**Task**: Create driver for C96C48mx500_S2SW_cyc_gfs workflow's stage_ic job
+
+**Step 1**: Check ICS data
+```bash
+$ ls /lfs-c1b/work/global-workflow-data/global_workflow_ics/ICSDIR/C96C48/20250808/
+gdas.20211220  enkfgdas.20211220
+```
+
+**Step 2**: Determine variables
+- Resolution: C96C48 → `PDY="20211220"`
+- Workflow mode: cycled (from workflow name) → `RUN="gdas"`
+- Verify combination: `gdas.20211220/` exists ✓
+
+**Step 3**: Set driver variables
+```bash
+export NET="gfs"
+export RUN="gdas"       # Cycled mode
+export PDY="20211220"   # C96C48 resolution
+export cyc="12"
+export pslot="${pslot:-c96c48mx500_s2sw}"
+```
+
+**Result**: Driver successfully stages 21 initial condition files from `gdas.20211220/`.
