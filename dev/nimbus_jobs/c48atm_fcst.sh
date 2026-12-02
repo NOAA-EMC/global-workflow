@@ -2,7 +2,7 @@
 #SBATCH --account=eae-users
 #SBATCH --partition=compute-c1b
 #SBATCH --nodes=1
-#SBATCH --ntasks-per-node=192
+#SBATCH --ntasks=18
 #SBATCH --cpus-per-task=1
 #SBATCH --exclusive
 #SBATCH --time=03:00:00
@@ -94,9 +94,21 @@ module list
 
 export PYTHONPATH="${HOMEglobal}/ush/python:${PYTHONPATH}"
 
+export NIMBUS_UFS_EXACT_TASKS=YES
+
+command -v cpreq >/dev/null || exit 127
+command -v err_exit >/dev/null || exit 127
+command -v setpdy.sh >/dev/null || exit 127
+
 export DATAROOT="${RUNTESTS}/RUNDIRS/${pslot}/${RUN}.${PDY}${cyc}"
 export job="fcst"
 export jobid="${job}.$$"
+
+forecast_dir="${DATAROOT}/${RUN}_forecast.${PDY}${cyc}"
+if [[ -d "${forecast_dir}" ]]; then
+    rm -rf -- "${forecast_dir}"
+    echo "Removed previous forecast directory: ${forecast_dir}"
+fi
 
 mkdir -p "${DATAROOT}"
 

@@ -26,6 +26,14 @@ local py_cftime_ver=os.getenv("py_cftime_ver") or "1.6.4"
 local py_netcdf4_ver=os.getenv("py_netcdf4_ver") or "1.7.2"
 local cmake_ver=os.getenv("cmake_ver") or "3.31.11"
 
+-- Temporary Nimbus configuration until prod_util is provided by the platform stack.
+local prod_util_root="/lfs-c1b/work/russell_manser/software/prod_util.v2.0.14"
+prepend_path("PATH", pathJoin(prod_util_root, "ush"))
+prepend_path("PATH", pathJoin(prod_util_root, "exec"))
+prepend_path("PYTHONPATH", pathJoin(prod_util_root, "ush"))
+setenv("UTILROOT", prod_util_root)
+setenv("prod_util_ROOT", prod_util_root)
+
 load(pathJoin("python", stack_python_ver))
 load("python-venv")
 load(pathJoin("py-pyyaml", py_pyyaml_ver))

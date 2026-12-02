@@ -1,16 +1,19 @@
 # Running the C48 ATM case on Nimbus (WCOSS3), from scratch
 
-This guide takes you from an empty directory to a successful `stage_ic` job of
-the `C48_ATM` forecast-only case (GFS, 2021-03-23 12Z) on Nimbus. You will:
+This guide takes you from an empty directory to a successful `stage_ic` job and a
+forecast run of the `C48_ATM` forecast-only case (GFS, 2021-03-23 12Z) on Nimbus.
+You will:
 
 1. clone this branch and its submodules,
 2. build the workflow executables (optional for `stage_ic`, see section 5),
-3. create an experiment with `generate_workflows.sh`, and
-4. submit the `stage_ic` job with `sbatch` and check the result.
+3. create an experiment with `generate_workflows.sh`,
+4. submit the `stage_ic` job with `sbatch` and check the result, and
+5. submit the forecast job (section 8).
 
 The `stage_ic` job only links the C48 initial conditions into `COMROOT`, so it
 does not need any executable. You need the build when you want to run the
-forecast and the other tasks of the case.
+forecast and the other tasks of the case. The forecast job needs `stage_ic` to
+have run first.
 
 Where each step runs:
 
@@ -316,22 +319,44 @@ Useful Slurm commands:
 | `scancel <jobid>` | Cancel a job |
 | `sacct -j <jobid> -o JobID,State,ExitCode,Elapsed` | Result of a finished job |
 
-## 8. Run the forecast (after the build)
+## 8. Run the forecast
 
-Once `stage_ic` has succeeded and the build has finished (`exec/ufs_model_gfs.x`
-exists), submit the forecast job with the same options as `stage_ic`:
+The forecast reads the initial conditions that `stage_ic` links into `COMROOT`,
+so **run the `stage_ic` job first** (sections 6 and 7) and check that it
+succeeded. You also need the build and `sorc/link_workflow.sh` (section 5), so
+that `exec/ufs_model_gfs.x` exists.
+
+Submit the forecast job from the login node, with the same `--pslot` you used
+for `stage_ic`:
 
 ```bash
 cd "${WORKDIR}/global-workflow"
 sbatch dev/nimbus_jobs/c48atm_fcst.sh --pslot C48_ATM_t1
+squeue -u ${USER}
 ```
 
-The script `dev/nimbus_jobs/c48atm_fcst.sh` runs `dev/jobs/JGLOBAL_FCST` for
-the first forecast segment (`FCST_SEGMENT=0`) of the same cycle. It uses one
-exclusive `compute-c1b` node (192 tasks, 3 hours), stops early if the staged
-initial conditions or `exec/ufs_model_gfs.x` are missing, and writes its log to
-`COMROOT/<pslot>/logs/c48_atm_fcst.<jobid>.out`. The model output goes to
-`COMROOT/<pslot>/gfs.20210323/12/model/atmos/history`.
+The script accepts the same options as the `stage_ic` script: `--runtests`,
+`--expdir`, `--comroot` and `--homeglobal`.
+
+`dev/nimbus_jobs/c48atm_fcst.sh` runs `dev/jobs/JGLOBAL_FCST` for the first
+forecast segment (`FCST_SEGMENT=0`) of the 2021-03-23 12Z cycle, a 120 hour
+forecast. Details:
+
+- It runs in the `compute-c1b` partition on one exclusive node, with 3 hours
+  allowed. The model uses 18 MPI tasks (12 for the model and 6 for the output),
+  as set by the C48 layout, and takes about 14 minutes.
+- It stops early if the staged initial conditions or `exec/ufs_model_gfs.x` are
+  missing.
+- It deletes `RUNDIRS/<pslot>/gfs.2021032312/gfs_forecast.2021032312` before it
+  starts, so you can run it again for the same `pslot`. Without this, restart
+  files from the previous run make the model refuse to start.
+- The log is `COMROOT/<pslot>/logs/c48_atm_fcst.<jobid>.out`.
+- The `prod_util` tools (`cpreq`, `err_exit`, `setpdy.sh`) are not installed as
+  a module on Nimbus yet. `modulefiles/gw_setup.nimbus.lua` points to a shared
+  copy as a temporary measure, to be replaced once the platform provides the
+  module.
+
+```
 
 ## Troubleshooting
 
@@ -350,4 +375,4 @@ initial conditions or `exec/ufs_model_gfs.x` are missing, and writes its log to
 | `KeyError: 'EXPDIR'` or `'HOMEglobal'` from `setup_workflow.py` | `EXPDIR` or `HOMEglobal` was exported in your shell before running `generate_workflows.sh`. Unset them. |
 | `build_ufs.sh failed`: CMake finds `IntelLLVM 2023.x` and cannot find `crtm` | `setvars.sh` was already sourced in your shell. Run `unset SETVARS_COMPLETED` or open a fresh shell, then rebuild. |
 | A build fails because a module is unknown (for example `crtm` or `ecmwf-atlas`) | The software stack of the `compute-*` nodes is only a partial copy of the login stack. Build on a `wcoss3-login-*` node. |
-| A `fix/` link is broken (for example `fix/chem`, `fix/datm`, `fix/sfc_climo`) | The shared `fix` directory does not contain those versions. `stage_ic` does not use them. |
+| A `fix/` link is broken (for example `fix/chem`, `fix/datm`, `fix/sfc_climo`) | The shared `fix` directory does not contain those versions. `stage_ic` and the C48 ATM forecast do not use them. |
