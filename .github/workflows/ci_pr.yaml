@@ -53,7 +53,7 @@ jobs:
     environment:
       name: ${{ inputs.machine }}
       deployment: false
-    timeout-minutes: 1440
+    timeout-minutes: 120
 
     steps:
       # We cannot use GH env to define new env in the GH action, so if we want
@@ -87,7 +87,7 @@ jobs:
     environment:
       name: ${{ inputs.machine }}
       deployment: false
-    timeout-minutes: 1440
+    timeout-minutes: 360
 
     steps:
       # We cannot use GH env to define new env in the GH action, so if we want
@@ -152,7 +152,7 @@ jobs:
     name: Cleanup
     needs: run_tests
     runs-on: ${{ inputs.machine }}
-    timeout-minutes: 1440
+    timeout-minutes: 30
     environment:
       name: ${{ inputs.machine }}
       deployment: false
