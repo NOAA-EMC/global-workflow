@@ -15,4 +15,11 @@ if isAvail("ufs_nimbus.oneapi") then
     load("ufs_nimbus.oneapi")
 end
 
+local wgrib2_ver=os.getenv("wgrib2_ver") or "3.8.0"
+if isAvail(pathJoin("wgrib2", wgrib2_ver)) then
+    load(pathJoin("wgrib2", wgrib2_ver))
+end
+
+setenv("WGRIB2", "wgrib2")
+
 whatis("Description: GFS run environment on Nimbus")

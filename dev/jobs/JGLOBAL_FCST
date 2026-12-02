@@ -2,7 +2,7 @@
 set -x
 export EXPDIR="${EXPDIR:-${HOMEglobal}/parm/config/${NET}}"
 # shellcheck disable=SC2309
-if [[ -n "${ENSMEM:-}" ]] && ((10#${ENSMEM} >= 0)); then
+if [[ 10#${ENSMEM:--1} -ge 0 ]]; then
     export DATAjob="${DATAROOT}/${RUN}efcs${ENSMEM}_${gfs_ver_2d:-${gfs_ver%.*}}.${PDY:-}${cyc}"
     export DATA="${DATAjob}/${jobid}"
     source "${HOMEglobal}/ush/jjob_header.sh" -e "efcs" -c "base fcst efcs"
@@ -58,7 +58,7 @@ declare -rx gcyc="${GDATE:8:2}"
 declare -rx COMIN=${COMIN:-${ROTDIR}}
 declare -rx COMOUT=${COMOUT:-${ROTDIR}}
 # shellcheck disable=SC2309
-if [[ -n "${ENSMEM:-}" ]] && ((10#${ENSMEM} >= 0)); then
+if [[ 10#${ENSMEM:--1} -ge 0 ]]; then
     # Turn ensmem into 3-digit format with leading zeros
     memdir=$(printf "mem%03i" $((10#${ENSMEM})))
     declare -rx COMINdir="${COMIN}/${RUN}.${PDY}/${cyc}/${memdir}"
