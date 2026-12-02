@@ -30,6 +30,8 @@ function _usage() {
 
     -D Delete the RUNTESTS and DATAROOT directories if they already exist
 
+    -P Delete the DATAROOT directory if it exists, but NOT the RUNTESTS directory
+
     -Y /path/to/directory/with/YAMLs
        If this option is not specified, then the \${HOMEglobal}/dev/ci/cases/pr
        directory is used.
@@ -124,7 +126,8 @@ _verbose_flag="--"
 _debug="false"
 _cwd=$(pwd)
 _runtests="${RUNTESTS:-${_runtests:-}}"
-_auto_del=false
+_auto_del_tests=false
+_auto_del_data=false
 _nonflag_option_count=0
 _use_scron=false
 declare -a _scron_sh_files=()
@@ -154,7 +157,8 @@ function _parse_option() {
             ;;
         b) _build=true ;;
         B) _build=true && _compute_build=true ;;
-        D) _auto_del=true ;;
+        D) _auto_del_tests=true && _auto_del_data=true ;;
+        P) _auto_del_data=true ;;
         u) _update_submods=true ;;
 
         # Test/case selection
@@ -196,7 +200,7 @@ function _parse_option() {
 
 function _parse_args() {
     while [[ $# -gt 0 && "$1" != "--" ]]; do
-        while getopts ":H:bBDuy:Y:GESCA:I:ce:t:vVdhL" option; do
+        while getopts ":H:bBDPuy:Y:GESCA:I:ce:t:vVdhL" option; do
             _parse_option
         done
 
@@ -309,7 +313,7 @@ if [[ "${_list_only}" == "false" ]]; then
         set -e
     else
         echo "The RUNTESTS directory ${_runtests} already exists."
-        if [[ "${_auto_del}" == "true" ]]; then
+        if [[ "${_auto_del_tests}" == "true" ]]; then
             echo "Removing."
             rm -rf "${_runtests}"
         else
@@ -679,7 +683,9 @@ fi
 # --------------------------------------------------------------------------- #
 
 # Create the experiments
-rm -f "tests.cron" "${_verbose_flag}"
+# Use a random cron file nameto avoid collisions when running in parallel
+master_cron_file=$(uuidgen)
+rm -f "${master_cron_file}" "${_verbose_flag}"
 echo "Running create_experiment.py for ${#_yaml_list[@]} cases"
 
 if [[ "${_verbose}" == true ]]; then
@@ -719,7 +725,7 @@ EOF
     )"
     if [[ -d "${_dataroot}" ]]; then
         echo "WARNING DATAROOT already exists for ${_pslot} in ${_dataroot}"
-        if [[ "${_auto_del}" == "true" ]]; then
+        if [[ "${_auto_del_data}" == "true" ]]; then
             echo "Deleting."
             rm -rf "${_dataroot}"
         else
@@ -752,7 +758,7 @@ EOF
         # will call them all sequentially to reduce simultaneous rocoto instances.
         _scron_sh_files+=("${scron_sh_file}")
     else
-        grep "${_pslot}" "${_runtests}/EXPDIR/${_pslot}/${_pslot}.crontab" >> tests.cron
+        grep "${_pslot}" "${_runtests}/EXPDIR/${_pslot}/${_pslot}.crontab" >> "${master_cron_file}"
     fi
 done
 echo
@@ -814,24 +820,24 @@ if [[ "${_use_scron}" == true && ${#_scron_sh_files[@]} -gt 0 ]]; then
         echo "*/5 * * * * ${_master_script}"
         echo "#################################################################"
         echo
-    } >> tests.cron
+    } >> "${master_cron_file}"
 fi
 
 # --------------------------------------------------------------------------- #
 # Configure Mail Behavior
 # --------------------------------------------------------------------------- #
 
-# Add MAILTO to tests.cron for regular crontab
+# Add MAILTO to ${master_cron_file} for regular crontab
 if [[ "${_use_scron}" == false ]]; then
     if [[ "${_set_email}" == "true" ]]; then
         # Use email from -e flag
-        sed -i "1i MAILTO=\"${_email}\"" tests.cron
+        sed -i "1i MAILTO=\"${_email}\"" "${master_cron_file}"
     elif [[ -n "${REPLYTO:-}" ]]; then
         # Use REPLYTO environment variable
-        sed -i "1i MAILTO=\"${REPLYTO}\"" tests.cron
+        sed -i "1i MAILTO=\"${REPLYTO}\"" "${master_cron_file}"
     else
         # Use empty MAILTO
-        sed -i "1i MAILTO=\"\"" tests.cron
+        sed -i "1i MAILTO=\"\"" "${master_cron_file}"
     fi
 fi
 
@@ -859,9 +865,9 @@ if [[ "${_update_cron}" == "true" ]]; then
     # Save existing MAILTO before removing it
     existing_mailto=$(grep "^MAILTO=" existing.cron 2> /dev/null | head -1 || echo "")
 
-    # Remove ALL MAILTO lines from existing.cron and tests.cron to prevent duplicates
+    # Remove ALL MAILTO lines from existing.cron and ${master_cron_file} to prevent duplicates
     sed -i '/^MAILTO=/d' existing.cron 2> /dev/null || true
-    sed -i '/^MAILTO=/d' tests.cron 2> /dev/null || true
+    sed -i '/^MAILTO=/d' "${master_cron_file}" 2> /dev/null || true
 
     if [[ "${_set_email}" == "true" ]]; then
         # For scrontab, REPLYTO is already exported earlier; for crontab, set MAILTO
@@ -895,7 +901,7 @@ if [[ "${_update_cron}" == "true" ]]; then
         fi
     fi
 
-    cat existing.cron tests.cron >> final.cron
+    cat existing.cron "${master_cron_file}" >> final.cron
 
     if [[ "${_verbose}" == "true" ]]; then
         echo "Setting crontab to:"
@@ -907,7 +913,7 @@ if [[ "${_update_cron}" == "true" ]]; then
     ${_crontab_cmd} final.cron
 else
     mail_warning
-    _cron_tests=$(cat tests.cron)
+    _cron_tests=$(cat "${master_cron_file}")
     _message=$(
         cat << EOF
         "Add the following to your crontab or scrontab to start running:"
@@ -935,7 +941,7 @@ fi
 
 # Cleanup
 if [[ "${_debug}" == "false" ]]; then
-    rm -f final.cron existing.cron tests.cron "${_verbose_flag}"
+    rm -f final.cron existing.cron "${master_cron_file}" "${_verbose_flag}"
 fi
 
 echo "Success!!"
