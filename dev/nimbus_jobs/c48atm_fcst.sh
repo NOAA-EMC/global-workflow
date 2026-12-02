@@ -96,9 +96,9 @@ export PYTHONPATH="${HOMEglobal}/ush/python:${PYTHONPATH}"
 
 export NIMBUS_UFS_EXACT_TASKS=YES
 
-command -v cpreq >/dev/null || exit 127
-command -v err_exit >/dev/null || exit 127
-command -v setpdy.sh >/dev/null || exit 127
+command -v cpreq > /dev/null || exit 127
+command -v err_exit > /dev/null || exit 127
+command -v setpdy.sh > /dev/null || exit 127
 
 export DATAROOT="${RUNTESTS}/RUNDIRS/${pslot}/${RUN}.${PDY}${cyc}"
 export job="fcst"
