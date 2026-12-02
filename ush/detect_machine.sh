@@ -23,7 +23,8 @@ case $(hostname -f) in
     dlogin0[1-9].dogwood.wcoss2.ncep.noaa.gov) MACHINE_ID=wcoss2 ;; ### dogwood01-9
     dlogin10.dogwood.wcoss2.ncep.noaa.gov) MACHINE_ID=wcoss2 ;;     ### dogwood10
 
-    wcoss3-login-*.internal) MACHINE_ID=nimbus ;; ### nimbus
+    wcoss3-login-*.internal) MACHINE_ID=nimbus ;; ### nimbus login node
+    wcoss3-compute-*.internal) MACHINE_ID=nimbus ;; ### nimbus compute node
 
     gaea5[1-8]) MACHINE_ID=gaeac5 ;;          ### gaea51-58
     gaea5[1-8].ncrc.gov) MACHINE_ID=gaeac5 ;; ### gaea51-58
@@ -72,7 +73,10 @@ if [[ "${MACHINE_ID}" != "UNKNOWN" ]]; then
     return
 fi
 # Try searching based on paths since hostname may not match on compute nodes
-if [[ -d /lfs/h3 ]]; then
+if [[ -d /lfs-c1b ]]; then
+    # We are on NOAA Nimbus.
+    MACHINE_ID=nimbus
+elif [[ -d /lfs/h3 ]]; then
     # We are on NOAA Cactus or Dogwood
     MACHINE_ID=wcoss2
 elif [[ -d /lfs/h1 && ! -d /lfs/h3 ]]; then
