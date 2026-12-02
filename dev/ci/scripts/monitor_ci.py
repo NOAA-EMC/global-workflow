@@ -240,11 +240,11 @@ if __name__ == '__main__':
             except ProcessError as e:
                 logger.error(f"Error running rocoto for experiment {experiment}: {e}")
                 rocoto_status[experiment] = {
-                     'ROCOTO_STATE': 'UNKNOWN',
-                     'CYCLES_DONE': 0,
-                     'CYCLES_TOTAL': 0,
-                     'DURATION': None,
-                 }
+                    'ROCOTO_STATE': 'UNKNOWN',
+                    'CYCLES_DONE': 0,
+                    'CYCLES_TOTAL': 0,
+                    'DURATION': None,
+                }
 
         # Print the status to STDOUT so it appears in the GH Action
         print_status(rocoto_status)

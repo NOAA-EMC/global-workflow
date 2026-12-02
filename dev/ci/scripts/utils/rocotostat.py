@@ -420,10 +420,10 @@ def rocoto_status(rocotostat, thread_logging_enabled=False):
         rocoto_state = 'FAIL'
     elif rocoto_status['UNAVAILABLE'] > 0 or rocoto_status['UNKNOWN'] > 0:
         rocoto_status.update(attempt_multiple_times(lambda: rocoto_statcount(rocotostat, thread_logging_enabled=thread_logging_enabled),
-                                               ROCOTO_RETRY_MAX_ATTEMPTS,
-                                               ROCOTO_RETRY_SLEEP_DURATION,
-                                               ProcessError,
-                                               thread_logging_enabled=thread_logging_enabled))
+                                                    ROCOTO_RETRY_MAX_ATTEMPTS,
+                                                    ROCOTO_RETRY_SLEEP_DURATION,
+                                                    ProcessError,
+                                                    thread_logging_enabled=thread_logging_enabled))
         rocoto_state = 'RUNNING'
         if rocoto_status['UNAVAILABLE'] > 0:
             rocoto_state = 'UNAVAILABLE'
@@ -431,10 +431,10 @@ def rocoto_status(rocotostat, thread_logging_enabled=False):
             rocoto_state = 'UNKNOWN'
     elif is_stalled(rocoto_status):
         rocoto_status.update(attempt_multiple_times(lambda: rocoto_statcount(rocotostat, thread_logging_enabled=thread_logging_enabled),
-                                               ROCOTO_RETRY_MAX_ATTEMPTS,
-                                               ROCOTO_RETRY_SLEEP_DURATION,
-                                               ProcessError,
-                                               thread_logging_enabled=thread_logging_enabled))
+                                                    ROCOTO_RETRY_MAX_ATTEMPTS,
+                                                    ROCOTO_RETRY_SLEEP_DURATION,
+                                                    ProcessError,
+                                                    thread_logging_enabled=thread_logging_enabled))
         if is_stalled(rocoto_status):
             rocoto_state = 'STALLED'
         else:
