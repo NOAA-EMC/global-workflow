@@ -204,7 +204,12 @@ _rocoto_auto_complete() {
             return
             ;;
         -d)
+            _rocoto_complete_files
+            db="${ROCOTO_COMPLETION_DB}"
             COMPREPLY=( $(compgen -f -X '!*.db' -- "${cur}") )
+            if [[ -n "${db}" && "${db}" == "${cur}"* ]]; then
+                COMPREPLY+=( "${db}" )
+            fi
             return
             ;;
     esac
@@ -213,10 +218,9 @@ _rocoto_auto_complete() {
     xml="${ROCOTO_COMPLETION_XML}"
     db="${ROCOTO_COMPLETION_DB}"
 
-    # Insert both default arguments after a command and one Tab press.
+    # Insert a flag first; database and XML names are completed separately.
     if [[ ${COMP_CWORD} -eq 1 && -z "${cur}" && -n "${xml}" ]]; then
-        COMPREPLY=( "-d ${db} -w ${xml}" )
-        compopt -o nospace 2>/dev/null
+        COMPREPLY=( "-d" "-w" "-v" "-n" "-c" )
         return
     fi
 
@@ -245,8 +249,9 @@ cd "${EXPDIR}"
 rocotorun <TAB>
 ```
 
-If the database does not exist, completion still derives and supplies
-`<pslot>.db`; Rocoto can create it when the command runs.
+After `-d`, Bash completes the database file. After `-w`, it completes the XML
+file. If the database does not exist, enter `<pslot>.db`; Rocoto will create it
+when the command runs.
 
 ## 6. Re-run or rewind a failed task
 
