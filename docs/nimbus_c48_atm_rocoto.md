@@ -153,24 +153,39 @@ rocotostat \
 Task state names include `QUEUED`, `RUNNING`, `SUCCEEDED`, `FAILED`, and
 `DEAD`.
 
+The useful job logs are under:
+
+```text
+${COMROOT}/${PSLOT}/logs/2021032312/
+```
+
+Check Slurm directly:
+
+```bash
+squeue -u "${USER}"
+sacct -u "${USER}" -S now-1day -X \
+  -o JobID,JobName,State,ExitCode,Elapsed,NodeList
+```
+
 ### Optional Bash convenience for EXPDIR completion
 
-This optional Bash configuration lets Rocoto commands detect the XML and database
-in the current experiment directory. Add it to `~/.bashrc`.
+This optional Bash configuration lets Rocoto commands detect the XML and
+database in the current experiment directory. An XML file is sufficient to
+enable completion; the corresponding database may not exist until Rocoto
+creates it:
 
 ```bash
 _rocoto_complete_files() {
     local xml db
 
-    xml=$(find . -maxdepth 1 -type f -name '*.xml' -printf '%f\n' | sort | head -n 1)
+    xml=$(find . -maxdepth 1 -type f -name '*.xml' \
+        -printf '%f\n' | sort | head -n 1)
 
     if [[ -n "${xml}" ]]; then
         db="${xml%.xml}.db"
-        if [[ ! -f "${db}" ]]; then
-            db=$(find . -maxdepth 1 -type f -name '*.db' -printf '%f\n' | sort | head -n 1)
-        fi
     else
-        db=$(find . -maxdepth 1 -type f -name '*.db' -printf '%f\n' | sort | head -n 1)
+        db=$(find . -maxdepth 1 -type f -name '*.db' \
+            -printf '%f\n' | sort | head -n 1)
     fi
 
     ROCOTO_COMPLETION_XML="${xml:-}"
@@ -199,7 +214,7 @@ _rocoto_auto_complete() {
     db="${ROCOTO_COMPLETION_DB}"
 
     # Insert both default arguments after a command and one Tab press.
-    if [[ ${COMP_CWORD} -eq 1 && -z "${cur}" && -n "${xml}" && -n "${db}" ]]; then
+    if [[ ${COMP_CWORD} -eq 1 && -z "${cur}" && -n "${xml}" ]]; then
         COMPREPLY=( "-d ${db} -w ${xml}" )
         compopt -o nospace 2>/dev/null
         return
@@ -219,46 +234,19 @@ complete -F _rocoto_auto_complete rocotorun
 complete -F _rocoto_auto_complete rocotostat
 complete -F _rocoto_auto_complete rocotoview
 complete -F _rocoto_auto_complete rocotocheck
-complete -F _rocoto_auto_complete rocotororewind
-
-# Remove an existing rocotoview alias if it was configured previously.
-unalias rocotoview 2>/dev/null
+complete -F _rocoto_auto_complete rocotorewind
 ```
 
-Reload Bash and enter any experiment directory:
+Reload Bash and enter an experiment directory:
 
 ```bash
 source ~/.bashrc
 cd "${EXPDIR}"
-rocotoview <TAB>
 rocotorun <TAB>
 ```
 
-The completion should become:
-
-```bash
-rocotoview -d C48_ATM_t1.db -w C48_ATM_t1.xml
-rocotorun -d C48_ATM_t1.db -w C48_ATM_t1.xml
-
-```
-
-This is general across PSLOT names. It only uses XML and DB files found in
-the current directory; explicit `-w` or `-d` arguments still receive normal
-file completion.
-
-The useful job logs are under:
-
-```text
-${COMROOT}/${PSLOT}/logs/2021032312/
-```
-
-Check Slurm directly:
-
-```bash
-squeue -u "${USER}"
-sacct -u "${USER}" -S now-1day -X \
-  -o JobID,JobName,State,ExitCode,Elapsed,NodeList
-```
+If the database does not exist, completion still derives and supplies
+`<pslot>.db`; Rocoto can create it when the command runs.
 
 ## 6. Re-run or rewind a failed task
 
@@ -316,7 +304,9 @@ sbatch dev/nimbus_jobs/c48atm_fcst.sh \
 ```
 
 The standalone forecast wrapper requests the C48 task count and removes stale
-forecast run data before starting. It does not establish a dependency on
+forecast run data before starting. It removes both the normal
+`gfs_forecast.<cycle>` directory and the Nimbus double-underscore
+`gfs__forecast.<cycle>` directory. It does not establish a dependency on
 Rocoto's task state.
 
 ## 8. Temporary Nimbus limitations
@@ -344,4 +334,6 @@ They should be removed once the platform stack supplies permanent modules.
 | `gfs_stage_ic` is `FAILED` | Read `${COMROOT}/${PSLOT}/logs/2021032312/gfs_stage_ic.log`, fix the root environment issue, rewind the task, and rerun `rocotorun`. |
 | `HOMEglobal not found` | Pass `--homeglobal` or ensure the XML exists at `${EXPDIR}/${PSLOT}.xml`. |
 | `ufs_model_gfs.x not found` | Build GFS or use `stage_ic` only. |
+| Warm start restart is at or after forecast end | Remove stale rerun restart data or select a restart before the forecast end cycle, then rewind `gfs_fcst_seg0`. |
+| `fcst_table_ready_seg0: No such file or directory` | This is a secondary cleanup message from a forecast setup failure. Inspect the preceding J-job log for the actual setup or model error. |
 | Forecast reaches hour 120 then aborts | This is the temporary Nimbus UFS/ESMF shutdown issue described in section 8; preserve logs and compare runtime/ESMF stack changes before retrying. |
