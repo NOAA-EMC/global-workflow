@@ -16,6 +16,7 @@ parm/diag @YangxingZheng-NOAA @XiaqiongZhou-NOAA
 # Specific file owners
 # dev side scripts
 dev/ush/compare_f90nml.py @DavidHuber-NOAA
+dev/ush/compath.py @DavidHuber-NOAA
 dev/ush/de_template_com.sh @DavidHuber-NOAA
 
 # Specific workflow scripts
