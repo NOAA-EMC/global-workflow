@@ -17,14 +17,28 @@ jobs:
   get_short_sha:
     runs-on: ubuntu-slim
     outputs:
-      short_sha: ${{ steps.short_sha.outputs.short_sha }}
+      # Pin CI to the exact merge commit resolved at approval time.
+      merge_sha: ${{ steps.merge_sha.outputs.merge_sha }}
+      # Short version of SHA to use in path names to reduce path lengths
+      short_sha: ${{ steps.merge_sha.outputs.short_sha }}
     steps:
-      - id: short_sha
+      - id: merge_sha
         shell: bash
         env:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          echo "short_sha=${PR_HEAD_SHA::7}" >> "$GITHUB_OUTPUT"
+          # Resolve the current PR merge ref once and pass the immutable SHA
+          # to all reusable workflow calls below.
+          merge_sha=$(git ls-remote "https://github.com/${REPOSITORY}.git" "refs/pull/${PR_NUMBER}/merge" | awk '{print $1}')
+          [[ "${merge_sha}" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "Failed to resolve valid merge SHA for PR ${PR_NUMBER}" >&2
+            exit 1
+          }
+          echo "merge_sha=${merge_sha}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${merge_sha::7}" >> "$GITHUB_OUTPUT"
+
 
   # List all the possible machines to run CI on. Two GH environments will need to
   # be created in the repo for each machine:
@@ -48,6 +62,7 @@ jobs:
       machine: ursa
       pr_number: ${{ github.event.pull_request.number }}
       run_id: ${{ needs.get_short_sha.outputs.short_sha }}
+      target_sha: ${{ needs.get_short_sha.outputs.merge_sha }}
   hercules:
     uses: $/.github/workflows/ci_pr.yaml
     needs: get_short_sha
@@ -55,6 +70,7 @@ jobs:
       machine: hercules
       pr_number: ${{ github.event.pull_request.number }}
       run_id: ${{ needs.get_short_sha.outputs.short_sha }}
+      target_sha: ${{ needs.get_short_sha.outputs.merge_sha }}
   gaeac6:
     uses: $/.github/workflows/ci_pr.yaml
     needs: get_short_sha
@@ -62,3 +78,4 @@ jobs:
       machine: gaeac6
       pr_number: ${{ github.event.pull_request.number }}
       run_id: ${{ needs.get_short_sha.outputs.short_sha }}
+      target_sha: ${{ needs.get_short_sha.outputs.merge_sha }}

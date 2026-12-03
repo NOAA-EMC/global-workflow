@@ -12,6 +12,9 @@ on:
       run_id:
         required: true
         type: string
+      target_sha:
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -75,8 +78,15 @@ jobs:
           rm -rf "${PR_DIR}"
           mkdir -p "${BUILD_ROOT}"
           git clone --depth 1 "https://github.com/${{ github.repository }}.git" "${BUILD_ROOT}"
-          git -C "${BUILD_ROOT}" fetch origin "pull/${{ inputs.pr_number }}/merge"
-          git -C "${BUILD_ROOT}" checkout FETCH_HEAD
+          # Fetch the current PR merge ref, then verify it matches the
+          # approval-time SHA passed by ci_pr_init.
+          git -C "${BUILD_ROOT}" fetch --depth 1 origin "refs/pull/${{ inputs.pr_number }}/merge"
+          fetched_sha=$(git -C "${BUILD_ROOT}" rev-parse FETCH_HEAD)
+          [[ "${fetched_sha}" == "${{ inputs.target_sha }}" ]] || {
+            echo "PR merge ref SHA mismatch: expected '${{ inputs.target_sha }}' got '${fetched_sha}'" >&2
+            exit 1
+          }
+          git -C "${BUILD_ROOT}" checkout --detach "${{ inputs.target_sha }}"
           git -C "${BUILD_ROOT}" submodule update --init --recursive --jobs 8
 
   build:
