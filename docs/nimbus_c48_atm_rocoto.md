@@ -153,6 +153,99 @@ rocotostat \
 Task state names include `QUEUED`, `RUNNING`, `SUCCEEDED`, `FAILED`, and
 `DEAD`.
 
+### Optional Bash convenience for EXPDIR completion
+
+This optional Bash configuration lets Rocoto commands detect the XML and database
+in the current experiment directory. Add it to `~/.bashrc`.
+
+```bash
+_rocoto_complete_files() {
+    local xml db
+
+    xml=$(find . -maxdepth 1 -type f -name '*.xml' -printf '%f\n' | sort | head -n 1)
+
+    if [[ -n "${xml}" ]]; then
+        db="${xml%.xml}.db"
+        if [[ ! -f "${db}" ]]; then
+            db=$(find . -maxdepth 1 -type f -name '*.db' -printf '%f\n' | sort | head -n 1)
+        fi
+    else
+        db=$(find . -maxdepth 1 -type f -name '*.db' -printf '%f\n' | sort | head -n 1)
+    fi
+
+    ROCOTO_COMPLETION_XML="${xml:-}"
+    ROCOTO_COMPLETION_DB="${db:-}"
+}
+
+_rocoto_auto_complete() {
+    local cur="${COMP_WORDS[COMP_CWORD]}"
+    local prev="${COMP_WORDS[COMP_CWORD-1]}"
+    local cmd="${COMP_WORDS[0]}"
+    local xml db
+
+    case "${prev}" in
+        -w)
+            COMPREPLY=( $(compgen -f -X '!*.xml' -- "${cur}") )
+            return
+            ;;
+        -d)
+            COMPREPLY=( $(compgen -f -X '!*.db' -- "${cur}") )
+            return
+            ;;
+    esac
+
+    _rocoto_complete_files
+    xml="${ROCOTO_COMPLETION_XML}"
+    db="${ROCOTO_COMPLETION_DB}"
+
+    # Insert both default arguments after a command and one Tab press.
+    if [[ ${COMP_CWORD} -eq 1 && -z "${cur}" && -n "${xml}" && -n "${db}" ]]; then
+        COMPREPLY=( "-d ${db} -w ${xml}" )
+        compopt -o nospace 2>/dev/null
+        return
+    fi
+
+    case "${cmd}" in
+        rocotorun)
+            COMPREPLY=( $(compgen -W "-w -d -v -c" -- "${cur}") )
+            ;;
+        rocotostat|rocotoview|rocotocheck|rocotorewind)
+            COMPREPLY=( $(compgen -W "-w -d -v" -- "${cur}") )
+            ;;
+    esac
+}
+
+complete -F _rocoto_auto_complete rocotorun
+complete -F _rocoto_auto_complete rocotostat
+complete -F _rocoto_auto_complete rocotoview
+complete -F _rocoto_auto_complete rocotocheck
+complete -F _rocoto_auto_complete rocotororewind
+
+# Remove an existing rocotoview alias if it was configured previously.
+unalias rocotoview 2>/dev/null
+```
+
+Reload Bash and enter any experiment directory:
+
+```bash
+source ~/.bashrc
+cd "${EXPDIR}"
+rocotoview <TAB>
+rocotorun <TAB>
+```
+
+The completion should become:
+
+```bash
+rocotoview -d C48_ATM_t1.db -w C48_ATM_t1.xml
+rocotorun -d C48_ATM_t1.db -w C48_ATM_t1.xml
+
+```
+
+This is general across PSLOT names. It only uses XML and DB files found in
+the current directory; explicit `-w` or `-d` arguments still receive normal
+file completion.
+
 The useful job logs are under:
 
 ```text
