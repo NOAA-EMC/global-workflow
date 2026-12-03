@@ -2,7 +2,7 @@
 
 # define the default set of flags
 set(GDAS_Fortran_FLAGS "-g -O0 -ftrapuv -check all -traceback -fpscomp logicals")
-set(GDAS_CXX_FLAGS "-g -O0 -fno-omit-frame-pointer -ftrivial-auto-var-init=pattern -Wuninitialized")
+set(GDAS_CXX_FLAGS "-g -O0 -fno-omit-frame-pointer -ftrivial-auto-var-init=pattern -Wuninitialized -traceback")
 
 # Turn off Fortran temporary array warnings
 #set(GDAS_Fortran_FLAGS "${GDAS_Fortran_FLAGS},noarg_temp_created")
