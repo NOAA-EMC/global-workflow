@@ -33,6 +33,7 @@ prepend_path("PATH", pathJoin(prod_util_root, "exec"))
 prepend_path("PYTHONPATH", pathJoin(prod_util_root, "ush"))
 setenv("UTILROOT", prod_util_root)
 setenv("prod_util_ROOT", prod_util_root)
+setenv("FSYNC", pathJoin(prod_util_root, "exec/fsync_file"))
 
 -- Temporary Nimbus configuration until Rocoto is provided by the platform stack.
 local rocoto_root="/lfs/work/alexander_richert/stack/rocoto-80f8ccc"

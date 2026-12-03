@@ -170,22 +170,21 @@ sacct -u "${USER}" -S now-1day -X \
 ### Optional Bash convenience for EXPDIR completion
 
 This optional Bash configuration lets Rocoto commands detect the XML and
-database in the current experiment directory. An XML file is sufficient to
-enable completion; the corresponding database may not exist until Rocoto
-creates it:
+database in the current experiment directory. Add it to `~/.bashrc`.
 
 ```bash
 _rocoto_complete_files() {
     local xml db
 
-    xml=$(find . -maxdepth 1 -type f -name '*.xml' \
-        -printf '%f\n' | sort | head -n 1)
+    xml=$(find . -maxdepth 1 -type f -name '*.xml' -printf '%f\n' | sort | head -n 1)
 
     if [[ -n "${xml}" ]]; then
         db="${xml%.xml}.db"
+        if [[ ! -f "${db}" ]]; then
+            db=$(find . -maxdepth 1 -type f -name '*.db' -printf '%f\n' | sort | head -n 1)
+        fi
     else
-        db=$(find . -maxdepth 1 -type f -name '*.db' \
-            -printf '%f\n' | sort | head -n 1)
+        db=$(find . -maxdepth 1 -type f -name '*.db' -printf '%f\n' | sort | head -n 1)
     fi
 
     ROCOTO_COMPLETION_XML="${xml:-}"
@@ -204,12 +203,7 @@ _rocoto_auto_complete() {
             return
             ;;
         -d)
-            _rocoto_complete_files
-            db="${ROCOTO_COMPLETION_DB}"
             COMPREPLY=( $(compgen -f -X '!*.db' -- "${cur}") )
-            if [[ -n "${db}" && "${db}" == "${cur}"* ]]; then
-                COMPREPLY+=( "${db}" )
-            fi
             return
             ;;
     esac
@@ -218,9 +212,10 @@ _rocoto_auto_complete() {
     xml="${ROCOTO_COMPLETION_XML}"
     db="${ROCOTO_COMPLETION_DB}"
 
-    # Insert a flag first; database and XML names are completed separately.
-    if [[ ${COMP_CWORD} -eq 1 && -z "${cur}" && -n "${xml}" ]]; then
-        COMPREPLY=( "-d" "-w" "-v" "-n" "-c" )
+    # Insert both default arguments after a command and one Tab press.
+    if [[ ${COMP_CWORD} -eq 1 && -z "${cur}" && -n "${xml}" && -n "${db}" ]]; then
+        COMPREPLY=( "-d ${db} -w ${xml}" )
+        compopt -o nospace 2>/dev/null
         return
     fi
 
@@ -249,9 +244,11 @@ cd "${EXPDIR}"
 rocotorun <TAB>
 ```
 
-After `-d`, Bash completes the database file. After `-w`, it completes the XML
-file. If the database does not exist, enter `<pslot>.db`; Rocoto will create it
-when the command runs.
+The completion should become:
+
+```bash
+rocotorun -d C48_ATM_t1.db -w C48_ATM_t1.xml
+```
 
 ## 6. Re-run or rewind a failed task
 
@@ -309,10 +306,8 @@ sbatch dev/nimbus_jobs/c48atm_fcst.sh \
 ```
 
 The standalone forecast wrapper requests the C48 task count and removes stale
-forecast run data before starting. It removes both the normal
-`gfs_forecast.<cycle>` directory and the Nimbus double-underscore
-`gfs__forecast.<cycle>` directory. It does not establish a dependency on
-Rocoto's task state.
+forecast run data before starting. It removes the forecast run directory before
+retrying. It does not establish a dependency on Rocoto's task state.
 
 ## 8. Temporary Nimbus limitations
 
