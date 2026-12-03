@@ -1,28 +1,28 @@
 # Paths
-DMPDIR: '/home/russ_treadon_hpc_noaa_gov/glopara/dump'
-IODADIR: '/home/russ_treadon_hpc_noaa_gov/glopara/dump_ioda'
-BASE_GIT: '/home/russ_treadon_hpc_noaa_gov/glopara/git'
-BASE_DATA: '/home/russ_treadon_hpc_noaa_gov/glopara/data'
-BASE_IC: '/home/russ_treadon_hpc_noaa_gov/glopara/data/ICSDIR'
-AERO_INPUTS_DIR: '/home/russ_treadon_hpc_noaa_gov/glopara/data/GEFS_ExtData/20250310'
-PACKAGEROOT: '/scratch3/NCEPDEV/global/role.glopara/nwpara'
-HOMEDIR: '/home/${USER}'
-STMP: '/home/${USER}/stmp'
-PTMP: '/home/${USER}/ptmp'
+DMPDIR: '/lfs-c1b/work/global-workflow-data/global_workflow_ics'
+IODADIR: '/lfs-c1b/work/global-workflow-data/global_workflow_ics'
+BASE_GIT: '/lfs-c1b/work/global-workflow-data/global_workflow_ics'
+BASE_DATA: '/lfs-c1b/work/global-workflow-data/global_workflow_ics'
+BASE_IC: '/lfs-c1b/work/global-workflow-data/global_workflow_ics/ICSDIR'
+AERO_INPUTS_DIR: '/lfs-c1b/work/global-workflow-data/global_workflow_ics/fix'
+PACKAGEROOT: '/lfs-c1b/work/global-workflow-data/global_workflow_ics'
+HOMEDIR: '/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/${USER%_hpc_noaa_gov}'
+STMP: '/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/${USER%_hpc_noaa_gov}'
+PTMP: '/lfs-c1b/work/global-workflow-data/global_workflow_exp_data/${USER%_hpc_noaa_gov}'
 NOSCRUB: '${HOMEDIR}'
-COMINsyn: '/home/russ_treadon_hpc_noaa_gov/glopara/com/gfs/prod/syndat'
-COMINnam: '/home/russ_treadon_hpc_noaa_gov/glopara/data/external_gempak/nam'
+COMINsyn: '/lfs-c1b/work/global-workflow-data/global_workflow_ics'
+COMINnam: '/lfs-c1b/work/global-workflow-data/global_workflow_ics'
 # BQS properties
 SCHEDULER: slurm
-QUEUE: compute
-PARTITION_BATCH: ''
-PARTITION_SERVICE: ''
+QUEUE: normal
+PARTITION_BATCH: compute-c1b
+PARTITION_SERVICE: compute-c1b
 # HPSS properties
 HPSS_PROJECT: emc-global
-ARCHCOM_TO: 'hpss'
-ATARDIR: '/NCEPDEV/${HPSS_PROJECT}/1year/${USER}/${machine}/scratch/${PSLOT}'
-CHGRP_RSTPROD: 'YES'
+ARCHCOM_TO: 'local'
+ATARDIR: '${NOSCRUB}/archive_rotdir/${PSLOT}'
+CHGRP_RSTPROD: 'NO'
 CHGRP_CMD: 'chgrp rstprod'
 # Features
-SUPPORTED_RESOLUTIONS: ['C1152', 'C768', 'C384', 'C192', 'C96', 'C48']
-DO_ARCHCOM: 'YES'
+SUPPORTED_RESOLUTIONS: ['C96', 'C48']
+DO_ARCHCOM: 'NO'

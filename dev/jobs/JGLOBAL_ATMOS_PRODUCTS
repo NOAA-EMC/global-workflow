@@ -22,7 +22,7 @@ source "${USHglobal}/set_strict.sh"
 declare -rx COMIN=${COMIN:-${ROTDIR}}
 declare -rx COMOUT=${COMOUT:-${ROTDIR}}
 # shellcheck disable=SC2309
-if [[ 10#${ENSMEM:--1} -ge 0 ]]; then
+if [[ -n "${ENSMEM:-}" ]] && ((10#${ENSMEM} >= 0)); then
     memdir=$(printf "mem%03d" $((10#${ENSMEM})))
     export COMINdir="${COMIN}/${RUN}.${PDY}/${cyc}/${memdir}"
     export COMOUTdir="${COMOUT}/${RUN}.${PDY}/${cyc}/${memdir}"
