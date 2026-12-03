@@ -913,22 +913,22 @@ CICE_postdet() {
 
     # Link iceh_ic file to COM.  This is the initial condition file from CICE (f000)
     # TODO: Is this file needed in COM? Is this going to be used for generating any products?
-    local vdate seconds vdatestr fhr fhr3 interval last_fhr
+    local vdate seconds vdatestr fhr fhr3 interval
     seconds=$(to_seconds "${model_start_date_current_cycle:8:2}0000") # convert HHMMSS to seconds
     vdatestr="${model_start_date_current_cycle:0:4}-${model_start_date_current_cycle:4:2}-${model_start_date_current_cycle:6:2}-${seconds}"
     ${NLN} "${COMOUT_ICE_HISTORY}/${RUN}.t${cyc}z.ic.nc" "${DATAoutput}/CICE_OUTPUT/iceh_ic.${vdatestr}.nc"
 
     # Link CICE forecast output files from DATAoutput/CICE_OUTPUT to COM
     local source_file dest_file
+    interval="${FHOUT_ICE}"
     for fhr in "${CICE_OUTPUT_FH[@]}"; do
 
-        if [[ -z ${last_fhr:-} ]]; then
-            last_fhr=${fhr}
+        # f000 is already linked above as ${RUN}.t${cyc}z.ic.nc; enkfgdas starts at FHMIN_ENKF (e.g., f003)
+        if [[ "${fhr}" -eq 0 ]]; then
             continue
         fi
 
         fhr3=$(printf %03i "${fhr}")
-        ((interval = fhr - last_fhr))
 
         vdate=$(date --utc -d "${current_cycle:0:8} ${current_cycle:8:2} + ${fhr} hours" +%Y%m%d%H)
         seconds=$(to_seconds "${vdate:8:2}0000") # convert HHMMSS to seconds
@@ -967,7 +967,6 @@ CICE_postdet() {
                 ;;
         esac
 
-        last_fhr=${fhr}
     done
 
 }
