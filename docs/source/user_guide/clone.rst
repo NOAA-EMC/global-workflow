@@ -25,6 +25,7 @@ The `build_all.sh` script can be used to build all required components of the gl
 
    - ``-c``: Build on compute nodes.  The default behavior is to build on the head node.
    - ``-A HPC_ACCOUNT``: Specify the HPC account to be used when building on compute nodes.
+   - ``-d``: Build in debug mode.  The default is to build in release mode.
    - ``-v``: Execute all build scripts with -v option to turn on verbose where supported
    - ``-t``: Build the UFS model with UFS tracing enabled.  See :ref:`ufs_tracing` for how to use it.
    - ``-h``: Print help message and exit
@@ -135,11 +136,13 @@ Under the ``/sorc`` folder is a script to build all components called ``build_al
 
 ::
 
-  ./build_all.sh [-c][-A HPC_ACCOUNT][-h][-t][-v] [list of system(s) to build]
+  ./build_all.sh [-c][-A HPC_ACCOUNT][-d][-h][-t][-v] [list of system(s) to build]
   -c:
     Build on compute nodes.  The default behaviour is to build on the head node.
   -A HPC_ACCOUNT:
     Specify the HPC account to be used when building on compute nodes.
+  -d:
+    Build in debug mode.  The default is to build in release mode.
   -h:
     Print this help message and exit
   -t:
