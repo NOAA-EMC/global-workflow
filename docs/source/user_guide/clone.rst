@@ -26,6 +26,7 @@ The `build_all.sh` script can be used to build all required components of the gl
    - ``-c``: Build on compute nodes.  The default behavior is to build on the head node.
    - ``-A HPC_ACCOUNT``: Specify the HPC account to be used when building on compute nodes.
    - ``-v``: Execute all build scripts with -v option to turn on verbose where supported
+   - ``-t``: Build the UFS model with UFS tracing enabled.  See :ref:`ufs_tracing` for how to use it.
    - ``-h``: Print help message and exit
 
 The accepted arguments is a list of systems to be built.  This includes builds for **GFS**, **GEFS**, **GCAFS**, and **SFS** forecast-only experiments, **GSI** and **GDASApp**-based DA for **cycled GFS** experiments.  See :ref:`feature availability <feature_availability>` to see which system(s) are available on each supported system.
@@ -134,13 +135,15 @@ Under the ``/sorc`` folder is a script to build all components called ``build_al
 
 ::
 
-  ./build_all.sh [-c][-A HPC_ACCOUNT][-h][-v] [list of system(s) to build]
+  ./build_all.sh [-c][-A HPC_ACCOUNT][-h][-t][-v] [list of system(s) to build]
   -c:
     Build on compute nodes.  The default behaviour is to build on the head node.
   -A HPC_ACCOUNT:
     Specify the HPC account to be used when building on compute nodes.
   -h:
     Print this help message and exit
+  -t:
+    Build the UFS model with UFS tracing enabled.  The default is to build without tracing.
   -v:
     Execute all build scripts with -v option to turn on verbose where supported
 
