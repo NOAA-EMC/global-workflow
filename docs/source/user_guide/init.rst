@@ -350,6 +350,9 @@ Waves:
 
 If you are restarting an experiment that you are currently running (e.g. you had a failure and need to rewind a few cycles), then untar these tarballs directly into your ROTDIR.
 
+.. note::
+   When restarting an experiment from tape that was executed via ecFlow, you must also copy the ``prepbufr`` and ``nsstbufr`` files (e.g., ``${RUN}.t${cyc}z.prepbufr`` and ``${RUN}.t${cyc}z.nsstbufr``) from the offline dump archive (``$DMPDIR``) into the target cycle's atmosphere directory (``$ROTDIR/${RUN}.${PDY}/${cyc}/atmos``), as these BUFR files are not included in the OMD-provided restart archives.
+
 If you are starting a new experiment that requires warm-start initial conditions, retrieve them into a separate directory and then, when running ``setup_expt.py``, point the ``--icsdir`` argument to that directory so that the experiment setup can link to the correct files.
 
 Two utility scripts are available to assist with warm restart processing for retrospective and realtime tests: :ref:`get_warm_s2sw_restart_tarballs.sh<warmstart-utility-scripts>` for retrieving and extracting tarballs from HPSS, and :ref:`make_ee2_links.sh<warmstart-utility-scripts>` for converting old (pre-EE2) filenames to EE2-compliant names by creating symbolic links.
