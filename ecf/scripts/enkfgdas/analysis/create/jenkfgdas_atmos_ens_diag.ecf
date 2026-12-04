@@ -1,31 +1,35 @@
-#PBS -S /bin/bash
-#PBS -N enkfgdas_atmos_ens_diag_%CYC%
-#PBS -j oe
-#PBS -q %QUEUE%
-#PBS -A %PROJ%-%PROJENVIR%
-#PBS -l walltime=00:15:00
-#PBS -l select=1:mpiprocs=128:ompthreads=1:ncpus=128:mem=48GB
-#PBS -l place=vscatter:shared
-#PBS -l debug=true
+#!/bin/bash
+#SBATCH --job-name=enkfgdas_atmos_ens_diag_%CYC%
+#SBATCH --partition=%QUEUE%
+#SBATCH --account=%PROJ%-%PROJENVIR%
+#SBATCH --time=00:15:00
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=128
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=48G
 
 model=gfs
 export cyc="%CYC%"
 %include <head.h>
 %include <envir-p1.h>
+export OMP_NUM_THREADS=1  # PBS ompthreads; Slurm does not set this
 
 ############################################################
 # Load modules
 ############################################################
-module load PrgEnv-intel/${PrgEnv_intel_ver}
-module load craype/${craype_ver}
-module load intel/${intel_ver}
-module load cray-mpich/${cray_mpich_ver}
-module load cray-pals/${cray_pals_ver}
-module load cfp/${cfp_ver}
-module load hdf5-D/${hdf5_ver}
-module load pnetcdf-D/${pnetcdf_ver}
-module load netcdf-D/${netcdf_ver}
-module load ncdiag-A/${ncdiag_ver}
+module use ${intel_modulepath:-/opt/intel/oneapi/modulefiles}
+module use ${stack_core_path:-/lfs/work/alexander_richert/stack/spack-stack/envs/nco-sci-oneapi-2026.1.0/modules_flat/Core}
+module load tbb compiler-rt umf tcm
+module load compiler/${stack_intel_ver}
+module load mpi/${stack_intel_mpi_ver}
+module load hdf5/${hdf5_ver}
+module load netcdf-c/${netcdf_c_ver}
+module load netcdf-fortran/${netcdf_fortran_ver}
+module load gsi-ncdiag/${gsi_ncdiag_ver}
+# TODO: cfp is not available on Nimbus; use Slurm MPMD (multi-prog) instead
+# module load cfp/${cfp_ver}
+# TODO: parallel-netcdf has no version in run.nimbus.ver (spack-stack provides parallel-netcdf/1.12.3)
+# module load pnetcdf-D/${pnetcdf_ver}
 module list
 ############################################################
 # CALL executable job script here

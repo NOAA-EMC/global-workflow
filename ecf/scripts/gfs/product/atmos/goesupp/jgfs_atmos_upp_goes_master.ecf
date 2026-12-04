@@ -1,35 +1,55 @@
-#PBS -S /bin/bash
-#PBS -N gfs_atmos_upp_goes_%CYC%_f%FHR%
-#PBS -j oe
-#PBS -q %QUEUE%
-#PBS -A %PROJ%-%PROJENVIR%
-#PBS -l walltime=00:15:00
-#PBS -l select=1:mpiprocs=1:ompthreads=1:ncpus=120:mem=500GB
-#PBS -l place=vscatter:exclhost
-#PBS -l debug=true
+#!/bin/bash
+#SBATCH --job-name=gfs_atmos_upp_goes_%CYC%_f%FHR%
+#SBATCH --partition=%QUEUE%
+#SBATCH --account=%PROJ%-%PROJENVIR%
+#SBATCH --time=00:15:00
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=120
+#SBATCH --mem=500G
+#SBATCH --exclusive
 
 model=gfs
 export cyc="%CYC%"
 %include <head.h>
 %include <envir-p1.h>
+export OMP_NUM_THREADS=1  # PBS ompthreads; Slurm does not set this
 
 ############################################################
 # Load modules
 ############################################################
 ############################################################
 ############################################################
-module load PrgEnv-intel/${PrgEnv_intel_ver}
-module load craype/${craype_ver}
-module load intel/${intel_ver}
-module load cray-mpich/${cray_mpich_ver}
-module load cray-pals/${cray_pals_ver}
-module load cfp/${cfp_ver}
-export USE_CFP=YES
-module load ve/gfs/${ve_gfs_ver}
-module load libjpeg/${libjpeg_ver}
+module use ${intel_modulepath:-/opt/intel/oneapi/modulefiles}
+module use ${stack_core_path:-/lfs/work/alexander_richert/stack/spack-stack/envs/nco-sci-oneapi-2026.1.0/modules_flat/Core}
+module use -a /lfs/work/alexander_richert/stack/spack-stack/envs/crtm-2.4.0.1-flags-oneapi-2026.1.0-addon/modules_flat/Core  # crtm/2.4.0.1-flagfix
+module load tbb compiler-rt umf tcm
+module load compiler/${stack_intel_ver}
+module load mpi/${stack_intel_mpi_ver}
+module load python/${stack_python_ver}
+module load python-venv/${python_venv_ver}
+module load py-setuptools/${py_setuptools_ver}
+module load py-numpy/${py_numpy_ver}
+module load py-pyyaml/${py_pyyaml_ver}
+module load py-markupsafe/${py_markupsafe_ver}
+module load py-jinja2/${py_jinja2_ver}
+module load py-six/${py_six_ver}
+module load py-python-dateutil/${py_python_dateutil_ver}
+module load py-pandas/${py_pandas_ver}
+module load py-packaging/${py_packaging_ver}
+module load py-xarray/${py_xarray_ver}
+module load py-f90nml/${py_f90nml_ver}
+module load py-certifi/${py_certifi_ver}
+module load py-cftime/${py_cftime_ver}
+module load py-netcdf4/${py_netcdf4_ver}
 module load g2tmpl/${g2tmpl_ver}
 module load crtm/${crtm_ver}
-module load grib_util/${grib_util_ver}
+module load grib-util/${grib_util_ver}
+# TODO: cfp is not available on Nimbus; use Slurm MPMD (multi-prog) instead
+# module load cfp/${cfp_ver}
+# TODO: libjpeg has no version in run.nimbus.ver (spack-stack provides libjpeg/3.1.3)
+# module load libjpeg/${libjpeg_ver}
+export USE_CFP=YES
 
 module list
 export WGF="%WGF%"
