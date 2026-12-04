@@ -95,7 +95,7 @@ fi
 
 if [[ ${cplflx} == ".true." ]]; then
     source "${USHglobal}/forecast_cmeps.sh" # include functions for CMEPS (coupler)
-    source "${USHglobal}/forecast_mom6.sh" # include functions for MOM6 (ocean)
+    source "${USHglobal}/forecast_mom6.sh"  # include functions for MOM6 (ocean)
 fi
 if [[ ${cplice} == ".true." ]]; then
     source "${USHglobal}/forecast_cice6.sh" # include functions for CICE6 (sea ice)
