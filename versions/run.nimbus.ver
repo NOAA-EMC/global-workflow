@@ -47,6 +47,8 @@ export wgrib2_ver=3.8.0
 export grib_util_ver=1.4.0
 
 # TODO: Missing in nco-sci-oneapi-2026.1.0 - uncomment once installed
+# Until then, prod_util v2.0.14 is used from
+# /lfs-c1b/work/russell_manser/software/prod_util.v2.0.14 (see gw_setup.nimbus.lua, ecf/include/head.h)
 # export prod_util_ver=2.1.1
 # export rocoto_ver=1.3.7
 

@@ -1,10 +1,7 @@
 model=gfs
 %include <head.h>
 %include <envir-p1.h>
-set +x
-# TODO: prod_util is not yet in run.nimbus.ver (provided by gw_setup.nimbus)
-# module load prod_util
-set -x
+# prod_util is set up in head.h (Nimbus: /lfs-c1b/work/russell_manser/software/prod_util.v2.0.14)
 cyc=%CYC%
 export cycle=t${cyc}z
 case ${cyc} in
