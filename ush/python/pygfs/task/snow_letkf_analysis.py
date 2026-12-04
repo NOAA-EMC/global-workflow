@@ -115,6 +115,11 @@ class SnowLetkfAnalysis(Analysis):
         expected_keys = ['snowletkfanl', 'scf_to_ioda', 'esnowanlensmean']  # , 'snowensanlobs', 'snowensanlsol']
         self.jedi_dict = Jedi.get_jedi_dict(self.task_config.jedi_config, self.task_config, expected_keys)
 
+        # Boolean to decide if SFCSNO processing is done
+        _sfcsno_file = os.path.join(self.task_config.COMIN_OBS, f'{self.task_config.OPREFIX}sfcsno.tm00.bufr_d')
+        self.task_config.DO_SFCSNO = (
+            "sfcsno" in self.jedi_dict.snowletkfanl.jcb_config.observations and os.path.exists(_sfcsno_file) )
+
         # Boolean to decide if SNOCVR_SNOMAD processing is done
         _snocvr_file = os.path.join(self.task_config.COMIN_OBS, f'{self.task_config.OPREFIX}snocvr.tm00.bufr_d')
         _snomad_file = os.path.join(self.task_config.COMIN_OBS, f'{self.task_config.OPREFIX}snomad.tm00.bufr_d')
@@ -200,6 +205,66 @@ class SnowLetkfAnalysis(Analysis):
         FileHandler(self.task_config.data_out).sync()
 
     @logit(logger)
+    def prepare_SFCSNO(self) -> None:
+        """Prepare the SFCSNO data for a global snow analysis
+        This includes:
+        - creating SFCSNO snowdepth data in IODA format.
+        Parameters
+        ----------
+        self : Analysis
+            Instance of the SnowAnalysis object
+        Returns
+        ----------
+        None
+        """
+
+        # Read and render the prep_sfcsno.yaml.j2
+        logger.info(f"Reading {self.task_config.PREP_SFCSNO_YAML}")
+        prep_sfcsno_config = parse_j2yaml(self.task_config.PREP_SFCSNO_YAML, self.task_config)
+        logger.debug(f"{self.task_config.PREP_SFCSNO_YAML}:\n{pformat(prep_sfcsno_config)}")
+
+        # define these locations in gdas/snow/prep/prep_sfcsno.yaml.j2
+        logger.info("Copying SFCSNO obs to DATA")
+        FileHandler(prep_sfcsno_config.stage).sync()
+
+        # Execute obsBuilder to create the combined sfcsno in IODA format
+        logger.info("Create the sfcsno data in IODA format")
+
+        input_sfcsno = f'{self.task_config.OPREFIX}sfcsno.tm00.bufr_d'
+        output_file = f'{self.task_config.OPREFIX}sfcsno.tm00.nc'
+        if os.path.exists(f"{os.path.join(self.task_config.DATA, output_file)}"):
+            rm_p(output_file)
+
+        logger.info("Link OBSBUILDER_SFCSNO into DATA/")
+        exe_src = self.task_config.OBSBUILDER_SFCSNO
+        exe_dest = os.path.join(self.task_config.DATA, os.path.basename(exe_src))
+        if os.path.exists(exe_dest):
+            rm_p(exe_dest)
+        os.symlink(exe_src, exe_dest)
+
+        exe = Executable(exe_dest)
+        if os.path.exists(input_sfcsno):
+            exe.add_default_arg(["--input_sfcsno", f"{os.path.join(self.task_config.DATA, input_sfcsno)}"])
+        exe.add_default_arg(["--output", f"{os.path.join(self.task_config.DATA, output_file)}"])
+        try:
+            logger.debug(f"Executing {exe}")
+            exe()
+        except OSError:
+            logger.exception(f"Failed to execute {exe}")
+            raise
+        except Exception as err:
+            logger.exception(f"An error occured during execution of {exe}")
+            raise WorkflowException(f"An error occured during execution of {exe}") from err
+
+        # Ensure the IODA snow depth SFCSNO file is produced by the obsBuilder
+        # If so, copy to DATA/prep/
+        if not os.path.isfile(f"{os.path.join(self.task_config.DATA, output_file)}"):
+            logger.warning(f"{output_file} not produced - continuing without it.")
+        else:
+            logger.info(f"Copy {output_file} successfully generated")
+            FileHandler(prep_sfcsno_config.netcdf).sync()
+
+    @logit(logger)
     def prepare_SNOCVR_SNOMAD(self) -> None:
         """Prepare the combined SNOCVR and SNOMAD data for a global snow analysis
         This includes:
@@ -231,8 +296,8 @@ class SnowLetkfAnalysis(Analysis):
         if os.path.exists(f"{os.path.join(self.task_config.DATA, output_file)}"):
             rm_p(output_file)
 
-        logger.info("Link OBSBUILDER into DATA/")
-        exe_src = self.task_config.OBSBUILDER
+        logger.info("Link OBSBUILDER_SNOMAD into DATA/")
+        exe_src = self.task_config.OBSBUILDER_SNOMAD
         exe_dest = os.path.join(self.task_config.DATA, os.path.basename(exe_src))
         if os.path.exists(exe_dest):
             rm_p(exe_dest)

@@ -29,6 +29,10 @@ if __name__ == '__main__':
 
     # stage ensemble mean backgrounds ??why?
 
+    # Process SFCSNO (if applicable)
+    if snow_letkf_anl.task_config.DO_SFCSNO:
+        snow_letkf_anl.prepare_SFCSNO()
+
     # Process SNOCVR and SNOMAD (if applicable)
     if snow_letkf_anl.task_config.DO_SNOCVR_SNOMAD:
         snow_letkf_anl.prepare_SNOCVR_SNOMAD()

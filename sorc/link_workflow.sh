@@ -324,6 +324,7 @@ if [[ -d "${HOMEglobal}/sorc/gdas.cd/build" ]]; then
     safe_link_or_copy "${HOMEglobal}/sorc/gdas.cd/sorc/da-utils/ush/pyiodaconv" .
     cd "${HOMEglobal}/ush" || exit 1
     safe_link_or_copy "${HOMEglobal}/sorc/gdas.cd/ush/gsi_satbias2ioda_all.sh" .
+    safe_link_or_copy "${HOMEglobal}/sorc/gdas.cd/ush/snow/bufr_sfcsno.py" .
     safe_link_or_copy "${HOMEglobal}/sorc/gdas.cd/ush/snow/bufr_snocvr_snomad.py" .
     safe_link_or_copy "${HOMEglobal}/sorc/gdas.cd/ush/snow/ghcn_snod2ioda.py" .
 fi

@@ -17,8 +17,10 @@ export OBS_LIST_YAML="${PARMglobal}/gdas/snow/snow_obs_list.yaml.j2"
 export ims_scf_obs_suffix="asc" # asc-ascii; nc-netcdf
 export fail_on_missing_snowobs=False    # False: just warn; True: fail & exit
 
+export PREP_SFCSNO_YAML="${PARMglobal}/gdas/snow/prep/prep_sfcsno.yaml.j2"
 export PREP_SNOCVR_SNOMAD_YAML="${PARMglobal}/gdas/snow/prep/prep_snocvr_snomad.yaml.j2"
-export OBSBUILDER="${USHglobal}/bufr_snocvr_snomad.py"
+export OBSBUILDER_SFCSNO="${USHglobal}/bufr_sfcsno.py"
+export OBSBUILDER_SNOMAD="${USHglobal}/bufr_snocvr_snomad.py"
 export PREP_GHCN_YAML="${PARMglobal}/gdas/snow/prep/prep_ghcn.yaml.j2"
 export GHCN2IODACONV="${USHglobal}/ghcn_snod2ioda.py"
 
