@@ -48,7 +48,7 @@ export grib_util_ver=1.4.0
 
 # Earth System Modeling
 export esmf_ver=8.8.0
-export fms_ver=2025.03-gfs-constants
+export fms_ver=2024.03-gfs-constants
 export mapl_ver=2.53.4
 
 # JEDI / GDASApp
