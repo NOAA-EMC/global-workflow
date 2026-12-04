@@ -35,7 +35,11 @@ if [[ -z "${ICSDIR}" ]] ; then
   fi
 
   dir_name="${CASE}${ensic:-}${ocnic:-}"
-  ic_ver="${ic_versions[${dir_name}]}"
+  ic_ver="${ic_versions[${dir_name}]:-}"
+  if [[ -z "${ic_ver}" && -n "${ensic:-}" ]] ; then
+    dir_name="${CASE}${ensic}"
+    ic_ver="${ic_versions[${dir_name}]:-}"
+  fi
 
   export ICSDIR="${BASE_IC}/${dir_name}/${ic_ver}"
 
