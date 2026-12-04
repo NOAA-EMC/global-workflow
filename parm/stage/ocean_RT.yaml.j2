@@ -11,8 +11,10 @@ ocean_RT:
         {% set file = increment_mem_path %}
         - ["{{ file }}", "{{ COMOUT_OCEAN_ANALYSIS }}"]
 
-        {% for ftype in ["MOM.res.nc", "MOM.res_1.nc", "MOM.res_2.nc", "MOM.res_3.nc"] %}
-        # Include base file for restart files
+        {% set file = restart_mem_path ~ "MOM.res.nc" %}
+        - ["{{ file }}", "{{ COMOUT_OCEAN_RESTART_PREV }}"]
+    link_opt:
+        {% for ftype in ["MOM.res_1.nc", "MOM.res_2.nc", "MOM.res_3.nc"] %}
             {% set file = restart_mem_path ~ ftype %}
         - ["{{ file }}", "{{ COMOUT_OCEAN_RESTART_PREV }}"]
         {% endfor %}
