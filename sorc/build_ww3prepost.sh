@@ -28,7 +28,12 @@ source "${HOMEglobal_}/ush/detect_machine.sh"
 set +x
 source "${HOMEglobal_}/sorc/ufs_model.fd/tests/module-setup.sh"
 module use "${HOMEglobal_}/sorc/ufs_model.fd/modulefiles"
-module load "ufs_${MACHINE_ID}.intel"
+if [[ "${MACHINE_ID}" == "nimbus" ]]; then
+    ufs_module="ufs_nimbus.oneapi"
+else
+    ufs_module="ufs_${MACHINE_ID}.intel"
+fi
+module load "${ufs_module}"
 set -x
 
 #Set WW3 directory
