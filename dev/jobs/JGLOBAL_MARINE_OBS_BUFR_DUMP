@@ -28,10 +28,16 @@ else
 fi
 pyiodaPATH="${HOMEglobal}/lib/python${PYTHON_VERSION}/"
 pybufrPATH="${HOMEglobal}/lib/python${PYTHON_VERSION}/site-packages/"
+if [[ ! -d "${pyiodaPATH}" ]]; then
+    err_exit "FATAL ERROR: pyioda path not found at ${pyiodaPATH}"
+fi
 PYTHONPATH="${pyiodaPATH}:${pybufrPATH}:${HOMEglobal}/ush/python${PYTHONPATH:+:${PYTHONPATH}}"
 export PYTHONPATH
 LD_LIBRARY_PATH="${LD_LIBRARY_PATH}:${HOMEglobal}/lib"
 export LD_LIBRARY_PATH
+if ! python -c "import pyioda" 2> /dev/null; then
+    err_exit "FATAL ERROR: Unable to import pyioda with PYTHONPATH=${PYTHONPATH}"
+fi
 
 _obsproc_base=$(compath.py "${envir}/obsproc/${obsproc_ver}" 2> /dev/null) || _obsproc_base="${DMPDIR}"
 export COMIN_OBSPROC="${_obsproc_base}/${RUN}.${PDY}/${cyc}"
@@ -49,8 +55,9 @@ mkdir -m 775 -p "${COMOUT_OBS}"
 # Run relevant script
 
 EXSCRIPT=${DUMPMARINEBUFRPY:-${HOMEglobal}/scripts/exglobal_marine_obs_bufr_dump.py}
-${EXSCRIPT} && true
-export err=$?
+err=0
+${EXSCRIPT} || err=$?
+export err
 if [[ ${err} -ne 0 ]]; then
     err_exit
 fi
