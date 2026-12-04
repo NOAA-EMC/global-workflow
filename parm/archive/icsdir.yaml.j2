@@ -16,6 +16,12 @@ icsdir_mem{{ first_mem }}_mem{{ last_mem }}:
   {%- for i in group %}
     {%- set mem_char = "mem%03d" | format(i) %}
     - "{{ ICSDIR }}/sfs.{{ cycle_YMD }}/{{ cycle_HH }}/{{ mem_char }}"
+  {%- endfor %}
+  {%- if precycle_YMD and precycle_HH %}
+  optional:
+  {%- for i in group %}
+    {%- set mem_char = "mem%03d" | format(i) %}
     - "{{ ICSDIR }}/sfs.{{ precycle_YMD }}/{{ precycle_HH }}/{{ mem_char }}"
   {%- endfor %}
+  {%- endif %}
 {% endfor %}
