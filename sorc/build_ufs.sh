@@ -6,7 +6,7 @@ readonly HOMEglobal_=$(cd "$(dirname "$(readlink -f -n "${BASH_SOURCE[0]}")")" &
 
 # Default settings
 APP="S2SW"
-CCPP_SUITES="FV3_GFS_v17_coupled_p8_ugwpv1"
+CCPP_SUITES="FV3_GFS_v17_p8_ugwpv1,FV3_GFS_v17_coupled_p8_ugwpv1"
 PDLIB="ON"
 HYDRO="OFF"
 EXEC_NAME="gfs_model.x"
