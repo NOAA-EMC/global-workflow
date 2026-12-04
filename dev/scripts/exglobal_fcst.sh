@@ -89,20 +89,21 @@ cplice=${cplice:-.false.} # ICE model
 source "${USHglobal}/forecast_common.sh" # include shared functions and run type determination
 if [[ ${DO_ATM:-NO} == "YES" ]]; then
     source "${USHglobal}/forecast_fv3.sh" # include functions for FV3 (atmosphere)
+else
+    err_exit "The forecast must have an atmospheric component!"
 fi
-if [[ ${cplflx:-.false.} == ".true." ]]; then
+
+if [[ ${cplflx} == ".true." ]]; then
     source "${USHglobal}/forecast_cmeps.sh" # include functions for CMEPS (coupler)
-fi
-if [[ ${DO_OCN:-NO} == "YES" ]]; then
     source "${USHglobal}/forecast_mom6.sh" # include functions for MOM6 (ocean)
 fi
-if [[ ${DO_ICE:-NO} == "YES" ]]; then
+if [[ ${cplice} == ".true." ]]; then
     source "${USHglobal}/forecast_cice6.sh" # include functions for CICE6 (sea ice)
 fi
-if [[ ${DO_WAVE:-NO} == "YES" ]]; then
+if [[ ${cplwav} == ".true." ]]; then
     source "${USHglobal}/forecast_ww3.sh" # include functions for WW3 (waves)
 fi
-if [[ ${DO_AERO_FCST:-NO} == "YES" ]]; then
+if [[ ${cplchm} == ".true." ]]; then
     source "${USHglobal}/forecast_gocart.sh" # include functions for GOCART (aerosols)
     # NOTE: forecast_catchem.sh (CATChem chemistry) is intentionally not sourced; CATChem is not yet supported
 fi
@@ -113,13 +114,6 @@ source "${USHglobal}/atparse.bash" # include function atparse for parsing @[XYZ]
 # Set default pgm for err_exit
 pgm=$(basename "${BASH_SOURCE[0]}")
 export pgm
-
-# Coupling control switches, for coupling purpose, off by default
-cpl=${cpl:-.false.}
-cplflx=${cplflx:-.false.} # default off,import from outside source
-cplwav=${cplwav:-.false.} # ? how to control 1-way/2-way?
-cplchm=${cplchm:-.false.} # Chemistry model
-cplice=${cplice:-.false.} # ICE model
 
 OCNTIM=${OCNTIM:-1800}
 DELTIM=${DELTIM:-450}
