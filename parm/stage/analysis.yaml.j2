@@ -4,7 +4,7 @@
 analysis:
     mkdir:
         - "{{ COMOUT_ATMOS_ANALYSIS }}"
-    link_req:
+    link_opt:
 
         {# -------------------------------------------------------------------- #}
         {# JEDI Atmospheric Variational Data Assimilation                       #}
@@ -149,7 +149,6 @@ analysis:
 
         {% endif %}
 
-    link_opt:
         {% if DO_JEDIATMVAR %}
             {# Bias Correction Files #}
             {#TODO: remove abias files when JEDI can cycle bias correction files #}
