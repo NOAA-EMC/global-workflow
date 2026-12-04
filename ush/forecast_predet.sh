@@ -741,6 +741,12 @@ MOM6_predet() {
 #override ISO_DATE_STAMPED_STDOUT = True
 #override ENERGYSAVEDAYS = 0.125
 EOF
+    if [[ "${CHECK_BAD_SURFACE_VALS:-True}" == "False" ]]; then
+    cat >> "${DATA}/INPUT/MOM_override" << EOF
+!#Prevent the Model from failing if there are values outside of reality
+#override CHECK_BAD_SURFACE_VALS = False
+EOF
+    fi
 
     # Copy coupled grid_spec
     local spec_file
