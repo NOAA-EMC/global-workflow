@@ -203,8 +203,6 @@ class Stage(Task):
             gefstype=stage_dict.get('GEFSTYPE', None)
         )
 
-        # Add os.path.exists function for template use
-        stage_dict['path_exists'] = os.path.exists
 
         return stage_dict
 
