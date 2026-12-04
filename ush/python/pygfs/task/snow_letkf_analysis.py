@@ -118,7 +118,7 @@ class SnowLetkfAnalysis(Analysis):
         # Boolean to decide if SFCSNO processing is done
         _sfcsno_file = os.path.join(self.task_config.COMIN_OBS, f'{self.task_config.OPREFIX}sfcsno.tm00.bufr_d')
         self.task_config.DO_SFCSNO = (
-            "sfcsno" in self.jedi_dict.snowletkfanl.jcb_config.observations and os.path.exists(_sfcsno_file) )
+            "sfcsno" in self.jedi_dict.snowletkfanl.jcb_config.observations and os.path.exists(_sfcsno_file))
 
         # Boolean to decide if SNOCVR_SNOMAD processing is done
         _snocvr_file = os.path.join(self.task_config.COMIN_OBS, f'{self.task_config.OPREFIX}snocvr.tm00.bufr_d')
