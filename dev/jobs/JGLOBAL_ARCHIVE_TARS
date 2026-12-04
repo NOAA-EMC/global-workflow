@@ -28,7 +28,7 @@ export PYTHONPATH
 
 # Construct COM paths
 # shellcheck disable=SC2309
-if [[ 10#${ENSMEM:--1} -ge 0 ]]; then
+if [[ -n "${ENSMEM:-}" ]] && ((10#${ENSMEM} >= 0)); then
     memdir=$(printf "mem%03d" $((10#${ENSMEM})))
     COMIN="${ROTDIR}/${RUN}.${PDY}/${cyc}/${memdir}"
     COMOUT="${ROTDIR}/${RUN}.${PDY}/${cyc}/${memdir}"
