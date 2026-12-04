@@ -76,11 +76,11 @@ if [[ "${RUN_ENVIR}" == "nco" ]]; then
 fi
 
 #------------------------------
-#--Remove non-WCOSS2 modulefiles and env files
+#--Remove non-NIMBUS modulefiles and env files
 #------------------------------
 if [[ "${RUN_ENVIR}" == "nco" ]]; then
-    find "${HOMEglobal}/modulefiles" -type f -name "*.lua" ! -name "*.wcoss2.lua" -exec rm -f {} \;
-    find "${HOMEglobal}/env" -type f -name "*.env" ! -name "WCOSS2.env" -exec rm -f {} \;
+    find "${HOMEglobal}/modulefiles" -type f -name "*.lua" ! -name "*.nimbus.lua" -exec rm -f {} \;
+    find "${HOMEglobal}/env" -type f -name "*.env" ! -name "NIMBUS.env" -exec rm -f {} \;
 fi
 
 #------------------------------
