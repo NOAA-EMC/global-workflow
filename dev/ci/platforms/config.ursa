@@ -20,9 +20,8 @@ export BASE_IC=/scratch3/NCEPDEV/global/role.glopara/data/ICSDIR
 #########################################################################
 # CTest functional test directories for pre stagged input data
 #########################################################################
-export STAGED_CTESTS=${CTEST_BUILDS_DIR}/stable/RUNTESTS
-
 export CTEST_BUILDS_DIR=${GFS_CI_ROOT}/ursa/build
+export STAGED_CTESTS=${CTEST_BUILDS_DIR}/stable/RUNTESTS
 
 #########################################################################
 # CI CRON system configuration
