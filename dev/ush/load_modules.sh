@@ -111,7 +111,7 @@ case "${MODULE_TYPE}" in
         module use "${HOMEglobal}/sorc/gdas.cd/modulefiles"
 
         case "${MACHINE_ID}" in
-            "hera" | "orion" | "hercules" | "wcoss2" | "gaeac5" | "gaeac6" | "ursa" | "noaacloud")
+            "hera" | "orion" | "hercules" | "wcoss2" | "gaeac5" | "gaeac6" | "nimbus" | "ursa" | "noaacloud")
                 #TODO: Remove LMOD_TMOD_FIND_FIRST line when spack-stack on WCOSS2
                 if [[ "${MACHINE_ID}" == "wcoss2" ]]; then
                     export LMOD_TMOD_FIND_FIRST=yes
@@ -120,11 +120,25 @@ case "${MODULE_TYPE}" in
                     # TODO: Remove LD_LIBRARY_PATH line as soon as permanent solution is available
                     export LD_LIBRARY_PATH="${LD_LIBRARY_PATH}:/opt/cray/pe/mpich/8.1.29/ofi/intel/2022.1/lib"
                 fi
-                module load "${UFSDA_MODS}/${MACHINE_ID}"
+                if [[ "${MACHINE_ID}" == "nimbus" ]]; then
+                    module --ignore_cache use "/lfs/work/alexander_richert/stack/spack-stack/envs/nco-sci-oneapi-2026.1.0/modules_flat/Core"
+                    module --ignore_cache load "${UFSDA_MODS}/nimbus.intel"
+                else
+                    module load "${UFSDA_MODS}/${MACHINE_ID}"
+                fi
                 export err=$?
                 if [[ ${err} -ne 0 ]]; then
                     echo "FATAL ERROR: Failed to load ${UFSDA_MODS}/${MACHINE_ID}"
                     exit 1
+                fi
+                if [[ "${MACHINE_ID}" == "nimbus" && -z "${ECF_JOB:-}" ]]; then
+                    module use "${HOMEglobal}/modulefiles"
+                    module --ignore_cache load gw_setup.nimbus
+                    export err=$?
+                    if [[ ${err} -ne 0 ]]; then
+                        echo "FATAL ERROR: Failed to load gw_setup.nimbus"
+                        exit 1
+                    fi
                 fi
                 ncdump=$(command -v ncdump)
                 NETCDF=$(echo "${ncdump}" | cut -d " " -f 3)
