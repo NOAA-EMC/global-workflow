@@ -4,7 +4,6 @@
 export stack_intel_ver=2026.1.1
 export stack_intel_mpi_ver=2021.18
 export stack_python_ver=3.11.15
-export python_ver=${stack_python_ver}  # read by gsi_utils modulefile
 export python_venv_ver=1.0
 export mkl_ver=2023.2.0
 export tcm_ver=1.5
@@ -70,7 +69,6 @@ export ncio_ver=1.1.2
 export wrf_io_ver=1.3.0
 export landsfcutil_ver=2.4.2
 export gsi_ncdiag_ver=1.1.3
-export ncdiag_ver=${gsi_ncdiag_ver}  # name read by GSI modulefiles
 export crtm_ver=2.4.0.1-flagfix
 export crtm_fix_ver=2.4.0.1_emc
 export wgrib2_ver=3.8.0
