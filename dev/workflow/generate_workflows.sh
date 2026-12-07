@@ -316,7 +316,7 @@ if [[ "${_list_only}" == "false" ]]; then
         if [[ "${_auto_del_tests}" == "true" ]]; then
             echo "Removing."
             rm -rf "${_runtests}"
-        else
+        elif [[ "${_auto_del_data}" != "true" ]]; then
             delete_dir "${_runtests}"
         fi
     fi
