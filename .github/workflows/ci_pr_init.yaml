@@ -13,9 +13,14 @@ permissions:
   issues: write
 
 jobs:
-  # Get a shortened version of the sha to reduce path lengths
-  get_short_sha:
+  # Get the merge commit SHA for the PR and pass it to the downstream CI
+  # workflow. This ensures that the CI is run against the exact merge commit
+  # that was approved, even if the PR is updated after approval.
+  get_merge_sha:
     runs-on: ubuntu-slim
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       # Pin CI to the exact merge commit resolved at approval time.
       merge_sha: ${{ steps.merge_sha.outputs.merge_sha }}
@@ -25,15 +30,39 @@ jobs:
       - id: merge_sha
         shell: bash
         env:
-          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPOSITORY: ${{ github.repository }}
         run: |
-          # Resolve the current PR merge ref once and pass the immutable SHA
-          # to all reusable workflow calls below.
-          merge_sha=$(git ls-remote "https://github.com/${REPOSITORY}.git" "refs/pull/${PR_NUMBER}/merge" | awk '{print $1}')
+          set -euo pipefail
+          # Resolve the PR merge commit once via the GitHub API and pass the
+          # immutable SHA to all reusable workflow calls below.
+          api_url="https://api.github.com/repos/${REPOSITORY}/pulls/${PR_NUMBER}"
+          api_response=$(curl -fsSL \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "${api_url}")
+          IFS=$'\t' read -r merge_sha mergeable_state pr_url < <(
+            printf '%s' "${api_response}" | jq -r '
+              [
+                (.merge_commit_sha // ""),
+                (.mergeable_state // ""),
+                (.html_url // "")
+              ]
+              | @tsv
+            '
+          )
+          if [[ -z "${merge_sha}" || "${merge_sha}" == "null" ]]; then
+            printf "::error::PR %s does not have an available merge commit SHA " \
+              "(merge_commit_sha is empty). mergeable_state='%s', pr='%s'\n" \
+              "${PR_NUMBER}" "${mergeable_state}" "${pr_url}"
+            exit 1
+          fi
           [[ "${merge_sha}" =~ ^[0-9a-f]{40}$ ]] || {
-            echo "Failed to resolve valid merge SHA for PR ${PR_NUMBER}" >&2
+            printf "::error::Invalid merge SHA for PR %s: '%s'. " \
+              "mergeable_state='%s', pr='%s'\n" \
+              "${PR_NUMBER}" "${merge_sha}" "${mergeable_state}" "${pr_url}" \
+              >&2
             exit 1
           }
           echo "merge_sha=${merge_sha}" >> "$GITHUB_OUTPUT"
@@ -57,25 +86,25 @@ jobs:
   #   if desired.
   ursa:
     uses: $/.github/workflows/ci_pr.yaml
-    needs: get_short_sha
+    needs: get_merge_sha
     with:
       machine: ursa
       pr_number: ${{ github.event.pull_request.number }}
-      run_id: ${{ needs.get_short_sha.outputs.short_sha }}
-      target_sha: ${{ needs.get_short_sha.outputs.merge_sha }}
+      run_id: ${{ needs.get_merge_sha.outputs.short_sha }}
+      target_sha: ${{ needs.get_merge_sha.outputs.merge_sha }}
   hercules:
     uses: $/.github/workflows/ci_pr.yaml
-    needs: get_short_sha
+    needs: get_merge_sha
     with:
       machine: hercules
       pr_number: ${{ github.event.pull_request.number }}
-      run_id: ${{ needs.get_short_sha.outputs.short_sha }}
-      target_sha: ${{ needs.get_short_sha.outputs.merge_sha }}
+      run_id: ${{ needs.get_merge_sha.outputs.short_sha }}
+      target_sha: ${{ needs.get_merge_sha.outputs.merge_sha }}
   gaeac6:
     uses: $/.github/workflows/ci_pr.yaml
-    needs: get_short_sha
+    needs: get_merge_sha
     with:
       machine: gaeac6
       pr_number: ${{ github.event.pull_request.number }}
-      run_id: ${{ needs.get_short_sha.outputs.short_sha }}
-      target_sha: ${{ needs.get_short_sha.outputs.merge_sha }}
+      run_id: ${{ needs.get_merge_sha.outputs.short_sha }}
+      target_sha: ${{ needs.get_merge_sha.outputs.merge_sha }}
