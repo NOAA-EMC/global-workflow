@@ -21,5 +21,6 @@ if isAvail(pathJoin("wgrib2", wgrib2_ver)) then
 end
 
 setenv("WGRIB2", "wgrib2")
+setenv("CRTM_FIX", "/home/russ_treadon_hpc_noaa_gov/GDASApp/fix/crtm/2.4.0")
 
 whatis("Description: GFS run environment on Nimbus")
