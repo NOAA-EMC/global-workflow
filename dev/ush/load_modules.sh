@@ -68,14 +68,24 @@ case "${MODULE_TYPE}" in
         # UFS Weather Model modules - special handling
         source "${HOMEglobal}/versions/run.ver"
         module use "${HOMEglobal}/sorc/ufs_model.fd/modulefiles"
-        module load "ufs_${MACHINE_ID}.intel"
+        if [[ "${MACHINE_ID}" == "nimbus" ]]; then
+            ufs_module="ufs_nimbus.oneapi"
+        else
+            ufs_module="ufs_${MACHINE_ID}.intel"
+        fi
+        module load "${ufs_module}"
         export err=$?
         if [[ ${err} -ne 0 ]]; then
-            echo "FATAL ERROR: Failed to load ufs_${MACHINE_ID}.intel"
+            echo "FATAL ERROR: Failed to load ${ufs_module}"
             exit 1
         fi
         if [[ -z "${ECF_JOB:-}" ]]; then
-            module load prod_util
+            if [[ "${MACHINE_ID}" == "nimbus" ]]; then
+                module use "${HOMEglobal}/modulefiles"
+                module load gw_setup.nimbus
+            else
+                module load prod_util
+            fi
         fi
         if [[ "${MACHINE_ID}" == "wcoss2" ]]; then
             module load "cray-pals/${cray_pals_ver}"
@@ -94,7 +104,6 @@ case "${MODULE_TYPE}" in
         export WGRIB2=wgrib2
 
         module list
-        unset MACHINE_ID
         ;;
 
     "ufsda")
