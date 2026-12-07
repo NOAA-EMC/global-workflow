@@ -1,0 +1,15 @@
+#!/usr/bin/bash
+
+#########################################################################
+# config.nimbus - Platform-specific configuration for Nimbus
+#
+# This file contains environment variables used by CI/CD scripts,
+# directories, and settings specific to the Nimbus platform.
+#########################################################################
+
+# Main CI root directory
+export GFS_CI_ROOT=/lfs-c1b/work/global-workflow-data
+
+# ICSDIR root directory - Contains initial condition data
+# Used by create_experiment.py for setting up test cases
+export ICSDIR_ROOT=/lfs-c1b/work/global-workflow-data/global_workflow_ics/ICSDIR
