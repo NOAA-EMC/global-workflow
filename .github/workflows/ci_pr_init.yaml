@@ -47,6 +47,10 @@ jobs:
               echo "::error::PR ${PR_NUMBER} has merge conflicts."
               exit 1
             fi
+            if [[ "$(jq -r '.head.sha' <<< "${api_response}")" != "${{ github.event.pull_request.head.sha }}" ]]; then
+              echo "::error::PR head changed since this workflow was triggered; use the newer run."
+              exit 1
+            fi
             if jq -e '.mergeable == true and ((.merge_commit_sha // "") | length > 0)' \
               <<< "${api_response}" > /dev/null; then
               break
