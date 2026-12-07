@@ -38,10 +38,25 @@ jobs:
           # Resolve the PR merge commit once via the GitHub API and pass the
           # immutable SHA to all reusable workflow calls below.
           api_url="https://api.github.com/repos/${REPOSITORY}/pulls/${PR_NUMBER}"
-          api_response=$(curl -fsSL \
-            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
-            -H "Accept: application/vnd.github+json" \
-            "${api_url}")
+          for attempt in {1..12}; do
+            api_response=$(curl -fsSL \
+              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "${api_url}")
+            if jq -e '.mergeable == false' <<< "${api_response}" > /dev/null; then
+              echo "::error::PR ${PR_NUMBER} has merge conflicts."
+              exit 1
+            fi
+            if jq -e '.mergeable == true and ((.merge_commit_sha // "") | length > 0)' \
+              <<< "${api_response}" > /dev/null; then
+              break
+            fi
+            if [[ "${attempt}" -eq 12 ]]; then
+              echo "::error::Timed out waiting for PR ${PR_NUMBER} test merge commit."
+              exit 1
+            fi
+            sleep 5
+          done
           IFS=$'\t' read -r merge_sha mergeable_state pr_url < <(
             printf '%s' "${api_response}" | jq -r '
               [
