@@ -39,7 +39,8 @@ EXIT_CODE = {
     'STALLED': 2,            # Exit code when workflow is stalled
     'UNAVAILABLE': 3,        # Exit code when workflow has unavailable jobs
     'UNKNOWN': 4,            # Exit code when workflow has unknown job states
-    'MAX_TIME_EXCEEDED': 5   # Exit code when maximum time exceeded
+    'NO_EXPERIMENTS': 5,     # Exit code when no experiments are found
+    'MAX_TIME_EXCEEDED': 6   # Exit code when maximum time exceeded
 }
 
 # ============================================================================

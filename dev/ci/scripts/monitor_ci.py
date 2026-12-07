@@ -147,6 +147,10 @@ def check_end_states(rocoto_status: dict, consecutive_unavailable_count: int):
 
     """
 
+    # Check for empty experiment directory
+    if not rocoto_status:
+        logger.error("No experiments found in the specified directory.")
+        sys.exit(rs.EXIT_CODE['NO_EXPERIMENTS'])
     # If all experiments are DONE (successfully completed), we are done and can exit
     if all(status['ROCOTO_STATE'] == 'DONE' for status in rocoto_status.values()):
         logger.info("All experiments are done.")
