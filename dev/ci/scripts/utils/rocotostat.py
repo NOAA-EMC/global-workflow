@@ -3,6 +3,7 @@
 from datetime import datetime
 import sys
 import os
+import shlex
 from time import sleep, time
 
 from wxflow import which, Logger, CommandNotFoundError, ProcessError
@@ -524,7 +525,7 @@ if __name__ == '__main__':
 
     if args.declare:
         for status in rocoto_status:
-            print(f'declare {status}={rocoto_status[status]}')
+            print(f'declare {status}={shlex.quote(str(rocoto_status[status]))}')
     else:
         print(rocoto_status['ROCOTO_STATE'])
 
