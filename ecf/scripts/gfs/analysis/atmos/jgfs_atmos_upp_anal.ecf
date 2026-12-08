@@ -57,14 +57,11 @@ module load wgrib2/${wgrib2_ver}
 # module load cfp/${cfp_ver}
 # TODO: perl has no version in run.nimbus.ver; system perl is used
 # module load perl/${perl_ver}
-# TODO: libjpeg has no version in run.nimbus.ver (spack-stack provides libjpeg/3.1.3)
-# module load libjpeg/${libjpeg_ver}
-# TODO: gsl has no version in run.nimbus.ver (spack-stack provides gsl/2.8)
-# module load gsl/${gsl_ver}
+module load libjpeg/${libjpeg_ver}
+module load gsl/${gsl_ver}
 # TODO: imagemagick has no version in run.nimbus.ver
 # module load imagemagick/${imagemagick_ver}
-# TODO: parallel-netcdf has no version in run.nimbus.ver (spack-stack provides parallel-netcdf/1.12.3)
-# module load pnetcdf-D/${pnetcdf_ver}
+module load parallel-netcdf/${parallel_netcdf_ver}
 # TODO: bufr_dump has no version in run.nimbus.ver
 # module load bufr_dump/${bufr_dump_ver}
 # TODO: util_shared has no version in run.nimbus.ver

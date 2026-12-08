@@ -42,8 +42,7 @@ module load hdf5/${hdf5_ver}
 module load netcdf-c/${netcdf_c_ver}
 module load netcdf-fortran/${netcdf_fortran_ver}
 module load udunits/${udunits_ver}
-# TODO: parallel-netcdf has no version in run.nimbus.ver (spack-stack provides parallel-netcdf/1.12.3)
-# module load pnetcdf-D/${pnetcdf_ver}
+module load parallel-netcdf/${parallel_netcdf_ver}
 
 module list
 ############################################################

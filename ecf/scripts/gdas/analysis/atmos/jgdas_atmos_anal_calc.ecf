@@ -45,8 +45,7 @@ module load netcdf-fortran/${netcdf_fortran_ver}
 module load gsi-ncdiag/${gsi_ncdiag_ver}
 # TODO: cfp is not available on Nimbus; use Slurm MPMD (multi-prog) instead
 # module load cfp/${cfp_ver}
-# TODO: parallel-netcdf has no version in run.nimbus.ver (spack-stack provides parallel-netcdf/1.12.3)
-# module load pnetcdf-D/${pnetcdf_ver}
+module load parallel-netcdf/${parallel_netcdf_ver}
 
 module list
 ############################################################

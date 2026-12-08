@@ -29,10 +29,8 @@ module load grib-util/${grib_util_ver}
 module load wgrib2/${wgrib2_ver}
 # TODO: cfp is not available on Nimbus; use Slurm MPMD (multi-prog) instead
 # module load cfp/${cfp_ver}
-# TODO: libjpeg has no version in run.nimbus.ver (spack-stack provides libjpeg/3.1.3)
-# module load libjpeg/${libjpeg_ver}
-# TODO: parallel-netcdf has no version in run.nimbus.ver (spack-stack provides parallel-netcdf/1.12.3)
-# module load pnetcdf-D/${pnetcdf_ver}
+module load libjpeg/${libjpeg_ver}
+module load parallel-netcdf/${parallel_netcdf_ver}
 
 module list
 export WGF="%WGF%"
