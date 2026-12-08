@@ -26,6 +26,10 @@ jobs:
       merge_sha: ${{ steps.merge_sha.outputs.merge_sha }}
       # Short version of SHA to use in path names to reduce path lengths
       short_sha: ${{ steps.merge_sha.outputs.short_sha }}
+
+    # Restricts to only run on master repository
+    if: github.repository == 'NOAA-EMC/global-workflow'
+
     steps:
       - id: merge_sha
         shell: bash
