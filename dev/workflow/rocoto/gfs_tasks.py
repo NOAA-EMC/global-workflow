@@ -3378,6 +3378,10 @@ class GFSTasks(Tasks):
         else:
             dep_dict = {'type': 'task', 'name': f'{self.run}_esfc_gcycle'}
             deps.append(rocoto.add_dependency(dep_dict))
+            ens_run = base.get('EUPD_CYC', 'gdas').lower()
+            if ens_run in ['gfs', 'both']:
+                dep_dict = {'type': 'metatask', 'name': f'{self.run}_ecmn'}
+                deps.append(rocoto.add_dependency(dep_dict))
         dependencies = rocoto.create_dependency(dep_condition='and', dep=deps)
 
         earcenvars = self.envars.copy()
