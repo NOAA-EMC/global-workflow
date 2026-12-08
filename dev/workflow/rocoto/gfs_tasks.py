@@ -2341,12 +2341,7 @@ class GFSTasks(Tasks):
             if self.run in ['gfs']:
                 dep_dict = {'type': 'metatask', 'name': f'{self.run}_ice_prod'}
                 deps.append(rocoto.add_dependency(dep_dict))
-        if self.options['do_bufrsnd'] and self.run in ['gfs']:
-            dep_dict = {'type': 'task', 'name': f'{self.run}_postsnd'}
-            deps.append(rocoto.add_dependency(dep_dict))
         if self.options['do_gempak']:
-            dep_dict = {'type': 'metatask', 'name': f'{self.run}_gempak'}
-            deps.append(rocoto.add_dependency(dep_dict))
             if self.run in ['gdas']:
                 dep_dict = {'type': 'task', 'name': f'{self.run}_gempakmetancdc'}
                 deps.append(rocoto.add_dependency(dep_dict))
