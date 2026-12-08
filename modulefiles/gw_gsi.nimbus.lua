@@ -38,6 +38,14 @@ load("pmix/5.0.11")
 load("libfabric/2.6.0")
 load("parallelio/2.6.2")
 
+local grib_util_ver=os.getenv("grib_util_ver") or "1.4.0"
+if isAvail(pathJoin("grib-util", grib_util_ver)) then
+    load(pathJoin("grib-util", grib_util_ver))
+end
+
+setenv("WGRIB", "wgrib")
+setenv("WGRIB2", "wgrib2")
+
 -- Big-endian CRTM coefficients on /lfs-c1b (visible from compute nodes)
 setenv("CRTM_FIX", "/lfs-c1b/work/global-workflow-data/global_workflow_ics/fix/crtm/v2.4.0.2")
 prepend_path("PERL5LIB", "/opt/intel/oneapi/compiler/2023.2.1/linux/lib/oclfpga/host/linux64/bin/perl/lib/site_perl/5.30.3")

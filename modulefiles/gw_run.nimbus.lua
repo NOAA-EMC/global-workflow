@@ -26,6 +26,7 @@ if isAvail(pathJoin("grib-util", grib_util_ver)) then
 end
 
 setenv("WGRIB2", "wgrib2")
+setenv("WGRIB", "wgrib")
 setenv("CNVGRIB", "cnvgrib")
 setenv("GRBINDEX", "grbindex")
 setenv("CRTM_FIX", "/home/russ_treadon_hpc_noaa_gov/GDASApp/fix/crtm/2.4.0")

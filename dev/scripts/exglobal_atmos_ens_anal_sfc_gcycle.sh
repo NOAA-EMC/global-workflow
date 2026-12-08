@@ -117,8 +117,9 @@ if [[ ! -f "${FNSNOA}" || ! -f "${FNSNOG}" ]]; then
     export CYCLVARS="FSNOL=99999.,FSNOS=99999.,"
 else
     # Set CYCLVARS by checking grib date of current snogrb vs that of prev cycle
-    snoa_count=$("${WGRIB}" -4yr "${FNSNOA}" 2> /dev/null | grep -i snowc | awk -F: '{print $3}' | awk -F= '{print $2}')
-    snog_count=$("${WGRIB}" -4yr "${FNSNOG}" 2> /dev/null | grep -i snowc | awk -F: '{print $3}' | awk -F= '{print $2}')
+    WGRIB_PROG="${WGRIB:-${WGRIB2:-wgrib2}}"
+    snoa_count=$("${WGRIB_PROG}" -4yr "${FNSNOA}" 2> /dev/null | grep -i snowc | awk -F: '{print $3}' | awk -F= '{print $2}')
+    snog_count=$("${WGRIB_PROG}" -4yr "${FNSNOG}" 2> /dev/null | grep -i snowc | awk -F: '{print $3}' | awk -F= '{print $2}')
     if [[ ${snoa_count} -le ${snog_count} ]]; then
         export FNSNOA=" "
         export CYCLVARS="FSNOL=99999.,FSNOS=99999.,"
