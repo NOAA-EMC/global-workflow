@@ -209,21 +209,34 @@ class UPP(Task):
                 continue
 
             logger.info(f"Creating index file for {grbfile}")
-            exec_cmd = which("grb2index") if grb2index_cmd is None else Executable(grb2index_cmd)
-            exec_cmd.add_default_arg(os.path.join(workdir, grbfile))
-            exec_cmd.add_default_arg(os.path.join(workdir, grbfidx))
+            if grb2index_cmd is None:
+                wgrib2_cmd = which("wgrib2")
+                if wgrib2_cmd is None:
+                    logger.info("wgrib2 not found; skipping index generation")
+                    continue
+                exec_cmd = Executable(str(wgrib2_cmd))
+                exec_cmd.add_default_arg("-s")
+                exec_cmd.add_default_arg(os.path.join(workdir, grbfile))
+                UPP._call_executable(exec_cmd, output=os.path.join(workdir, grbfidx))
+                continue
+            else:
+                exec_cmd = Executable(grb2index_cmd)
+                exec_cmd.add_default_arg(os.path.join(workdir, grbfile))
+                exec_cmd.add_default_arg(os.path.join(workdir, grbfidx))
 
             UPP._call_executable(exec_cmd)
 
     @staticmethod
     @logit(logger)
-    def _call_executable(exec_cmd: Executable) -> None:
+    def _call_executable(exec_cmd: Executable, output: Union[str, os.PathLike, None] = None) -> None:
         """Internal method to call executable
 
         Parameters
         ----------
         exec_cmd : Executable
             Executable to run
+        output : str | os.PathLike | None
+            Optional path for executable stdout
 
         Raises
         ------
@@ -235,7 +248,10 @@ class UPP(Task):
 
         logger.info(f"Executing {exec_cmd}")
         try:
-            exec_cmd()
+            if output is None:
+                exec_cmd()
+            else:
+                exec_cmd(output=str(output))
         except OSError:
             logger.exception(f"FATAL ERROR: Failed to execute {exec_cmd}")
             raise OSError(f"{exec_cmd}")
