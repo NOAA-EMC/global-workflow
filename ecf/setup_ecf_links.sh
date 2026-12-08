@@ -2,16 +2,16 @@
 # Must be run from $PACKAGEHOME/ecf
 set -eux
 if [[ -d /lfs-c1b ]]; then # On Nimbus
-  # Temporary Nimbus configuration until prod_util is provided by the platform stack.
-  prod_util_root="/lfs-c1b/work/russell_manser/software/prod_util.v2.0.14"
-  export PATH="${prod_util_root}/ush${PATH:+:${PATH}}"
-  export PATH="${prod_util_root}/exec${PATH:+:${PATH}}"
-  export PYTHONPATH="${prod_util_root}/ush${PYTHONPATH:+:${PYTHONPATH}}"
-  export UTILROOT="${prod_util_root}"
-  export prod_util_ROOT="${prod_util_root}"
-  export FSYNC="${prod_util_root}/exec/fsync_file"
+    # Temporary Nimbus configuration until prod_util is provided by the platform stack.
+    prod_util_root="/lfs-c1b/work/russell_manser/software/prod_util.v2.0.14"
+    export PATH="${prod_util_root}/ush${PATH:+:${PATH}}"
+    export PATH="${prod_util_root}/exec${PATH:+:${PATH}}"
+    export PYTHONPATH="${prod_util_root}/ush${PYTHONPATH:+:${PYTHONPATH}}"
+    export UTILROOT="${prod_util_root}"
+    export prod_util_ROOT="${prod_util_root}"
+    export FSYNC="${prod_util_root}/exec/fsync_file"
 else
-  module load prod_util
+    module load prod_util
 fi
 
 # GFS ecflow workflow resource configuration
