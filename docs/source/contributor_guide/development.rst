@@ -120,7 +120,7 @@ All scripts should be in either bash or python 3.
 
 We have adopted the `Google style guide <https://google.github.io/styleguide/shellguide.html>`_ for shell scripts and `PEP-8 <https://peps.python.org/pep-0008/>`_ for python. Python code should additionally have docstrings following `numpy style <https://numpydoc.readthedocs.io/en/latest/format.html#docstring-standard>`_.
 
-All new and modified code is required to meet these standards. Automated GitHub Actions workflows run on pull requests to check both shell and Python code formatting and linting before merge.
+All new and modified code is required to meet these standards. Automated GitHub Actions workflows run on pull requests to check both shell and Python code formatting and linting and report findings as review annotations.
 
 ---------------------------------
 Shell Linting and Formatting (CI)
@@ -129,7 +129,7 @@ Shell Linting and Formatting (CI)
 Shell scripts are checked automatically on pull requests via GitHub Actions (``.github/workflows/bash_code_analysis.yaml``) using both ``shellcheck`` (static analysis) and ``shfmt`` (code formatting):
 
 * **Static analysis (``shellcheck``):** Checks bash scripts for syntax issues, quoting bugs, and portability/style warnings using ``shellcheck --external-sources``.
-* **Formatting (``shfmt``):** Enforces consistent shell indentation and spacing (2-space indentation, binary operators at the start of lines, switch cases indented, and redirects without extra spaces).
+* **Formatting (``shfmt``):** Enforces consistent shell indentation and spacing per ``.editorconfig`` (4-space indentation for ``*.sh``, ``*.bash``, and ``dev/jobs/*``; 2-space default otherwise; bash shell variant; indented switch cases; and spaces around redirects).
 
 To check and format your shell scripts locally before submitting a pull request:
 
