@@ -93,8 +93,8 @@ The GW configs contain switches that change how the system runs. Many defaults a
 |                  |                                  |               |             | If NO, static versions located in the GSI FIX     |
 |                  |                                  |               |             | directory will be used.                           |
 +------------------+----------------------------------+---------------+-------------+---------------------------------------------------+
-| FCST_BREAKPOINTS | Intermediate forecast stop hours | "" (empty)    | NO          | Comma-separated list of intermediate forecast     |
-|                  | for segmented forecast runs      |               |             | hours (e.g., ``120,240``) where the forecast      |
+| FCST_BREAKPOINTS | Intermediate forecast stop hours | "" (GFS/GCAFS,| NO          | Comma-separated list of intermediate forecast     |
+|                  | for segmented forecast runs      | "48" SFS/GEFS)|             | hours (e.g., ``120,240``) where the forecast      |
 |                  |                                  |               |             | stops and resumes in segments via ``breakpnts``   |
 |                  |                                  |               |             | and ``FCST_SEGMENTS`` in ``config.base``.         |
 +------------------+----------------------------------+---------------+-------------+---------------------------------------------------+
@@ -110,7 +110,7 @@ In ``config.base`` (rendered from ``dev/parm/config/<net>/config.base.j2``), ``F
   breakpnts="{{ FCST_BREAKPOINTS }}"
   export FCST_SEGMENTS="${FHMIN_GFS},${breakpnts:+${breakpnts},}${FHMAX_GFS}"
 
-When ``FCST_BREAKPOINTS`` is empty (the default), ``FCST_SEGMENTS`` evaluates to ``${FHMIN_GFS},${FHMAX_GFS}`` and the forecast runs in a single segment. When intermediate forecast hours are provided, the forecast stops at each breakpoint, writes restart files, and resumes the next segment from those restarts until reaching ``FHMAX_GFS``.
+When ``FCST_BREAKPOINTS`` is empty (the default for GFS and GCAFS; SFS and GEFS default to ``"48"``), ``FCST_SEGMENTS`` evaluates to ``${FHMIN_GFS},${FHMAX_GFS}`` and the forecast runs in a single segment. When intermediate forecast hours are provided, the forecast stops at each breakpoint, writes restart files, and resumes the next segment from those restarts until reaching ``FHMAX_GFS``.
 
 To configure forecast segments for an experiment:
 
