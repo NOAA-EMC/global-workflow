@@ -53,8 +53,10 @@ for grdID in "${grdALL[@]}"; do
 
     if [[ -f "${FIXglobal}/wave/${grdID}.msh" ]]; then
         cpreq "${FIXglobal}/wave/${grdID}.msh" "${grdID}.msh"
+    elif grep -Eq "^[^$]*'UNST'" "ww3_grid.inp.${grdID}"; then
+        export err=2
+        err_exit "No mesh file (${FIXglobal}/wave/${grdID}.msh) for unstructured grid ${grdID}"
     fi
-    #TODO: how do we say "it's unstructured, and therefore need to have error check here"
 
     echo "${USHglobal}/wave_grid_moddef.sh ${grdID}" >> mpmd_script
 done
