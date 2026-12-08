@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=all
 #SBATCH --job-name=gfs_atmos_awips_20km_1p0_%CYC%_f%FHR%
 #SBATCH --partition=%QUEUE%
 #SBATCH --account=%PROJ%-%PROJENVIR%

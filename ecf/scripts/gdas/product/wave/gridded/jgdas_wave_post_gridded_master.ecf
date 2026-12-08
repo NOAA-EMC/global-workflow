@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=all
 #SBATCH --job-name=gdas_wave_post_gridded_%CYC%_f%FHR%
 #SBATCH --partition=%QUEUE%
 #SBATCH --account=%PROJ%-%PROJENVIR%

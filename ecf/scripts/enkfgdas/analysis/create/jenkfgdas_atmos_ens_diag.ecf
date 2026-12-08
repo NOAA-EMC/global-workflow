@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=all
 #SBATCH --job-name=enkfgdas_atmos_ens_diag_%CYC%
 #SBATCH --partition=%QUEUE%
 #SBATCH --account=%PROJ%-%PROJENVIR%

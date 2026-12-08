@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=all
 #SBATCH --job-name=gfs_marine_obs_dump_%CYC%
 #SBATCH --partition=%QUEUE%
 #SBATCH --account=%PROJ%-%PROJENVIR%
