@@ -89,11 +89,18 @@ def resolve_compath(
             return os.path.join(eff_comroot, model, version)
 
     # 4. General COMROOT / COMPATH_ROOT / DMPDIR fallback
-    base_root = (
-        eff_comroot
-        or environ.get("COMPATH_ROOT", "").strip()
-        or eff_dmpdir
-        or eff_rotdir
+    base_root = next(
+        (
+            root
+            for root in (
+                eff_comroot,
+                environ.get("COMPATH_ROOT", "").strip(),
+                eff_dmpdir,
+                eff_rotdir,
+            )
+            if root
+        ),
+        "",
     )
     if not base_root:
         raise RuntimeError(
