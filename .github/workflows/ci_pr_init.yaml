@@ -28,7 +28,7 @@ jobs:
       short_sha: ${{ steps.merge_sha.outputs.short_sha }}
 
     # Restricts to only run on master repository
-    if: github.repository == 'NOAA-EMC/global-workflow'
+    if: github.repository == 'WalterKolczynski-NOAA/global-workflow'
 
     steps:
       - id: merge_sha
