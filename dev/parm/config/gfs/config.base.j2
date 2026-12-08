@@ -512,8 +512,8 @@ export DO_CA="YES"
 export DO_METP="{{ DO_METP }}"   # Run METPLUS jobs - set METPLUS settings in config.metp
 export DO_FIT2OBS="YES"      # Run fit to observations package
 
-# METplus verification is not enabled on Hera or Orion
-if [[ "${machine}" == "hera" || "${machine}" == "orion" ]] && [[ ${DO_METP} == "YES" ]]; then
+# METplus verification is not enabled on unsupported platforms
+if [[ "${machine}" == "hera" || "${machine}" == "orion" || "${machine}" == "nimbus" ]] && [[ ${DO_METP} == "YES" ]]; then
    echo "WARNING: METplus verification not supported on ${machine}. Setting DO_METP=NO"
    export DO_METP="NO"
 fi
