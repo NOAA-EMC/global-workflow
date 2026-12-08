@@ -203,7 +203,6 @@ class Stage(Task):
             gefstype=stage_dict.get('GEFSTYPE', None)
         )
 
-
         return stage_dict
 
     @logit(logger)
