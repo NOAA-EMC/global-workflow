@@ -36,6 +36,7 @@ end
 -- Intel MPI needs libpmix.so (srun --mpi=pmix) or every rank starts as a singleton
 load("pmix/5.0.11")
 load("libfabric/2.6.0")
+load("parallelio/2.6.2")
 
 -- Big-endian CRTM coefficients on /lfs-c1b (visible from compute nodes)
 setenv("CRTM_FIX", "/lfs-c1b/work/global-workflow-data/global_workflow_ics/fix/crtm/v2.4.0.2")
