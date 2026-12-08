@@ -27,9 +27,6 @@ jobs:
       # Short version of SHA to use in path names to reduce path lengths
       short_sha: ${{ steps.merge_sha.outputs.short_sha }}
 
-    # Restricts to only run on master repository
-    if: github.repository == 'WalterKolczynski-NOAA/global-workflow'
-
     steps:
       - id: merge_sha
         shell: bash
@@ -47,24 +44,29 @@ jobs:
               -H "Authorization: Bearer ${GITHUB_TOKEN}" \
               -H "Accept: application/vnd.github+json" \
               "${api_url}")
+            # Check for merge conflicts
             if jq -e '.mergeable == false' <<< "${api_response}" > /dev/null; then
               echo "::error::PR ${PR_NUMBER} has merge conflicts."
               exit 1
             fi
+            # Check if the PR head SHA has changed since this workflow was triggered
             if [[ "$(jq -r '.head.sha' <<< "${api_response}")" != "${{ github.event.pull_request.head.sha }}" ]]; then
               echo "::error::PR head changed since this workflow was triggered; use the newer run."
               exit 1
             fi
+            # Merge commit is availble, proceed
             if jq -e '.mergeable == true and ((.merge_commit_sha // "") | length > 0)' \
               <<< "${api_response}" > /dev/null; then
               break
             fi
+            # Max attempts reached, fail the workflow
             if [[ "${attempt}" -eq 12 ]]; then
               echo "::error::Timed out waiting for PR ${PR_NUMBER} test merge commit."
               exit 1
             fi
             sleep 5
           done
+          # Extract key info from the API response and validate it
           IFS=$'\t' read -r merge_sha mergeable_state pr_url < <(
             printf '%s' "${api_response}" | jq -r '
               [
@@ -75,12 +77,14 @@ jobs:
               | @tsv
             '
           )
+          # Make sure we have a valid merge commit SHA to use for the downstream CI workflow
           if [[ -z "${merge_sha}" || "${merge_sha}" == "null" ]]; then
             printf "::error::PR %s does not have an available merge commit SHA " \
               "(merge_commit_sha is empty). mergeable_state='%s', pr='%s'\n" \
               "${PR_NUMBER}" "${mergeable_state}" "${pr_url}"
             exit 1
           fi
+          # Make sure the merge commit SHA is a valid 40-character hex string
           [[ "${merge_sha}" =~ ^[0-9a-f]{40}$ ]] || {
             printf "::error::Invalid merge SHA for PR %s: '%s'. " \
               "mergeable_state='%s', pr='%s'\n" \
@@ -88,6 +92,7 @@ jobs:
               >&2
             exit 1
           }
+          # Output the merge commit SHA and its short version for use in downstream jobs
           echo "merge_sha=${merge_sha}" >> "$GITHUB_OUTPUT"
           echo "short_sha=${merge_sha::7}" >> "$GITHUB_OUTPUT"
 
