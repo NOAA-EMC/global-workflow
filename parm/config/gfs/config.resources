@@ -42,6 +42,10 @@ case ${machine} in
               # WCOSS2 nodes have 512GB of RAM, but only 500GB are reservable
               mem_node_max="500GB"
     ;;
+  "NIMBUS")
+              max_tasks_per_node=192
+              mem_node_max="700GB"
+    ;;
   "HERA")
               max_tasks_per_node=40
               mem_node_max="96GB"
@@ -1380,11 +1384,7 @@ case ${step} in
     ntasks=80
     threads_per_task=1
     tasks_per_node=$(( max_tasks_per_node / threads_per_task ))
-    if [[ "${machine}" == "NIMBUS" ]]; then
-        memory="700GB"
-    else
-        memory="${mem_node_max}"
-    fi
+    memory="${mem_node_max}"
     export is_exclusive=True
     ;;
 
