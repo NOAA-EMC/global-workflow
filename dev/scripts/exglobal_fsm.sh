@@ -59,6 +59,7 @@ scan_and_release() {
             if [[ "${state[fhr_idx]:-}" == "NO" ]]; then
                 echo "FSM ${event} is waiting for file: ${file}"
                 skip_this_scan="YES"
+                # shellcheck disable=SC2034
                 scan_flag="YES"
                 proceed_trigger_scan="YES"
                 break
