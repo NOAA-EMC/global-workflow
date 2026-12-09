@@ -246,8 +246,7 @@ export PYTHONPATH
 
 # Append HOMEglobal/dev/ush to PATH as fallback for dev utilities (e.g., compath.py)
 if [[ -d "${HOMEglobal}/dev/ush" && ":${PATH}:" != *":${HOMEglobal}/dev/ush:"* ]]; then
-    PATH="${PATH:+${PATH}:}${HOMEglobal}/dev/ush"
-    export PATH
+    export PATH="${PATH:+${PATH}:}${HOMEglobal}/dev/ush"
 fi
 
 # Restore stack soft limit:
