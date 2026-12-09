@@ -21,7 +21,9 @@ scan_and_release() {
     local min_bytes=$5
     shift 5
 
+    # shellcheck disable=SC2034
     local -n scan_flag="${flag_var}"
+    # shellcheck disable=SC2034
     local -n state="${arr_name}"
     local skip_this_scan="NO"
     local fhr fhr_idx fhr_3d file actual_size
@@ -35,7 +37,7 @@ scan_and_release() {
         # shellcheck disable=SC2059
         printf -v file "${tmpl}" "${fhr_3d}"
 
-        if [[ "${state[fhr_idx]:-NO}" == "YES" ]]; then
+        if [[ "${state[fhr_idx]:-}" == "YES" ]]; then
             echo "Skip found FHR${fhr_3d}"
             continue
         fi
@@ -54,11 +56,13 @@ scan_and_release() {
                 fi
             fi
 
-            echo "FSM ${event} is waiting for file: ${file}"
-            skip_this_scan="YES"
-            scan_flag="YES"
-            proceed_trigger_scan="YES"
-            break
+            if [[ "${state[fhr_idx]:-}" == "NO" ]]; then
+                echo "FSM ${event} is waiting for file: ${file}"
+                skip_this_scan="YES"
+                scan_flag="YES"
+                proceed_trigger_scan="YES"
+                break
+            fi
         fi
     done
 }
@@ -110,12 +114,14 @@ if [[ "${RJN:-}" == "forecast" ]]; then
         scan_release_gfs_ocean_product="YES"
         scan_release_gfs_ice_product="YES"
         scan_release_gfs_atmos_goesupp="YES"
-        # Initialize search array
+        # Initialize search array (referenced dynamically via nameref in scan_and_release)
+        # shellcheck disable=SC2034
         for fhr in $(seq 0 3 384); do
             array_element_atmos_master[fhr]="NO"
             array_element_ocean_uglo_15km[fhr]="NO"
             array_element_atm_log[fhr]="NO"
         done
+        # shellcheck disable=SC2034
         for fhr in $(seq 6 6 384); do
             array_element_ocean_6hr_avg[fhr]="NO"
             array_element_ice_6hr_avg[fhr]="NO"
@@ -124,6 +130,7 @@ if [[ "${RJN:-}" == "forecast" ]]; then
     if [[ "${RUN}" == "gdas" ]]; then
         scan_release_gdas_atmos_product="YES"
         scan_release_gdas_wave_post_gridded="YES"
+        # shellcheck disable=SC2034
         for fhr in $(seq 0 9); do
             array_element_atmos_master[fhr]="NO"
             array_element_ocean_uglo_15km[fhr]="NO"
@@ -132,7 +139,10 @@ if [[ "${RJN:-}" == "forecast" ]]; then
 fi
 
 # Forecast hour lists per product cadence
-mapfile -t fhrs_gfs_384 < <(seq 0 1 119; seq 120 3 384)
+mapfile -t fhrs_gfs_384 < <(
+    seq 0 1 119
+    seq 120 3 384
+)
 mapfile -t fhrs_gfs_6hr < <(seq 6 6 384)
 mapfile -t fhrs_gdas_9hr < <(seq 0 9)
 
