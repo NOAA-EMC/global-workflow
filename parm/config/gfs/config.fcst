@@ -18,6 +18,7 @@ if [[ "${DO_ICE}" == "YES" ]]; then
 fi
 if [[ "${DO_WAVE}" == "YES" ]]; then
     string="${string} --ww3 ${waveGRD}"
+    export WW3_PDLIB_REORDER=1
 fi
 if [[ "${DO_AERO_FCST}" == "YES" ]]; then
     string="${string} --gocart"
