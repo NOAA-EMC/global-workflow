@@ -5,6 +5,13 @@ Resolves NCO-style COM path specifications (``<envir>/[com/]<model>/<ver>``)
 to local development directories on non-WCOSS2 / development machines using
 standard global-workflow environment variables (``ROTDIR``, ``DMPDIR``,
 ``IODADIR``, ``COMROOT``, ``NET``) or explicit CLI overrides.
+
+Example
+-------
+.. code-block:: console
+
+    $ DMPDIR=/scratch/dmp compath.py prod/obsproc/v1.2
+    /scratch/dmp
 """
 
 from argparse import ArgumentParser
