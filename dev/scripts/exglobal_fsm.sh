@@ -33,7 +33,7 @@ if [[ "${RUN}" == "gfs" ]]; then
     if [[ "${RJN:-}" == "prep" ]]; then
         if [[ "${WGF:-}" == "atmos" ]]; then
             scan_release_gfs_atmos_prep="YES"
-        elif [[ "${WGF}" == "marine" ]]; then
+        elif [[ "${WGF:-}" == "marine" ]]; then
             scan_release_gfs_marine_prepoceanobs="YES"
         fi
     fi
@@ -43,7 +43,7 @@ if [[ "${RUN}" == "gdas" ]]; then
     if [[ "${RJN:-}" == "prep" ]]; then
         if [[ "${WGF:-}" == "atmos" ]]; then
             scan_release_gdas_atmos_prep="YES"
-        elif [[ "${WGF}" == "marine" ]]; then
+        elif [[ "${WGF:-}" == "marine" ]]; then
             scan_release_gdas_marine_prepoceanobs="YES"
         fi
     fi
@@ -105,9 +105,7 @@ while [[ "${proceed_trigger_scan}" == "YES" ]]; do
         COMIN_prep_ocean_obs=${DMPDIR_ocean:-}/gfs.${PDY}/${cyc}/ocean
         for ty_md in adt icec sst insitu; do
             # Check for the existence of files for each type of marine observation; if any type is missing, skip the rest and wait for the next scan
-            tty_files=("${COMIN_prep_ocean_obs}/${ty_md}"/*"${ty_md}"*)
-            count_tty=${#tty_files[@]}
-            if [[ ${count_tty} -eq 0 ]]; then
+            if ! compgen -G "${COMIN_prep_ocean_obs}/${ty_md}/*${ty_md}*" > /dev/null; then
                 skip_this_scan="NO"
                 proceed_trigger_scan="YES"
             fi
@@ -279,8 +277,7 @@ while [[ "${proceed_trigger_scan}" == "YES" ]]; do
         # TODO remove/change this and look at obsproc for the bufr files
         COMIN_prep_ocean_obs=${DMPDIR_ocean:-}/gdas.${PDY}/${cyc}/ocean
         for ty_md in adt icec sst insitu; do
-            tty_files=("${COMIN_prep_ocean_obs}/${ty_md}"/*"${ty_md}"*)
-            if [[ ${#tty_files[@]} -eq 0 ]]; then
+            if ! compgen -G "${COMIN_prep_ocean_obs}/${ty_md}/*${ty_md}*" > /dev/null; then
                 skip_this_scan="NO"
                 proceed_trigger_scan="YES"
             fi
