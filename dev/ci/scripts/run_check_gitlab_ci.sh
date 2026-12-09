@@ -109,7 +109,7 @@ EOF
     elif [[ "${rocoto_state}" == "STALLED" ]]; then
         local stalled_tasks=""
         if [[ -f "${stalled_info_file}" && -s "${stalled_info_file}" ]]; then
-            stalled_tasks=\$'\n\nIncomplete / Blocked Tasks:\n```\n'"\$(<"${stalled_info_file}")"$'\n```'
+            printf -v stalled_tasks '\n\nIncomplete / Blocked Tasks:\n```\n%s\n```' "$(<"${stalled_info_file}")"
         fi
         gist_message_section="**Rocoto State: STALLED** -- The workflow XML logic has reached a deadlock and cannot advance (no active, queued, or failed tasks remain, yet unsatisfied task dependencies prevent completion). Check task dependencies and cycle definitions in \`${pslot}.xml\`.${stalled_tasks}"
     fi
@@ -189,6 +189,7 @@ while true; do
     export ROCOTOSTAT_LOG_FILE="${RUNTESTS}/EXPDIR/${pslot}/logs/${caseName}_rocotostat.log"
     source <("${HOMEglobal}/dev/ci/scripts/utils/rocotostat.py" -w "${xml}" -d "${db}" --declare --thread-logging) || true
 
+    # shellcheck disable=SC2153
     echo -e "\tCompleted Cycles: ${CYCLES_DONE}/${CYCLES_TOTAL}
   \tCompleted Jobs  : ${JOBS_DONE}/${JOBS_TOTAL}
   \tState           : ${ROCOTO_STATE}"
