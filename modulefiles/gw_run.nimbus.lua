@@ -20,6 +20,16 @@ if isAvail(pathJoin("wgrib2", wgrib2_ver)) then
     load(pathJoin("wgrib2", wgrib2_ver))
 end
 
+local grib_util_ver=os.getenv("grib_util_ver") or "1.4.0"
+if isAvail(pathJoin("grib-util", grib_util_ver)) then
+    load(pathJoin("grib-util", grib_util_ver))
+end
+
 setenv("WGRIB2", "wgrib2")
+setenv("WGRIB", "wgrib")
+setenv("CNVGRIB", "cnvgrib")
+setenv("GRBINDEX", "grbindex")
+setenv("CRTM_FIX", "/home/russ_treadon_hpc_noaa_gov/GDASApp/fix/crtm/2.4.0")
+prepend_path("PERL5LIB", "/opt/intel/oneapi/compiler/2023.2.1/linux/lib/oclfpga/host/linux64/bin/perl/lib/site_perl/5.30.3")
 
 whatis("Description: GFS run environment on Nimbus")

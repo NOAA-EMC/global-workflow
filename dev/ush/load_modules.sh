@@ -62,18 +62,42 @@ fi
 source "${HOMEglobal}/ush/detect_machine.sh"
 source "${HOMEglobal}/ush/module-setup.sh"
 
+# Use cache-independent module discovery on Nimbus, where compute and login
+# nodes can expose different software stacks.
+if [[ "${MACHINE_ID}" == "nimbus" ]]; then
+    module_use() {
+        module --ignore_cache use "$@"
+    }
+    module_load() {
+        module --ignore_cache load "$@"
+    }
+    module_is_avail() {
+        module --ignore_cache is-avail "$@"
+    }
+else
+    module_use() {
+        module use "$@"
+    }
+    module_load() {
+        module load "$@"
+    }
+    module_is_avail() {
+        module is-avail "$@"
+    }
+fi
+
 # Handle different module types
 case "${MODULE_TYPE}" in
     "ufswm")
         # UFS Weather Model modules - special handling
         source "${HOMEglobal}/versions/run.ver"
-        module use "${HOMEglobal}/sorc/ufs_model.fd/modulefiles"
+        module_use "${HOMEglobal}/sorc/ufs_model.fd/modulefiles"
         if [[ "${MACHINE_ID}" == "nimbus" ]]; then
             ufs_module="ufs_nimbus.oneapi"
         else
             ufs_module="ufs_${MACHINE_ID}.intel"
         fi
-        module load "${ufs_module}"
+        module_load "${ufs_module}"
         export err=$?
         if [[ ${err} -ne 0 ]]; then
             echo "FATAL ERROR: Failed to load ${ufs_module}"
@@ -81,25 +105,25 @@ case "${MODULE_TYPE}" in
         fi
         if [[ -z "${ECF_JOB:-}" ]]; then
             if [[ "${MACHINE_ID}" == "nimbus" ]]; then
-                module use "${HOMEglobal}/modulefiles"
-                module load gw_setup.nimbus
+                module_use "${HOMEglobal}/modulefiles"
+                module_load gw_setup.nimbus
             else
-                module load prod_util
+                module_load prod_util
             fi
         fi
         if [[ "${MACHINE_ID}" == "wcoss2" ]]; then
-            module load "cray-pals/${cray_pals_ver}"
-            module load "cfp/${cfp_ver}"
-            module load "libjpeg/${libjpeg_ver}"
-            module load "python/${python_ver}"
-            module load "ve/gfs/${ve_gfs_ver}"
-            module load craype-network-ucx
-            module load "cray-mpich-ucx/${cray_mpich_ver}"
-            module load "wgrib2/${wgrib2_ver}"
+            module_load "cray-pals/${cray_pals_ver}"
+            module_load "cfp/${cfp_ver}"
+            module_load "libjpeg/${libjpeg_ver}"
+            module_load "python/${python_ver}"
+            module_load "ve/gfs/${ve_gfs_ver}"
+            module_load craype-network-ucx
+            module_load "cray-mpich-ucx/${cray_mpich_ver}"
+            module_load "wgrib2/${wgrib2_ver}"
         else
             export UTILROOT=${prod_util_ROOT}
             source "${HOMEglobal}/versions/run.ver"
-            module load "wgrib2/${wgrib2_ver}"
+            module_load "wgrib2/${wgrib2_ver}"
         fi
         export WGRIB2=wgrib2
 
@@ -108,10 +132,10 @@ case "${MODULE_TYPE}" in
 
     "ufsda")
         # UFSDA modules - special handling
-        module use "${HOMEglobal}/sorc/gdas.cd/modulefiles"
+        module_use "${HOMEglobal}/sorc/gdas.cd/modulefiles"
 
         case "${MACHINE_ID}" in
-            "hera" | "orion" | "hercules" | "wcoss2" | "gaeac5" | "gaeac6" | "ursa" | "noaacloud")
+            "hera" | "orion" | "hercules" | "wcoss2" | "gaeac5" | "gaeac6" | "nimbus" | "ursa" | "noaacloud")
                 #TODO: Remove LMOD_TMOD_FIND_FIRST line when spack-stack on WCOSS2
                 if [[ "${MACHINE_ID}" == "wcoss2" ]]; then
                     export LMOD_TMOD_FIND_FIRST=yes
@@ -120,11 +144,25 @@ case "${MODULE_TYPE}" in
                     # TODO: Remove LD_LIBRARY_PATH line as soon as permanent solution is available
                     export LD_LIBRARY_PATH="${LD_LIBRARY_PATH}:/opt/cray/pe/mpich/8.1.29/ofi/intel/2022.1/lib"
                 fi
-                module load "${UFSDA_MODS}/${MACHINE_ID}"
+                if [[ "${MACHINE_ID}" == "nimbus" ]]; then
+                    module_use "/lfs/work/alexander_richert/stack/spack-stack/envs/nco-sci-oneapi-2026.1.0/modules_flat/Core"
+                    module_load "${UFSDA_MODS}/nimbus.intel"
+                else
+                    module_load "${UFSDA_MODS}/${MACHINE_ID}"
+                fi
                 export err=$?
                 if [[ ${err} -ne 0 ]]; then
                     echo "FATAL ERROR: Failed to load ${UFSDA_MODS}/${MACHINE_ID}"
                     exit 1
+                fi
+                if [[ "${MACHINE_ID}" == "nimbus" && -z "${ECF_JOB:-}" ]]; then
+                    module_use "${HOMEglobal}/modulefiles"
+                    module_load gw_setup.nimbus
+                    export err=$?
+                    if [[ ${err} -ne 0 ]]; then
+                        echo "FATAL ERROR: Failed to load gw_setup.nimbus"
+                        exit 1
+                    fi
                 fi
                 ncdump=$(command -v ncdump)
                 NETCDF=$(echo "${ncdump}" | cut -d " " -f 3)
@@ -152,8 +190,8 @@ case "${MODULE_TYPE}" in
         if [[ "${MACHINE_ID}" == "wcoss2" ]]; then
             source "${HOMEglobal}/sorc/verif-global.fd/versions/run.ver"
         fi
-        module use "${HOMEglobal}/sorc/verif-global.fd/modulefiles"
-        module load "emc_verif_global_${MACHINE_ID}"
+        module_use "${HOMEglobal}/sorc/verif-global.fd/modulefiles"
+        module_load "emc_verif_global_${MACHINE_ID}"
         export err=$?
         if [[ ${err} -ne 0 ]]; then
             echo "FATAL ERROR: Failed to load emc_verif_global_${MACHINE_ID}"
@@ -173,13 +211,13 @@ case "${MODULE_TYPE}" in
         fi
 
         # Load our modules:
-        module use "${HOMEglobal}/modulefiles"
+        module_use "${HOMEglobal}/modulefiles"
 
         # Determine target module based on type and machine
         target_module="gw_${MODULE_TYPE}.${MACHINE_ID}"
 
         # Check if the target module file exists, fall back to gw_run if not
-        if ! module is-avail "${target_module}" 2> /dev/null; then
+        if ! module_is_avail "${target_module}" 2> /dev/null; then
             if [[ "${MODULE_TYPE}" != "run" ]]; then
                 echo "INFO: ${target_module} module not available, falling back to gw_run.${MACHINE_ID}"
                 mod_type="run"
@@ -208,7 +246,7 @@ case "${MODULE_TYPE}" in
         fi
 
         if [[ -n "${target_module}" ]]; then
-            module load "${target_module}"
+            module_load "${target_module}"
             export err=$?
             if [[ ${err} -ne 0 ]]; then
                 echo "FATAL ERROR: Failed to load ${target_module}"

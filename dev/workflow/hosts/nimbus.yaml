@@ -22,7 +22,7 @@ HPSS_PROJECT: emc-global
 ARCHCOM_TO: 'local'
 ATARDIR: '${NOSCRUB}/archive_rotdir/${PSLOT}'
 CHGRP_RSTPROD: 'NO'
-CHGRP_CMD: 'chgrp rstprod'
+CHGRP_CMD: 'echo' # rstprod group does not exist on Nimbus
 # Features
 SUPPORTED_RESOLUTIONS: ['C96', 'C48']
 DO_ARCHCOM: 'NO'
