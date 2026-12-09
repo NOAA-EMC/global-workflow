@@ -70,12 +70,12 @@ ACTIONS FOR INSTABILITY:
 
 A. ATMOSPHERIC MODEL INSTABILITY:
 If log files indicate the atmosphere is blowing up due to numerical instability in the atmospheric model (see item 1 above), try reducing the atmospheric time step proportionally and restart.
-To modify, export the following in job card:
+To modify, export the following in the ecf script (remember to delete this export after the job succeeds):
      export DELTIM=120  (or 90)
 
 B. OCEAN MODEL INSTABILITY (MOM6):
 If the logfile shows "btstep: eta has dropped below bathyT" warnings or ocean CFL crashes, mitigate this by reducing the ocean thermal/dynamics step.
-To reduce the time step values from 1800 to 900, export the following in job card:
+To reduce the time step values from 1800 to 900, export the following in the ecf script (remember to delete this export after the job succeeds):
      export OCNTIM=900
      export DT_THERM_MOM6='900'
 

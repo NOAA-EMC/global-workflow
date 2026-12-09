@@ -78,7 +78,7 @@ case "${fv3_res}" in
         export layout_y=${layout_y:-1}
         export nthreads_fv3=${nthreads_fv3:-1}
         export nthreads_ufs=${nthreads_ufs:-1}
-        export WRITE_GROUP=i${WRITE_GROUPD:-1}
+        export WRITE_GROUP=${WRITE_GROUPD:-1}
         export WRTTASK_PER_GROUP_PER_THREAD_PER_TILE=${WRTTASK_PER_GROUP_PER_THREAD_PER_TILE:-1}
         export DELTIM=${DELTIM:-900}
         export xr_cnvcld=".false."  # Do not pass conv. clouds to Xu-Randall cloud fraction
