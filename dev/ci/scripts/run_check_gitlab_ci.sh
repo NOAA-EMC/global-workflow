@@ -108,9 +108,16 @@ EOF
         fi
     elif [[ "${rocoto_state}" == "STALLED" ]]; then
         local stalled_tasks=""
+        local max_stalled_lines=50
         if [[ -f "${stalled_info_file}" && -s "${stalled_info_file}" ]]; then
+            local total_lines stalled_excerpt truncation_note=""
+            total_lines=$(wc -l < "${stalled_info_file}")
+            stalled_excerpt=$(head -n "${max_stalled_lines}" "${stalled_info_file}")
+            if ((total_lines > max_stalled_lines)); then
+                truncation_note=$'\n'"... (truncated: showing first ${max_stalled_lines} of ${total_lines} lines; see ${stalled_info_file})"
+            fi
             # shellcheck disable=SC2016
-            printf -v stalled_tasks '\n\nIncomplete / Blocked Tasks:\n```\n%s\n```' "$(< "${stalled_info_file}")"
+            printf -v stalled_tasks '\n\nIncomplete / Blocked Tasks:\n```\n%s%s\n```' "${stalled_excerpt}" "${truncation_note}"
         fi
         gist_message_section="**Rocoto State: STALLED** -- The workflow XML logic has reached a deadlock and cannot advance (no active, queued, or failed tasks remain, yet unsatisfied task dependencies prevent completion). Check task dependencies and cycle definitions in \`${pslot}.xml\`.${stalled_tasks}"
     fi
