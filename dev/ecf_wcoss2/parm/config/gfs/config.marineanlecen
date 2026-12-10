@@ -8,8 +8,8 @@ echo "BEGIN: config.marineanlecen"
 # Get task specific resources
 source "${EXPDIR}/config.resources" marineanlecen
 
-export INPUT_FIX_DIR="{{ SOCA_INPUT_FIX_DIR }}"
-export ANL_GEOM="{{ SOCA_ANL_GEOM }}"
+export INPUT_FIX_DIR="${HOMEglobal}/fix/gdas/soca/1440x1080x75/soca"
+export ANL_GEOM="${HOMEglobal}/fix/gdas/soca/720x540x75/soca"
 
 export TASK_CONFIG_YAML="${PARMglobal}/gdas/marine/marine_ecen_config.yaml.j2"
 

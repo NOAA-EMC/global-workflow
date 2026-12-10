@@ -318,7 +318,7 @@ elif [[ "${RUN}" =~ "gfs" ]] ; then # GFS cycle specific parameters
 fi
 
 # This is used to ensure that the orography in the land restart file matches the orography
-export CHECK_LAND_RESTART_OROG="{{ CHECK_LAND_RESTART_OROG }}"
+export CHECK_LAND_RESTART_OROG="YES"
 
 # Remember config.efcs will over-ride these values for ensemble forecasts
 # if these variables are re-defined there.
