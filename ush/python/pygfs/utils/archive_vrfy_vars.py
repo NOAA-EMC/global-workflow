@@ -41,8 +41,7 @@ All public operational functions are decorated with @logit (TODO) to log entry, 
 """
 import os
 from logging import getLogger
-from wxflow import AttrDict, to_YMD, to_YMDH
-# from wxflow import logit  # Uncomment if logit decorator is available
+from wxflow import AttrDict, logit, to_YMD, to_YMDH
 
 logger = getLogger(__name__.split('.')[-1])
 
@@ -61,12 +60,18 @@ class ArchiveVrfyVars:
     generation logic. This class only provides the variables they need.
     """
 
-    # TODO: Convert these to instance methods so we aren't passing config_dict around.
-    #       Add an __init__ method to accept and store config_dict.
-    #       Then add logit decorators to the instance methods and remove debug prints of
-    #       return dicts (since the logit decorator will log the return values).
-    @staticmethod
-    def get_all_yaml_vars(config_dict: AttrDict) -> AttrDict:
+    def __init__(self, config_dict: AttrDict) -> None:
+        """Initialize ArchiveVrfyVars with a task configuration dictionary.
+
+        Parameters
+        ----------
+        config_dict : AttrDict
+            Configuration dictionary from Archive.task_config
+        """
+        self.config_dict = config_dict
+
+    @logit(logger)
+    def get_all_yaml_vars(self) -> AttrDict:
         """Collect all variables needed for YAML templates.
 
         This method provides only the VARIABLES needed by the YAML templates
@@ -89,18 +94,17 @@ class ArchiveVrfyVars:
         arch_dict = AttrDict()
 
         # Add config variables (config keys, COM* variables from job scripts)
-        arch_dict.update(ArchiveVrfyVars.add_config_vars(config_dict))
+        arch_dict.update(self.add_config_vars())
 
         # Add cycle-specific variables
-        arch_dict.update(ArchiveVrfyVars._get_cycle_vars(config_dict))
+        arch_dict.update(self._get_cycle_vars())
 
         logger.info(f"Collected {len(arch_dict)} variables for YAML templates")
-        logger.debug(f"Returning dictionary {arch_dict}")
 
         return arch_dict
 
-    @staticmethod
-    def add_config_vars(config_dict: AttrDict) -> AttrDict:
+    @logit(logger)
+    def add_config_vars(self) -> AttrDict:
         """Collect configuration keys and COM* variables for archive operations.
 
         Formats resolution variables (OCNRES, ICERES) to 3 digits and extracts
@@ -118,10 +122,10 @@ class ArchiveVrfyVars:
         """
         general_dict = {}
 
-        # Update resolution keys to be 3 digits if they are part of config_dict
+        # Update resolution keys to be 3 digits if they are part of self.config_dict
         for key in ['OCNRES', 'ICERES']:
-            if key in config_dict:
-                config_dict[key] = f"{config_dict[key]:03d}"
+            if key in self.config_dict:
+                self.config_dict[key] = f"{self.config_dict[key]:03d}"
 
         # Configuration keys to extract (if present)
         config_keys = ['current_cycle', 'RUN', 'PSLOT', 'ROTDIR', 'PARMglobal',
@@ -131,28 +135,27 @@ class ArchiveVrfyVars:
                        'FHMAX_GFS', 'DO_GSISOILDA', 'DO_LAND_IAU', 'ARCH_1P00']
 
         # Add FHMIN_GFS only if RUN does not contain 'enkf'
-        if 'enkf' not in config_dict.get('RUN', ''):
+        if 'enkf' not in self.config_dict.get('RUN', ''):
             config_keys.append('FHMIN_GFS')
 
-        # Extract keys if they exist in config_dict
+        # Extract keys if they exist in self.config_dict
         for key in config_keys:
-            if key in config_dict:
-                general_dict[key] = config_dict[key]
+            if key in self.config_dict:
+                general_dict[key] = self.config_dict[key]
             else:
-                logger.warning(f"Config key '{key}' not found in config_dict; skipping.")
+                logger.warning(f"Config key '{key}' not found in self.config_dict; skipping.")
 
         # Import COM* directory and template variables created by job scripts
-        for key in config_dict.keys():
+        for key in self.config_dict.keys():
             if key.startswith(("COM_", "COMIN_", "COMOUT_")):
-                general_dict[key] = config_dict.get(key)
+                general_dict[key] = self.config_dict.get(key)
 
         logger.info(f"Collected {len(general_dict)} general archive variables")
-        logger.debug(f"General dictionary: {general_dict}")
 
         return general_dict
 
-    @staticmethod
-    def _get_cycle_vars(config_dict: AttrDict) -> AttrDict:
+    @logit(logger)
+    def _get_cycle_vars(self) -> AttrDict:
         """Calculate cycle-specific variables.
 
         Parameters
@@ -170,13 +173,13 @@ class ArchiveVrfyVars:
             - head: System head designation (e.g., 'gfs.t00z.')
             - VFYARC: Verification archive directory (ROTDIR/vrfyarch)
         """
-        current_cycle = config_dict.current_cycle
+        current_cycle = self.config_dict.current_cycle
         cycle_HH = current_cycle.strftime("%H")
         cycle_YMDH = to_YMDH(current_cycle)
         cycle_YMD = to_YMD(current_cycle)
 
         # Archive directory (used by all systems)
-        VFYARC = os.path.join(config_dict.ROTDIR, "vrfyarch")
+        VFYARC = os.path.join(self.config_dict.ROTDIR, "vrfyarch")
 
         cycle_vars = {
             'cycle_HH': cycle_HH,
@@ -185,5 +188,4 @@ class ArchiveVrfyVars:
             'VFYARC': VFYARC
         }
 
-        logger.debug(f"Calculated cycle variables: {cycle_vars}")
         return cycle_vars
