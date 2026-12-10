@@ -43,8 +43,7 @@ All public operational functions are decorated with @logit (TODO) to log entry, 
 """
 import os
 from logging import getLogger
-from wxflow import AttrDict, to_YMD, to_YMDH, add_to_datetime, to_timedelta, to_fv3time
-# from wxflow import logit  # Uncomment when logit decorator is implemented
+from wxflow import AttrDict, logit, to_YMD, to_YMDH, add_to_datetime, to_timedelta, to_fv3time
 
 logger = getLogger(__name__.split('.')[-1])
 
@@ -65,12 +64,18 @@ class ArchiveTarVars:
     generation logic. This class only provides the variables they need.
     """
 
-    # TODO: Convert these to instance methods so we aren't passing config_dict around.
-    #       Add an __init__ method to accept and store config_dict.
-    #       Then add logit decorators to the instance methods and remove debug prints of
-    #       return dicts (since the logit decorator will log the return values).
-    @staticmethod
-    def get_all_yaml_vars(config_dict: AttrDict) -> AttrDict:
+    def __init__(self, config_dict: AttrDict) -> None:
+        """Initialize ArchiveTarVars with a task configuration dictionary.
+
+        Parameters
+        ----------
+        config_dict : AttrDict
+            Configuration dictionary from Archive.task_config
+        """
+        self.config_dict = config_dict
+
+    @logit(logger)
+    def get_all_yaml_vars(self) -> AttrDict:
         """
         Collect all variables needed for YAML templates.
 
@@ -96,56 +101,55 @@ class ArchiveTarVars:
         File set generation (mkdir lists, copy operations) is handled entirely
         by the YAML templates. This method only provides the variables they need.
         COM paths are created in the job scripts (JGLOBAL_ARCHIVE_VRFY and
-        JGLOBAL_ENKF_ARCHIVE_VRFY) and passed through config_dict.
+        JGLOBAL_ENKF_ARCHIVE_VRFY) and passed through self.config_dict.
         """
 
         # Build arch_dict with variables for Jinja2 templates
         arch_dict = AttrDict()
 
         # Add config variables (config keys, COM* variables from job scripts)
-        arch_dict.update(ArchiveTarVars.add_config_vars(config_dict))
+        arch_dict.update(self.add_config_vars())
 
         # Add YAML-specific cycle variables (analysis/restart times, archive flags)
-        arch_dict.update(ArchiveTarVars._get_all_cyc_vars(config_dict))
+        arch_dict.update(self._get_all_cyc_vars())
 
         # Add tarball-specific variables if TARBALL_TYPE is defined
-        tarball_type = config_dict.get('TARBALL_TYPE', '')
+        tarball_type = self.config_dict.get('TARBALL_TYPE', '')
         if tarball_type:
-            arch_dict.update(ArchiveTarVars.get_tarball_specific_vars(config_dict, tarball_type))
+            arch_dict.update(self.get_tarball_specific_vars(tarball_type))
 
-        if config_dict.get('RUN') in ['enkfgfs', 'enkfgdas']:
+        if self.config_dict.get('RUN') in ['enkfgfs', 'enkfgdas']:
             # EnKF systems: Handle ensemble member-specific paths
-            ensgrp = config_dict.get('ENSGRP', 0)
+            ensgrp = self.config_dict.get('ENSGRP', 0)
             if ensgrp == 0:
                 # ENSGRP=0: Ensemble mean/spread (enkf.yaml.j2)
-                arch_dict.update(ArchiveTarVars.get_enkf_com_paths(config_dict))
+                arch_dict.update(self.get_enkf_com_paths())
             else:
                 # ENSGRP=!0: Individual member groups
-                arch_dict.update(ArchiveTarVars._create_enkf_mem_com_sets(
-                    config_dict,
+                arch_dict.update(self._create_enkf_mem_com_sets(
                     arch_dict['first_group_mem'],
                     arch_dict['last_group_mem']
                 ))
-        elif config_dict.get('RUN') in ['gfs', 'gdas']:
+        elif self.config_dict.get('RUN') in ['gfs', 'gdas']:
             # GFS/GDAS systems: COMIN variables already set in job scripts
-            # For wave tarballs, collect all COMIN_WAVE_GRID_* paths from config_dict
+            # For wave tarballs, collect all COMIN_WAVE_GRID_* paths from self.config_dict
             if tarball_type in ['gfswave', 'gdaswave']:
-                arch_dict['WAVE_GRID_RES_COM_list'] = [v for k, v in config_dict.items() if k.startswith('COMIN_WAVE_GRID_')]
-        elif config_dict.get('RUN') == 'gcafs':
+                arch_dict['WAVE_GRID_RES_COM_list'] = [v for k, v in self.config_dict.items() if k.startswith('COMIN_WAVE_GRID_')]
+        elif self.config_dict.get('RUN') == 'gcafs':
             # GCAFS system: COMIN variables already set in job scripts
             logger.info("GCAFS system: COMIN variables already set in job scripts")
-        elif config_dict.get('RUN') == 'gcdas':
+        elif self.config_dict.get('RUN') == 'gcdas':
             logger.info("GCDAS system: COMIN variables already set in job scripts")
         else:
-            logger.info(f"Unknown RUN type '{config_dict.get('RUN')}', no additional COM paths added")
+            logger.info(f"Unknown RUN type '{self.config_dict.get('RUN')}', no additional COM paths added")
 
         logger.info(f"Collected {len(arch_dict)} variables for YAML templates")
         logger.debug(f"arch_dict keys: {list(arch_dict.keys())}")
 
         return arch_dict
 
-    @staticmethod
-    def add_config_vars(config_dict: AttrDict) -> AttrDict:
+    @logit(logger)
+    def add_config_vars(self) -> AttrDict:
 
         """
         Collect configuration variables for archive tar operations.
@@ -181,7 +185,7 @@ class ArchiveTarVars:
 
         Notes
         -----
-        Missing keys will be silently skipped (not added to config_dict).
+        Missing keys will be silently skipped (not added to self.config_dict).
         This method is used for all archive operations (GFS, GDAS, EnKF, etc.).
         """
         config_vars = AttrDict()
@@ -203,7 +207,7 @@ class ArchiveTarVars:
         ]
 
         # Add system-specific keys based on RUN type
-        if 'enkf' in config_dict.get('RUN', ''):
+        if 'enkf' in self.config_dict.get('RUN', ''):
             # EnKF-specific keys (only in exglobal_enkf_earc_tars.py)
             config_keys.extend([
                 # Ensemble configuration
@@ -245,25 +249,25 @@ class ArchiveTarVars:
                 'DO_GEMPAK', 'DATASETS_YAML', 'TARBALL_TYPE',
             ])
 
-        # Extract keys if they exist in config_dict
+        # Extract keys if they exist in self.config_dict
         for key in config_keys:
-            if key in config_dict:
-                config_vars[key] = config_dict[key]
+            if key in self.config_dict:
+                config_vars[key] = self.config_dict[key]
             else:
-                logger.debug(f"Config key '{key}' not found in config_dict; skipping.")
+                logger.debug(f"Config key '{key}' not found in self.config_dict; skipping.")
 
         # Import COM* directory and template variables created by job scripts
-        for key in config_dict.keys():
+        for key in self.config_dict.keys():
             if key.startswith(("COM_", "COMIN_", "COMOUT_")):
-                config_vars[key] = config_dict.get(key)
+                config_vars[key] = self.config_dict.get(key)
 
         logger.info(f"Collected {len(config_vars)} archive tar variables")
         logger.debug(f"Archive variables: {list(config_vars.keys())}")
 
         return config_vars
 
-    @staticmethod
-    def _get_all_cyc_vars(config_dict: AttrDict) -> AttrDict:
+    @logit(logger)
+    def _get_all_cyc_vars(self) -> AttrDict:
         """Compute common cycle variables for all archive YAML templates.
 
         This method computes basic cycle variables used across all archive systems
@@ -284,8 +288,8 @@ class ArchiveTarVars:
             - assim_freq: Assimilation frequency as string
             Plus system-specific variables if RUN is 'enkf*'
         """
-        current_cycle = config_dict.current_cycle
-        assim_freq = config_dict.get('assim_freq', 6)
+        current_cycle = self.config_dict.current_cycle
+        assim_freq = self.config_dict.get('assim_freq', 6)
 
         vars_out = AttrDict()
         # Basic cycle variables (common to all systems)
@@ -298,23 +302,23 @@ class ArchiveTarVars:
         vars_out['assim_freq'] = str(assim_freq)
 
         # Padded IAU forecast hours for templates
-        if 'IAUFHRS' in config_dict:
-            vars_out['iaufhrs_str'] = [f"{h:03d}" for h in config_dict['IAUFHRS']]
+        if 'IAUFHRS' in self.config_dict:
+            vars_out['iaufhrs_str'] = [f"{h:03d}" for h in self.config_dict['IAUFHRS']]
 
         # Add EnKF-specific variables if RUN contains 'enkf'
-        if 'enkf' in config_dict.get('RUN', ''):
-            vars_out.update(ArchiveTarVars._get_enkf_specific_cyc_vars(config_dict, current_cycle))
+        if 'enkf' in self.config_dict.get('RUN', ''):
+            vars_out.update(self._get_enkf_specific_cyc_vars(current_cycle))
 
         # Add GCDAS-specific variables if RUN is 'gcdas'
-        if config_dict.get('RUN', '') == 'gcdas':
-            vars_out.update(ArchiveTarVars._get_gcdas_specific_cyc_vars(config_dict, current_cycle))
+        if self.config_dict.get('RUN', '') == 'gcdas':
+            vars_out.update(self._get_gcdas_specific_cyc_vars(current_cycle))
 
         logger.debug(f"Cycle variables: {list(vars_out.keys())}")
 
         return vars_out
 
-    @staticmethod
-    def _get_enkf_specific_cyc_vars(config_dict: AttrDict, current_cycle) -> AttrDict:
+    @logit(logger)
+    def _get_enkf_specific_cyc_vars(self, current_cycle) -> AttrDict:
         """Compute EnKF-specific cycle variables.
 
         This method computes variables specific to EnKF ensemble systems including
@@ -348,8 +352,8 @@ class ArchiveTarVars:
         enkf_vars = AttrDict()
 
         # EnKF-specific analysis and restart times (using DOIAU_ENKF)
-        doiau_enkf = config_dict.get('DOIAU_ENKF', False)
-        dohybvar_ocn = config_dict.get('DOHYBVAR_OCN', False)
+        doiau_enkf = self.config_dict.get('DOIAU_ENKF', False)
+        dohybvar_ocn = self.config_dict.get('DOHYBVAR_OCN', False)
 
         # Analysis time (for surface analysis restart files)
         anl_delta = to_timedelta("-3H") if doiau_enkf else to_timedelta("0H")
@@ -373,40 +377,40 @@ class ArchiveTarVars:
             enkf_vars['rst_HH_restartb'] = rst_time_b.strftime("%H")
 
         # Forecast output frequency
-        enkf_vars['fhout'] = config_dict.get('FHOUT_ENKF', 3)
-        enkf_vars['fhmin'] = config_dict.get('FHMIN_ENKF', 0)
-        enkf_vars['fhmax'] = config_dict.get('FHMAX_ENKF', 0)
+        enkf_vars['fhout'] = self.config_dict.get('FHOUT_ENKF', 3)
+        enkf_vars['fhmin'] = self.config_dict.get('FHMIN_ENKF', 0)
+        enkf_vars['fhmax'] = self.config_dict.get('FHMAX_ENKF', 0)
         # System-specific configuration
-        if config_dict.get('RUN', '') == 'enkfgfs':
-            enkf_vars['do_calc_increment'] = config_dict.get('DO_CALC_INCREMENT_ENKF_GFS', False)
-            enkf_vars['nmem_ens'] = config_dict.get('NMEM_ENS_GFS', None)
-            enkf_vars['restart_interval'] = config_dict.get('restart_interval_enkfgfs', None)
+        if self.config_dict.get('RUN', '') == 'enkfgfs':
+            enkf_vars['do_calc_increment'] = self.config_dict.get('DO_CALC_INCREMENT_ENKF_GFS', False)
+            enkf_vars['nmem_ens'] = self.config_dict.get('NMEM_ENS_GFS', None)
+            enkf_vars['restart_interval'] = self.config_dict.get('restart_interval_enkfgfs', None)
             enkf_vars['is_gdas'] = False
             enkf_vars['is_gfs'] = True
-        elif config_dict.get('RUN', '') == 'enkfgdas':
-            enkf_vars['do_calc_increment'] = config_dict.get('DO_CALC_INCREMENT', False)
-            enkf_vars['nmem_ens'] = config_dict.get('NMEM_ENS')
-            enkf_vars['restart_interval'] = config_dict.get('restart_interval_enkfgdas', None)
+        elif self.config_dict.get('RUN', '') == 'enkfgdas':
+            enkf_vars['do_calc_increment'] = self.config_dict.get('DO_CALC_INCREMENT', False)
+            enkf_vars['nmem_ens'] = self.config_dict.get('NMEM_ENS')
+            enkf_vars['restart_interval'] = self.config_dict.get('restart_interval_enkfgdas', None)
             enkf_vars['is_gdas'] = True
             enkf_vars['is_gfs'] = False
         else:
             logger.warning(
-                f"RUN='{config_dict.get('RUN', '')}' does not match a supported EnKF type ('enkfgfs' or 'enkfgdas'). "
+                f"RUN='{self.config_dict.get('RUN', '')}' does not match a supported EnKF type ('enkfgfs' or 'enkfgdas'). "
             )
 
         # ENSGRP-specific calculations
-        ensgrp = config_dict.get('ENSGRP', 0)
+        ensgrp = self.config_dict.get('ENSGRP', 0)
         if ensgrp == 0:
             enkf_vars['enkf_epos_ngrps'] = len(range(enkf_vars['fhmin'], enkf_vars['fhmax'] + enkf_vars['fhout'], enkf_vars['fhout']))
         else:
-            nmem_earcgrp = config_dict.get('NMEM_EARCGRP')
+            nmem_earcgrp = self.config_dict.get('NMEM_EARCGRP')
             if nmem_earcgrp and enkf_vars['nmem_ens']:
                 enkf_vars['first_group_mem'] = (ensgrp - 1) * nmem_earcgrp + 1
                 enkf_vars['last_group_mem'] = min(ensgrp * nmem_earcgrp, enkf_vars['nmem_ens'])
 
         # Pre-compute all restart time prefixes for YAML templates using helper method
         if enkf_vars.get('is_gdas') and enkf_vars.get('restart_interval') and enkf_vars.get('fhmax'):
-            enkf_vars['restart_prefixes'] = ArchiveTarVars._calculate_restart_prefixes(
+            enkf_vars['restart_prefixes'] = self._calculate_restart_prefixes(
                 current_cycle,
                 enkf_vars['restart_interval'],
                 enkf_vars['fhmax']
@@ -416,9 +420,9 @@ class ArchiveTarVars:
 
         # Archive timing logic for EnKF systems (from master_enkf.yaml.j2)
         # Both archive groups require: is_gdas AND SDATE AND specific day/cycle conditions
-        sdate = config_dict.get('SDATE')
-        arch_warmicfreq = config_dict.get('ARCH_WARMICFREQ', 1)
-        arch_cyc_raw = config_dict.get('ARCH_CYC', 0)
+        sdate = self.config_dict.get('SDATE')
+        arch_warmicfreq = self.config_dict.get('ARCH_WARMICFREQ', 1)
+        arch_cyc_raw = self.config_dict.get('ARCH_CYC', 0)
         # Normalize ARCH_CYC to a list of valid cycle hours (0-23), with strict validation.
         # This behavior is intended to match the archive.py normalization: invalid
         # configurations raise ValueError rather than being silently corrected.
@@ -448,7 +452,7 @@ class ArchiveTarVars:
             raise ValueError(
                 f"ARCH_CYC must be an int or a sequence of ints in range 0-23, got {type(arch_cyc_raw).__name__}"
             )
-        assim_freq = config_dict.get('assim_freq', 6)
+        assim_freq = self.config_dict.get('assim_freq', 6)
 
         # Archive timing booleans - increments (group a)
         # Logic: (current_cycle - SDATE).days % ARCH_WARMICFREQ == 0 AND is_gdas AND ARCH_CYC == cycle_HH
@@ -480,8 +484,8 @@ class ArchiveTarVars:
 
         return enkf_vars
 
-    @staticmethod
-    def _get_gcdas_specific_cyc_vars(config_dict: AttrDict, current_cycle) -> AttrDict:
+    @logit(logger)
+    def _get_gcdas_specific_cyc_vars(self, current_cycle) -> AttrDict:
         """Compute GCDAS-specific cycle variables.
 
         This method computes variables specific to GCDAS (Global Chemistry Data
@@ -504,9 +508,9 @@ class ArchiveTarVars:
         gcdas_vars = AttrDict()
 
         # GCDAS restart prefixes calculation
-        restart_interval = config_dict.get('restart_interval_gdas', 6)
-        fhmax = config_dict.get('FHMAX', 9)
-        gcdas_vars['restart_prefixes'] = ArchiveTarVars._calculate_restart_prefixes(
+        restart_interval = self.config_dict.get('restart_interval_gdas', 6)
+        fhmax = self.config_dict.get('FHMAX', 9)
+        gcdas_vars['restart_prefixes'] = self._calculate_restart_prefixes(
             current_cycle, restart_interval, fhmax
         )
 
@@ -515,11 +519,11 @@ class ArchiveTarVars:
 
         return gcdas_vars
 
-    @staticmethod
-    def get_enkf_com_paths(config_dict: AttrDict) -> AttrDict:
+    @logit(logger)
+    def get_enkf_com_paths(self) -> AttrDict:
         """Extract absolute COMIN paths for EnKF ensemble mean/spread (ENSGRP=0).
 
-        This method extracts absolute COM paths from config_dict. The paths will be
+        This method extracts absolute COM paths from self.config_dict. The paths will be
         converted to relative paths AFTER YAML rendering in archive.py.
 
         Parameters
@@ -562,16 +566,16 @@ class ArchiveTarVars:
             'COMIN_CONF',
         ]
         for var_name in com_vars:
-            if var_name in config_dict:
-                abs_path = config_dict[var_name]
+            if var_name in self.config_dict:
+                abs_path = self.config_dict[var_name]
                 com_paths[var_name] = abs_path
                 logger.debug(f"Extracted {var_name}: {abs_path}")
         logger.info(f"Extracted {len(com_paths)} absolute ensemble statistics COM paths (will convert to relative after YAML rendering)")
         logger.debug(f"Ensemble COM paths: {com_paths}")
         return com_paths
 
-    @staticmethod
-    def get_enkf_member_com_paths(config_dict: AttrDict, member: int) -> AttrDict:
+    @logit(logger)
+    def get_enkf_member_com_paths(self, member: int) -> AttrDict:
         """Generate absolute COM paths for a single ensemble member.
 
         This method creates absolute COM paths for a specific ensemble member.
@@ -621,7 +625,7 @@ class ArchiveTarVars:
         '005'
         """
         # Create member-specific cycle dictionary
-        cycle_dict = ArchiveTarVars._create_cycle_dicts(config_dict)
+        cycle_dict = self._create_cycle_dicts()
         cycle_dict['${MEMDIR}'] = f"mem{member:03d}"
 
         # Define template mappings (singular key -> template key)
@@ -641,9 +645,9 @@ class ArchiveTarVars:
         # Generate absolute COM paths for this member
         member_vars = {}
         for var_key, template_key in template_mappings:
-            if config_dict.get(template_key):
+            if self.config_dict.get(template_key):
                 # Replace template variables to create absolute path
-                abs_path = config_dict[template_key]
+                abs_path = self.config_dict[template_key]
                 for var, value in cycle_dict.items():
                     abs_path = abs_path.replace(var, value)
                 member_vars[var_key] = abs_path
@@ -652,8 +656,8 @@ class ArchiveTarVars:
         logger.debug(f"Ensemble member {member} COM paths: {member_vars}")
         return member_vars
 
-    @staticmethod
-    def _create_enkf_mem_com_sets(config_dict: AttrDict, first_group_mem: int, last_group_mem: int) -> AttrDict:
+    @logit(logger)
+    def _create_enkf_mem_com_sets(self, first_group_mem: int, last_group_mem: int) -> AttrDict:
         """Generate COM path sets for a group of ensemble members.
 
         Parameters
@@ -672,12 +676,12 @@ class ArchiveTarVars:
         """
         mem_var_set = {}
         for member in range(first_group_mem, last_group_mem + 1):
-            mem_var_set[f"com_set_{member:02d}"] = ArchiveTarVars.get_enkf_member_com_paths(config_dict, member)
+            mem_var_set[f"com_set_{member:02d}"] = self.get_enkf_member_com_paths(member)
         logger.debug(f"Ensemble member COM sets for members {first_group_mem}-{last_group_mem}: {list(mem_var_set.keys())}")
         return mem_var_set
 
-    @staticmethod
-    def _create_cycle_dicts(config_dict: AttrDict) -> AttrDict:
+    @logit(logger)
+    def _create_cycle_dicts(self) -> AttrDict:
         """Create cycle directories for template substitution
 
         Parameters
@@ -693,17 +697,17 @@ class ArchiveTarVars:
             Dictionary containing current_cycle_dict and previous_cycle_dict
         """
         cycle_dict = {
-            '${ROTDIR}': config_dict['ROTDIR'],
-            '${RUN}': config_dict['RUN'],
-            '${YMD}': to_YMD(config_dict['current_cycle']),
-            '${HH}': config_dict['current_cycle'].strftime("%H"),
+            '${ROTDIR}': self.config_dict['ROTDIR'],
+            '${RUN}': self.config_dict['RUN'],
+            '${YMD}': to_YMD(self.config_dict['current_cycle']),
+            '${HH}': self.config_dict['current_cycle'].strftime("%H"),
         }
 
         logger.debug(f"Created cycle dictionary for template substitution: {cycle_dict}")
         return cycle_dict
 
-    @staticmethod
-    def get_tarball_specific_vars(config_dict: AttrDict, tarball_type: str) -> AttrDict:
+    @logit(logger)
+    def get_tarball_specific_vars(self, tarball_type: str) -> AttrDict:
         """
         Calculate tarball-specific template variables.
 
@@ -750,17 +754,17 @@ class ArchiveTarVars:
         ...     'current_cycle': datetime(2025, 12, 18, 0),
         ...     'DOIAU': True
         ... })
-        >>> ArchiveTarVars.get_tarball_specific_vars(config_dict, 'gdaswave_restart')
+        >>> ArchiveTarVars(config_dict).get_tarball_specific_vars('gdaswave_restart')
         {'offset_dt': datetime(2025, 12, 18, 3)}
         """
         tarball_vars = AttrDict()
-        current_cycle = config_dict['current_cycle']
+        current_cycle = self.config_dict['current_cycle']
 
         if tarball_type in ['gdaswave_restart']:
             # Wave restart offset time calculation
             # If IAU is enabled, use +3H offset (beginning of IAU window)
             # Otherwise, use +6H offset (standard forecast time)
-            doiau = config_dict.get('DOIAU', False)
+            doiau = self.config_dict.get('DOIAU', False)
             offset_hours = 3 if doiau else 6
 
             offset_dt = add_to_datetime(current_cycle, to_timedelta(f"+{offset_hours}H"))
@@ -782,8 +786,8 @@ class ArchiveTarVars:
             # Atmosphere restart analysis time calculation
             # If hybrid var with IAU: use -3H (beginning of IAU window)
             # Otherwise: use 0H (current cycle time)
-            dohybvar = config_dict.get('DOHYBVAR', False)
-            doiau = config_dict.get('DOIAU', False)
+            dohybvar = self.config_dict.get('DOHYBVAR', False)
+            doiau = self.config_dict.get('DOIAU', False)
 
             if dohybvar and doiau:
                 anl_offset = "-3H"
@@ -802,7 +806,7 @@ class ArchiveTarVars:
             # Ocean/ice analysis time calculation
             # If IAU: use -3H (beginning of IAU window)
             # Otherwise: use 0H (current cycle time)
-            doiau = config_dict.get('DOIAU', False)
+            doiau = self.config_dict.get('DOIAU', False)
 
             if doiau:
                 anl_offset = "-3H"
@@ -819,7 +823,7 @@ class ArchiveTarVars:
 
         elif tarball_type == 'gdas_restartb':
             # Restart B has multiple time calculations
-            doiau = config_dict.get('DOIAU', False)
+            doiau = self.config_dict.get('DOIAU', False)
 
             # If IAU is on, calculate offset time (-3H) and its prefix
             if doiau:
@@ -841,9 +845,9 @@ class ArchiveTarVars:
             tarball_vars['center_prefix'] = f"{cycle_YMD}.{cycle_HH}0000"
 
             # Calculate restart interval prefixes using helper method
-            restart_interval = config_dict.get('restart_interval_gdas', 6)
-            fhmax = config_dict.get('FHMAX', 9)
-            tarball_vars['r_prefix_list'] = ArchiveTarVars._calculate_restart_prefixes(
+            restart_interval = self.config_dict.get('restart_interval_gdas', 6)
+            fhmax = self.config_dict.get('FHMAX', 9)
+            tarball_vars['r_prefix_list'] = self._calculate_restart_prefixes(
                 current_cycle, restart_interval, fhmax
             )
 
@@ -857,8 +861,8 @@ class ArchiveTarVars:
 
         return tarball_vars
 
-    @staticmethod
-    def _calculate_restart_prefixes(current_cycle: 'datetime', restart_interval: int, fhmax: int) -> list:
+    @logit(logger)
+    def _calculate_restart_prefixes(self, current_cycle: 'datetime', restart_interval: int, fhmax: int) -> list:
         """Calculate restart time prefixes for a given interval and forecast max.
 
         This is a reusable helper for calculating restart file prefixes that appear
@@ -882,7 +886,7 @@ class ArchiveTarVars:
         --------
         >>> from datetime import datetime
         >>> cycle = datetime(2025, 12, 18, 0)
-        >>> ArchiveTarVars._calculate_restart_prefixes(cycle, 6, 12)
+        >>> self._calculate_restart_prefixes(cycle, 6, 12)
         ['20251218.060000', '20251218.120000']
         """
         restart_prefixes = []
