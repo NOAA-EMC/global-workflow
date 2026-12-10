@@ -2183,11 +2183,26 @@ class GFSTasks(Tasks):
             if self.run in ['gfs']:
                 dep_dict = {'type': 'task', 'name': f'{self.run}_atmanlprod'}
                 deps.append(rocoto.add_dependency(dep_dict))
+                if self.options['do_vminmon']:
+                    dep_dict = {'type': 'task', 'name': f'{self.run}_vminmon'}
+                    deps.append(rocoto.add_dependency(dep_dict))
             elif self.run in ['gdas']:
                 dep_dict = {'type': 'task', 'name': f'{self.run}_atmanlprod'}
                 deps.append(rocoto.add_dependency(dep_dict))
                 if self.options['do_fit2obs']:
                     dep_dict = {'type': 'task', 'name': f'{self.run}_fit2obs'}
+                    deps.append(rocoto.add_dependency(dep_dict))
+                if self.options['do_verfozn']:
+                    dep_dict = {'type': 'task', 'name': f'{self.run}_verfozn'}
+                    deps.append(rocoto.add_dependency(dep_dict))
+                if self.options['do_verfrad']:
+                    dep_dict = {'type': 'task', 'name': f'{self.run}_verfrad'}
+                    deps.append(rocoto.add_dependency(dep_dict))
+                if self.options['do_vminmon']:
+                    dep_dict = {'type': 'task', 'name': f'{self.run}_vminmon'}
+                    deps.append(rocoto.add_dependency(dep_dict))
+                if self.options['do_anlstat']:
+                    dep_dict = {'type': 'task', 'name': f'{self.run}_anlstat'}
                     deps.append(rocoto.add_dependency(dep_dict))
         if self.run in ['gfs'] and self.options['do_tracker']:
             dep_dict = {'type': 'task', 'name': f'{self.run}_tracker'}
@@ -2218,6 +2233,35 @@ class GFSTasks(Tasks):
                 dep_dict = {'type': 'task', 'name': f'{self.run}_wavepostbndpnt'}
                 deps.append(rocoto.add_dependency(dep_dict))
                 dep_dict = {'type': 'task', 'name': f'{self.run}_wavepostbndpntbll'}
+                deps.append(rocoto.add_dependency(dep_dict))
+        if self.options['do_bufrsnd'] and self.run in ['gfs']:
+            dep_dict = {'type': 'task', 'name': f'{self.run}_postsnd'}
+            deps.append(rocoto.add_dependency(dep_dict))
+        if self.options['do_gempak']:
+            dep_dict = {'type': 'metatask', 'name': f'{self.run}_gempak'}
+            deps.append(rocoto.add_dependency(dep_dict))
+            if self.run in ['gdas']:
+                dep_dict = {'type': 'task', 'name': f'{self.run}_gempakmetancdc'}
+                deps.append(rocoto.add_dependency(dep_dict))
+            elif self.run in ['gfs']:
+                if self.app_config.mode in ['cycled']:
+                    if self.options['do_goes']:
+                        dep_dict = {'type': 'task', 'name': f'{self.run}_npoess_pgrb2_0p25deg'}
+                        deps.append(rocoto.add_dependency(dep_dict))
+                        dep_dict = {'type': 'metatask', 'name': f'{self.run}_gempakgrb2spec'}
+                        deps.append(rocoto.add_dependency(dep_dict))
+                if self.options['do_wave']:
+                    dep_dict = {'type': 'metatask', 'name': f'{self.run}_wavegempak'}
+                    deps.append(rocoto.add_dependency(dep_dict))
+        if self.options['do_awips'] and self.run in ['gfs']:
+            dep_dict = {'type': 'metatask', 'name': f'{self.run}_awips_20km_1p0deg'}
+            deps.append(rocoto.add_dependency(dep_dict))
+            dep_dict = {'type': 'task', 'name': f'{self.run}_fbwind'}
+            deps.append(rocoto.add_dependency(dep_dict))
+            if self.options['do_wave']:
+                dep_dict = {'type': 'task', 'name': f'{self.run}_waveawipsbulls'}
+                deps.append(rocoto.add_dependency(dep_dict))
+                dep_dict = {'type': 'task', 'name': f'{self.run}_waveawipsgridded'}
                 deps.append(rocoto.add_dependency(dep_dict))
 
         dependencies = rocoto.create_dependency(dep_condition='and', dep=deps)

@@ -20,7 +20,7 @@ def main():
 
     # Collect all variables for YAML templates (config keys, COM paths, cycle vars, member paths)
     # Note: COM paths are relative to ROTDIR for portability in tar archives
-    archive_dict = ArchiveTarVars.get_all_yaml_vars(archive.task_config)
+    archive_dict = ArchiveTarVars(archive.task_config).get_all_yaml_vars()
 
     # Change to ROTDIR for the entire archiving workflow so that relative paths
     # in YAML templates (e.g., logs/..., enkfgdas.20211221/...) are resolved

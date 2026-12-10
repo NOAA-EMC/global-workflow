@@ -70,6 +70,11 @@ The GW configs contain switches that change how the system runs. Many defaults a
 |                  |                                  |               |             | supported on Hercules.  Defaults are machine      |
 |                  |                                  |               |             | specific.                                         |
 +------------------+----------------------------------+---------------+-------------+---------------------------------------------------+
+| ARCH_1P00        | Archive 1.0 degree GRIB2         | NO            | NO          | If YES, 1.0 degree GFS/GDAS pressure GRIB2        |
+|                  | products to the ARCDIR           |               |             | products are created and copied to the ARCDIR     |
+|                  |                                  |               |             | instead of the 0.25 degree products. Saves disk   |
+|                  |                                  |               |             | space.                                            |
++------------------+----------------------------------+---------------+-------------+---------------------------------------------------+
 | ARCH_EXPDIR      | Archive the EXPDIR               | NO            | NO          | Whether to create a tarball of the EXPDIR.        |
 |                  |                                  |               |             | ARCH_HASHES and ARCH_DIFFS generate text files    |
 |                  |                                  |               |             | of git output that are archived with the EXPDIR.  |
@@ -88,6 +93,36 @@ The GW configs contain switches that change how the system runs. Many defaults a
 |                  |                                  |               |             | If NO, static versions located in the GSI FIX     |
 |                  |                                  |               |             | directory will be used.                           |
 +------------------+----------------------------------+---------------+-------------+---------------------------------------------------+
+| FCST_BREAKPOINTS | Intermediate forecast stop hours | "" (GFS/GCAFS,| NO          | Comma-separated list of intermediate forecast     |
+|                  | for segmented forecast runs      | "48" SFS/GEFS)|             | hours (e.g., ``120,240``) where the forecast      |
+|                  |                                  |               |             | stops and resumes in segments via ``breakpnts``   |
+|                  |                                  |               |             | and ``FCST_SEGMENTS`` in ``config.base``.         |
++------------------+----------------------------------+---------------+-------------+---------------------------------------------------+
+
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Running Forecast Segments
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Long forecasts (such as multi-month SFS runs or high-resolution experiments that exceed a single batch job wallclock limit) can be split into sequential forecast segments using the ``FCST_BREAKPOINTS`` / ``breakpnts`` mechanism in ``config.base``.
+
+In ``config.base`` (rendered from ``dev/parm/config/<net>/config.base.j2``), ``FCST_BREAKPOINTS`` populates ``breakpnts``, which builds the comma-separated ``FCST_SEGMENTS`` list bounded by ``FHMIN_GFS`` and ``FHMAX_GFS``::
+
+  breakpnts="{{ FCST_BREAKPOINTS }}"
+  export FCST_SEGMENTS="${FHMIN_GFS},${breakpnts:+${breakpnts},}${FHMAX_GFS}"
+
+When ``FCST_BREAKPOINTS`` is empty (the default for GFS and GCAFS; SFS and GEFS default to ``"48"``), ``FCST_SEGMENTS`` evaluates to ``${FHMIN_GFS},${FHMAX_GFS}`` and the forecast runs in a single segment. When intermediate forecast hours are provided, the forecast stops at each breakpoint, writes restart files, and resumes the next segment from those restarts until reaching ``FHMAX_GFS``.
+
+To configure forecast segments for an experiment:
+
+1. **Via the experiment YAML (recommended):** Set ``FCST_BREAKPOINTS`` under the ``base`` section of the YAML file passed to ``setup_expt.py --yaml`` (or in a custom case YAML)::
+
+     defaults:
+       !INC {{ HOMEglobal }}/dev/parm/config/sfs/yaml/defaults.yaml
+     base:
+       FHMAX_GFS: 720
+       FCST_BREAKPOINTS: "240,480"
+
+2. **Via ``$EXPDIR/config.base``:** Set ``breakpnts`` directly in ``$EXPDIR/config.base`` (for example, ``breakpnts="240,480"``), ensuring each breakpoint aligns with a valid restart output interval (``RESTART_INTERVAL`` in ``config.fcst``).
 
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 Custom MOM6 and CICE6 input template paths
@@ -105,7 +140,7 @@ Their defaults live in the ``ocn`` and ``ice`` sections of each net's
 
 ``MOM6_INPUT_TEMPLATE`` (``config.ocn``)
   Full path to the ``MOM_input`` template. Note that the default follows the
-  ``MOM_input_<OCNRES>.IN`` pattern, e.g. ``MOM_input_025.IN``, but the override 
+  ``MOM_input_<OCNRES>.IN`` pattern, e.g. ``MOM_input_025.IN``, but the override
   file may have any name.
 
 ``MOM6_DATA_TABLE_TEMPLATE`` (``config.ocn``)
