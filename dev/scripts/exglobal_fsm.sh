@@ -1,15 +1,15 @@
-#!/usr/bin/env bash
+#! /usr/bin/env bash
 set -x
 
-# File Service Manager (FSM) for Global Workfow
-# WGF (Workflow Group Family Assignment) - atmos, ocean
+# Set strict mode which will exit on error or undefined variable
+# and exit on error in a pipeline (e.g. if a command in "cmd | cmd2" fails)
+source "${USHglobal}/set_strict.sh"
+
+# File Service Manager (FSM) for Global Workflow
+# WGF (Workflow Group Family Assignment) - atmos, marine
 # RJN (Request Job Name) - prep, forecast
 
-# Set default pgm for err_exit
-pgm=$(basename "${BASH_SOURCE[0]}")
-export pgm
-
-previous_cycle=$("${NDATE}" -6 "${PDY}${cyc}")
+previous_cycle=$(date --utc -d "${PDY} ${cyc} - ${assim_freq:-6} hours" +%Y%m%d%H)
 previous_cycle_PDY="${previous_cycle:0:8}"
 previous_cycle_cyc="${previous_cycle:8:2}"
 
@@ -30,26 +30,26 @@ scan_release_gfs_atmos_goesupp="NO"
 sleep_time_interval=1
 
 if [[ "${RUN}" == "gfs" ]]; then
-    if [[ "${RJN}" == "prep" ]]; then
-        if [[ "${WGF}" == "atmos" ]]; then
+    if [[ "${RJN:-}" == "prep" ]]; then
+        if [[ "${WGF:-}" == "atmos" ]]; then
             scan_release_gfs_atmos_prep="YES"
-        elif [[ "${WGF}" == "marine" ]]; then
+        elif [[ "${WGF:-}" == "marine" ]]; then
             scan_release_gfs_marine_prepoceanobs="YES"
         fi
     fi
 fi
 
 if [[ "${RUN}" == "gdas" ]]; then
-    if [[ "${RJN}" == "prep" ]]; then
-        if [[ "${WGF}" == "atmos" ]]; then
+    if [[ "${RJN:-}" == "prep" ]]; then
+        if [[ "${WGF:-}" == "atmos" ]]; then
             scan_release_gdas_atmos_prep="YES"
-        elif [[ "${WGF}" == "marine" ]]; then
+        elif [[ "${WGF:-}" == "marine" ]]; then
             scan_release_gdas_marine_prepoceanobs="YES"
         fi
     fi
 fi
 
-if [[ "${RJN}" == "forecast" ]]; then
+if [[ "${RJN:-}" == "forecast" ]]; then
     if [[ "${RUN}" == "gfs" ]]; then
         scan_release_gfs_atmos_product="YES"
         scan_release_gfs_wave_post_gridded="YES"
@@ -78,7 +78,7 @@ if [[ "${RJN}" == "forecast" ]]; then
 fi
 
 #### COMINobsproc=${COMINobsproc:-${DMPDIR}/gfs.${PDY}/${cyc}/atmos}
-COMINgdasobs="${COMINgdasobs:-${DMPDIR}/gdas.${previous_cycle_PDY}/${previous_cycle_cyc}/atmos}"
+COMINgdasobs="${COMINgdasobs:-${DMPDIR:-}/gdas.${previous_cycle_PDY}/${previous_cycle_cyc}/atmos}"
 
 proceed_trigger_scan="YES"
 while [[ "${proceed_trigger_scan}" == "YES" ]]; do
@@ -87,10 +87,9 @@ while [[ "${proceed_trigger_scan}" == "YES" ]]; do
     #### release_gfs_atmos_prep
     if [[ "${scan_release_gfs_atmos_prep}" == "YES" ]]; then
         echo "Proceeding with scan_release_gfs_atmos_prep"
-        COMINobsproc=${DMPDIR}/gfs.${PDY}/${cyc}/atmos
-        # TODO: try to remove the use of ls.
-        # shellcheck disable=SC2012
-        if [[ -s "${COMINgdasobs}/gdas.t${previous_cycle_cyc}z.updated.status.tm00.bufr_d" ]] && [[ -s "${COMINobsproc}/gfs.t${cyc}z.prepbufr" ]] && [[ $(ls "${COMINobsproc}"/gfs.t*z.*.bufr_d | wc -l) -ge 60 ]]; then
+        COMINobsproc=${DMPDIR:-}/gfs.${PDY}/${cyc}/atmos
+        bufr_files=("${COMINobsproc}"/gfs.t*z.*.bufr_d)
+        if [[ -s "${COMINgdasobs}/gdas.t${previous_cycle_cyc}z.updated.status.tm00.bufr_d" ]] && [[ -s "${COMINobsproc}/gfs.t${cyc}z.prepbufr" ]] && [[ ${#bufr_files[@]} -ge 60 ]]; then
             ecflow_client --event release_gfs_atmos_prep
             scan_release_gfs_atmos_prep="NO"
         else
@@ -103,12 +102,10 @@ while [[ "${proceed_trigger_scan}" == "YES" ]]; do
         skip_this_scan="YES"
         echo "Proceeding with scan_release_gfs_marine_prepoceanobs"
         # TODO remove/change this and look at obsproc for the bufr files
-        COMIN_prep_ocean_obs=${DMPDIR_ocean}/gfs.${PDY}/${cyc}/ocean
+        COMIN_prep_ocean_obs=${DMPDIR_ocean:-}/gfs.${PDY}/${cyc}/ocean
         for ty_md in adt icec sst insitu; do
             # Check for the existence of files for each type of marine observation; if any type is missing, skip the rest and wait for the next scan
-            tty_files=("${COMIN_prep_ocean_obs}/${ty_md}"/*"${ty_md}"*)
-            count_tty=${#tty_files[@]}
-            if [[ ${count_tty} -eq 0 ]]; then
+            if ! compgen -G "${COMIN_prep_ocean_obs}/${ty_md}/*${ty_md}*" > /dev/null; then
                 skip_this_scan="NO"
                 proceed_trigger_scan="YES"
             fi
@@ -264,7 +261,7 @@ while [[ "${proceed_trigger_scan}" == "YES" ]]; do
     #### release_gdas_atmos_prep
     if [[ "${scan_release_gdas_atmos_prep}" == "YES" ]]; then
         echo "Proceeding with scan_release_gdas_atmos_prep"
-        COMINobsproc=${DMPDIR}/gdas.${PDY}/${cyc}/atmos
+        COMINobsproc=${DMPDIR:-}/gdas.${PDY}/${cyc}/atmos
         if [[ -s ${COMINgdasobs}/gdas.t${previous_cycle_cyc}z.updated.status.tm00.bufr_d ]] && [[ -s ${COMINobsproc}/gdas.t${cyc}z.prepbufr ]] && [[ -s ${COMINobsproc}/gdas.t${cyc}z.updated.status.tm00.bufr_d ]]; then
             ecflow_client --event release_gdas_atmos_prep
             scan_release_gdas_atmos_prep="NO"
@@ -278,11 +275,9 @@ while [[ "${proceed_trigger_scan}" == "YES" ]]; do
         skip_this_scan="YES"
         echo "Proceeding with scan_release_gdas_marine_prepoceanobs"
         # TODO remove/change this and look at obsproc for the bufr files
-        COMIN_prep_ocean_obs=${DMPDIR_ocean}/gdas.${PDY}/${cyc}/ocean
+        COMIN_prep_ocean_obs=${DMPDIR_ocean:-}/gdas.${PDY}/${cyc}/ocean
         for ty_md in adt icec sst insitu; do
-            # TODO: try to remove the use of ls.
-            # shellcheck disable=SC2012
-            if [[ $(ls "${COMIN_prep_ocean_obs}"/"${ty_md}"/*"${ty_md}"* | wc -l) -eq 0 ]]; then
+            if ! compgen -G "${COMIN_prep_ocean_obs}/${ty_md}/*${ty_md}*" > /dev/null; then
                 skip_this_scan="NO"
                 proceed_trigger_scan="YES"
             fi
@@ -389,9 +384,7 @@ while [[ "${proceed_trigger_scan}" == "YES" ]]; do
     fi
     sleep_time_interval=$((sleep_time_interval + 1))
     if [[ ${sleep_time_interval} -eq 600 ]]; then
-        echo "Waiting over 5 hours for file not exist. Retry"
-        export err=1
-        err_chk
+        err_exit "Waiting over 5 hours for expected files; ABORT!"
     fi
     [[ ${proceed_trigger_scan} == "YES" ]] && sleep 30
 done # proceed_trigger_scan
