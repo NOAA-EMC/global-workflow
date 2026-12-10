@@ -59,7 +59,6 @@ class MarineBufrObsPrep(Task):
         providers = self.task_config.providers
         logger.info(f"Providers: {providers}")
 
-#        obs_cycle_dict = AttrDict({key: self.task_config[key] for key in ['DATA', 'COMIN_OBSPROC', 'RUN', 'ocean_basin_file']})
         obs_cycle_dict = AttrDict({key: self.task_config[key] for key in
                                     ['DATA', 'COMIN_OBSPROC', 'OBSPROC_COMROOT', 'RUN', 'ocean_basin_file']})
         bufr_files_to_copy = []
@@ -101,7 +100,6 @@ class MarineBufrObsPrep(Task):
 
                 if (not sfcshp.is_ready()) and sfcshp.has_provider_for(provider["dump_tag"]):
                     # construct sfcshp_filename using j2yaml
-#                    sfcshp_cycle_dict = obs_cycle_dict
                     # copy, so that setting dump_tag does not change obs_cycle_dict
                     sfcshp_cycle_dict = AttrDict(obs_cycle_dict)
                     sfcshp_cycle_dict['dump_tag'] = 'sfcshp'
@@ -215,10 +213,6 @@ class MarineBufrObsPrep(Task):
                     # a failed concatenation leaves no output for this variable: stop the job
                     logger.error(f"Concatenation failed for {concat_config['provider_var']}")
                     raise WorkflowException(f"Execution failed for {concater}") from e
-#                    logger.warning(f"Concatenation failed for {concat_config['provider_var']}")
-#                    logger.warning(f"Execution failed for {concater}: {e}")
-#                    logger.debug("Exception details", exc_info=True)
-#                    continue  # skip to the next obs_cycle_config
 
     @logit(logger)
     def finalize(self) -> None:
