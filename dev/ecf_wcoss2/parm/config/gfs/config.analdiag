@@ -1,0 +1,15 @@
+#! /usr/bin/env bash
+
+########## config.analdiag ##########
+# GFS post-anal specific (diag)
+
+echo "BEGIN: config.analdiag"
+
+# Get task specific resources
+source "${EXPDIR}/config.resources" analdiag
+
+# Set to YES to retain the shared temporary GSI diagnostic staging directory
+# (gsidiags) for debugging. Default NO; forced NO in operations.
+export KEEP_TEMP_DIAGS="NO"
+
+echo "END: config.analdiag"
