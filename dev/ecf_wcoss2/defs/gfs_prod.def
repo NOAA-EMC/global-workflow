@@ -1,4 +1,4 @@
-suite gfs_v17_nco
+suite gfs_v17_ecflow
   family primary
     edit gfs_ver 'v17.0'
     edit PACKAGEHOME '/lfs/h2/emc/gfstemp/emc.global/ecflow/packages/gfs.v17.0.0'
