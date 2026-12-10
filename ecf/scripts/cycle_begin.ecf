@@ -84,9 +84,9 @@ if [ "%MACHINE_SITE:%" == "development" ]; then
   # Load python from the Nimbus spack-stack (versions from run.nimbus.ver)
   # TODO: confirm the ecflow Python module on Nimbus is built against this python version
   set +x
-  echo "Loading python/${stack_python_ver} for ecflow_time_triggers.py"
+  echo "Loading python/${python_ver} for ecflow_time_triggers.py"
   module use ${stack_core_path:-/lfs/work/alexander_richert/stack/spack-stack/envs/nco-sci-oneapi-2026.1.0/modules_flat/Core}
-  module load python/${stack_python_ver}
+  module load python/${python_ver}
   module load python-venv/${python_venv_ver}
   module list
   set -x

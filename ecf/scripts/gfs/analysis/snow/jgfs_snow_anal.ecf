@@ -22,7 +22,7 @@ module use ${stack_core_path:-/lfs/work/alexander_richert/stack/spack-stack/envs
 module load tbb compiler-rt umf tcm
 module load compiler/${stack_intel_ver}
 module load mpi/${stack_intel_mpi_ver}
-module load python/${stack_python_ver}
+module load python/${python_ver}
 module load python-venv/${python_venv_ver}
 module load py-setuptools/${py_setuptools_ver}
 module load py-numpy/${py_numpy_ver}

@@ -3,7 +3,7 @@
 
 export stack_intel_ver=2026.1.1
 export stack_intel_mpi_ver=2021.18
-export stack_python_ver=3.11.15
+export python_ver=3.11.15
 export python_venv_ver=1.0
 export mkl_ver=2023.2.0
 export tcm_ver=1.5
