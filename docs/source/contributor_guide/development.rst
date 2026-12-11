@@ -120,15 +120,37 @@ All scripts should be in either bash or python 3.
 
 We have adopted the `Google style guide <https://google.github.io/styleguide/shellguide.html>`_ for shell scripts and `PEP-8 <https://peps.python.org/pep-0008/>`_ for python. Python code should additionally have docstrings following `numpy style <https://numpydoc.readthedocs.io/en/latest/format.html#docstring-standard>`_.
 
-All new code after 2022 Sep 1 will be required to meet these standards. We will slowly be updating existing scripts to comply with the standards. We are also in the process of adding GitHub actions to automatically lint code submitted for PRs.
+All new and modified code is required to meet these standards. Automated GitHub Actions workflows run on pull requests to check both shell and Python code formatting and linting and report findings as review annotations.
 
-------------------
-Using PyCodeStyle
-------------------
+---------------------------------
+Shell Linting and Formatting (CI)
+---------------------------------
 
-To ensure your Python code meets PEP-8 standards, you can use the ``pycodestyle`` tool to check for compliance before submitting your code. The repository contains a ``.pycodestyle`` configuration file with project-specific settings.
+Shell scripts are checked automatically on pull requests via GitHub Actions (``.github/workflows/bash_code_analysis.yaml``) using both ``shellcheck`` (static analysis) and ``shfmt`` (code formatting):
 
-To check your code:
+* **Static analysis (``shellcheck``):** Checks bash scripts for syntax issues, quoting bugs, and portability/style warnings using ``shellcheck --external-sources``.
+* **Formatting (``shfmt``):** Enforces consistent shell indentation and spacing per ``.editorconfig`` (4-space indentation for ``*.sh``, ``*.bash``, and ``dev/jobs/*``; 2-space default otherwise; bash shell variant; indented switch cases; and spaces around redirects).
+
+To check and format your shell scripts locally before submitting a pull request:
+
+.. code-block:: bash
+
+    shellcheck --external-sources path/to/script.sh
+    shfmt -d path/to/script.sh
+
+To apply ``shfmt`` formatting in place:
+
+.. code-block:: bash
+
+    shfmt -w path/to/script.sh
+
+-----------------------------------
+Python Linting and Formatting (CI)
+-----------------------------------
+
+Python files are checked automatically on pull requests via GitHub Actions (``.github/workflows/python_code_analysis.yaml``) using ``pycodestyle`` with the repository's ``.pycodestyle`` configuration file to enforce PEP-8 compliance.
+
+To check your Python code locally before submitting a pull request:
 
 .. code-block:: bash
 
