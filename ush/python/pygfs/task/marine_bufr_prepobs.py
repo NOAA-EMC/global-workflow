@@ -58,7 +58,7 @@ class MarineBufrObsPrep(Task):
         providers = self.task_config.providers
         logger.info(f"Providers: {providers}")
 
-        obs_cycle_dict = AttrDict({key: self.task_config[key] for key in ['DATA', 'COMIN_OBSPROC', 'RUN', 'ocean_basin_file']})
+        obs_cycle_dict = AttrDict({key: self.task_config[key] for key in ['DATA', 'COMIN_OBSPROC', 'OBSPROC_COMROOT', 'RUN', 'ocean_basin_file']})
         bufr_files_to_copy = []
         RUN = self.task_config.RUN
         cycstr = self.task_config.cycstr
@@ -84,6 +84,7 @@ class MarineBufrObsPrep(Task):
 
             obs_cycles_to_convert = []
             ioda_files_to_concat = []
+            seen_dump_files = set()
             sfcshp = SfcShp()
             for obs_cycle in obs_cycles:
 
@@ -97,7 +98,8 @@ class MarineBufrObsPrep(Task):
 
                 if (not sfcshp.is_ready()) and sfcshp.has_provider_for(provider["dump_tag"]):
                     # construct sfcshp_filename using j2yaml
-                    sfcshp_cycle_dict = obs_cycle_dict
+                    # copy, so that setting dump_tag does not change obs_cycle_dict
+                    sfcshp_cycle_dict = AttrDict(obs_cycle_dict)
                     sfcshp_cycle_dict['dump_tag'] = 'sfcshp'
                     sfcshp_cycle_config = parse_j2yaml(self.task_config.BUFR2IODA_CONFIG_TEMP, sfcshp_cycle_dict)
                     sfcshp_filename = sfcshp_cycle_config.dump_filename
@@ -112,7 +114,13 @@ class MarineBufrObsPrep(Task):
                     else:
                         logger.warning(f"sfcshp not found: {sfcshp_filename}")
 
-                # if the bufr file exists in COMIN_OBSPROC, set it up for copy
+                # never use the same bufr file for more than one cycle of the obs window
+                if obs_cycle_config.dump_filename in seen_dump_files:
+                    logger.warning(f"Duplicate bufr file for cycle {obs_cycle}, skipping: {obs_cycle_config.dump_filename}")
+                    continue
+                seen_dump_files.add(obs_cycle_config.dump_filename)
+
+                # if the bufr file exists in OBSPROC_COMROOT, set it up for copy
                 # and conversion
                 # if the bufr file exists in RUNDIR (because it was split from
                 # sfcshp in COMIN_OBSPROC), set it up for conversion
