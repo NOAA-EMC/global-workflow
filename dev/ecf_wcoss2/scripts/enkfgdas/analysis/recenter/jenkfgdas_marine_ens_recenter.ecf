@@ -1,0 +1,59 @@
+#PBS -S /bin/bash
+#PBS -N enkfgdas_marine_ens_recenter_%CYC%
+#PBS -j oe
+#PBS -q %QUEUE%
+#PBS -A %PROJ%-%PROJENVIR%
+#PBS -l walltime=00:45:00
+#PBS -l select=6:mpiprocs=32:ompthreads=1:ncpus=32:mem=500GB
+#PBS -l place=vscatter:exclhost
+#PBS -l debug=true
+
+model=gfs
+export cyc="%CYC%"
+%include <head.h>
+%include <envir-p1.h>
+
+############################################################
+# Load modules
+############################################################
+module load PrgEnv-intel/${PrgEnv_intel_ver}
+module load intel/${intel_ver}
+module load craype/${craype_ver}
+module load cray-mpich/${cray_mpich_ver}
+module load cray-pals/${cray_pals_ver}
+module load hdf5-D/${hdf5_ver}
+module load pnetcdf-D/${pnetcdf_ver}
+module load netcdf-D/${netcdf_ver}
+module load udunits/${udunits_ver}
+module load python/${python_ver}
+module load ve/gfs/${ve_gfs_ver}
+
+module list
+############################################################
+# CALL executable job script here
+############################################################
+export HOMEglobal=${HOMEgfs}
+
+${HOMEgfs}/jobs/JGLOBAL_MARINE_ENS_RECENTER
+if [ $? -ne 0 ]; then
+   ecflow_client --msg="***JOB ${ECF_NAME} ERROR RUNNING J-SCRIPT ***"
+   ecflow_client --abort
+   exit
+fi
+
+%include <tail.h>
+%manual
+
+TASK enkfgdas_marine_ens_recenter
+
+PURPOSE: Recenters ensemble ocean/ice analysis around the deterministic marine
+forecast.
+
+TROUBLESHOOTING
+
+Depends on both deterministic marine forecast from the previous cycle and
+ensemble member ocean states. If deterministic coupled forecast failed,
+cannot recenter. If one members data is corrupted, rerun the ensemble 
+forecast.
+
+%end
