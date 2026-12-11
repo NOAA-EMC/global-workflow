@@ -59,8 +59,7 @@ class MarineBufrObsPrep(Task):
         providers = self.task_config.providers
         logger.info(f"Providers: {providers}")
 
-        obs_cycle_dict = AttrDict({key: self.task_config[key] for key in
-                                    ['DATA', 'COMIN_OBSPROC', 'OBSPROC_COMROOT', 'RUN', 'ocean_basin_file']})
+        obs_cycle_dict = AttrDict({key: self.task_config[key] for key in ['DATA', 'COMIN_OBSPROC', 'OBSPROC_COMROOT', 'RUN', 'ocean_basin_file']})
         bufr_files_to_copy = []
         RUN = self.task_config.RUN
         cycstr = self.task_config.cycstr
