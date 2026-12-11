@@ -1,0 +1,138 @@
+name: PR CI Preface
+
+on:
+  # Use request target to prevent running GH actions modified by PR
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    paths-ignore:
+      - 'docs/**'
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  # Get the merge commit SHA for the PR and pass it to the downstream CI
+  # workflow. This ensures that the CI is run against the exact merge commit
+  # that was approved, even if the PR is updated after approval.
+  get_merge_sha:
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      # Pin CI to the exact merge commit resolved at approval time.
+      merge_sha: ${{ steps.merge_sha.outputs.merge_sha }}
+      # Short version of SHA to use in path names to reduce path lengths
+      short_sha: ${{ steps.merge_sha.outputs.short_sha }}
+
+    steps:
+      - id: merge_sha
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # Resolve the PR merge commit once via the GitHub API and pass the
+          # immutable SHA to all reusable workflow calls below.
+          api_url="https://api.github.com/repos/${REPOSITORY}/pulls/${PR_NUMBER}"
+          for attempt in {1..12}; do
+            api_response=$(curl -fsSL \
+              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "${api_url}")
+            # Check for merge conflicts
+            if jq -e '.mergeable == false' <<< "${api_response}" > /dev/null; then
+              echo "::error::PR ${PR_NUMBER} has merge conflicts."
+              exit 1
+            fi
+            # Check if the PR head SHA has changed since this workflow was triggered
+            if [[ "$(jq -r '.head.sha' <<< "${api_response}")" != "${{ github.event.pull_request.head.sha }}" ]]; then
+              echo "::error::PR head changed since this workflow was triggered; use the newer run."
+              exit 1
+            fi
+            # Merge commit is availble, proceed
+            if jq -e '.mergeable == true and ((.merge_commit_sha // "") | length > 0)' \
+              <<< "${api_response}" > /dev/null; then
+              break
+            fi
+            # Max attempts reached, fail the workflow
+            if [[ "${attempt}" -eq 12 ]]; then
+              echo "::error::Timed out waiting for PR ${PR_NUMBER} test merge commit."
+              exit 1
+            fi
+            sleep 5
+          done
+          # Extract key info from the API response and validate it
+          IFS=$'\t' read -r merge_sha mergeable_state pr_url < <(
+            printf '%s' "${api_response}" | jq -r '
+              [
+                (.merge_commit_sha // ""),
+                (.mergeable_state // ""),
+                (.html_url // "")
+              ]
+              | @tsv
+            '
+          )
+          # Make sure we have a valid merge commit SHA to use for the downstream CI workflow
+          if [[ -z "${merge_sha}" || "${merge_sha}" == "null" ]]; then
+            printf "::error::PR %s does not have an available merge commit SHA " \
+              "(merge_commit_sha is empty). mergeable_state='%s', pr='%s'\n" \
+              "${PR_NUMBER}" "${mergeable_state}" "${pr_url}"
+            exit 1
+          fi
+          # Make sure the merge commit SHA is a valid 40-character hex string
+          [[ "${merge_sha}" =~ ^[0-9a-f]{40}$ ]] || {
+            printf "::error::Invalid merge SHA for PR %s: '%s'. " \
+              "mergeable_state='%s', pr='%s'\n" \
+              "${PR_NUMBER}" "${merge_sha}" "${mergeable_state}" "${pr_url}" \
+              >&2
+            exit 1
+          }
+          # Output the merge commit SHA and its short version for use in downstream jobs
+          echo "merge_sha=${merge_sha}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${merge_sha::7}" >> "$GITHUB_OUTPUT"
+
+
+  # List all the possible machines to run CI on. Two GH environments will need to
+  # be created in the repo for each machine:
+  #   - ${machine} Must contain an environment variable CI_RUN_ROOT containing
+  #     the path where the CI should run
+  #   - self-hosted-${machine} Should be protected by having a Required
+  #     reviewers list. This is the list of people who can approve the CI to run
+  #     on that machine's self-hosted runners
+  #
+  # Self-hosted runners will also need to be established on each machine. They
+  #   can be named anything (though it is recommended you use consecutive
+  #   numbers), but all must be labeled with the machine name. See
+  #   https://github.com/NOAA-EPIC/gh_runner_utils to easily establish runners.
+  #
+  # Each machine has a separate approval, allowing some machines to be skipped
+  #   if desired.
+  ursa:
+    uses: $/.github/workflows/ci_pr.yaml
+    needs: get_merge_sha
+    with:
+      machine: ursa
+      pr_number: ${{ github.event.pull_request.number }}
+      run_id: ${{ needs.get_merge_sha.outputs.short_sha }}
+      target_sha: ${{ needs.get_merge_sha.outputs.merge_sha }}
+  hercules:
+    uses: $/.github/workflows/ci_pr.yaml
+    needs: get_merge_sha
+    with:
+      machine: hercules
+      pr_number: ${{ github.event.pull_request.number }}
+      run_id: ${{ needs.get_merge_sha.outputs.short_sha }}
+      target_sha: ${{ needs.get_merge_sha.outputs.merge_sha }}
+  gaeac6:
+    uses: $/.github/workflows/ci_pr.yaml
+    needs: get_merge_sha
+    with:
+      machine: gaeac6
+      pr_number: ${{ github.event.pull_request.number }}
+      run_id: ${{ needs.get_merge_sha.outputs.short_sha }}
+      target_sha: ${{ needs.get_merge_sha.outputs.merge_sha }}

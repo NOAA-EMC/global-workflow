@@ -27,10 +27,19 @@ if [[ ${MACHINE_ID} = hera* ]]; then
 
 elif [[ ${MACHINE_ID} = ursa* ]]; then
     # We are on NOAA Ursa
+    # The PATH is not set correctly in non-interactive shells on Ursa, so we add the slurm bin directory to the PATH here.
+    if ! type sbatch > /dev/null 2>&1; then
+        PATH="${PATH}:/apps/slurm/default/bin"
+    fi
+
     if (! eval module help > /dev/null 2>&1); then
+        set +u
         source /apps/lmod/lmod/init/bash
+        set -u
     fi
     export LMOD_SYSTEM_DEFAULT_MODULES=lmod
+    # MODULEPATH sometimes isn't set properly in non-interactive shells on Ursa, so we set it explicitly here.
+    export MODULEPATH=${MODULEPATH:-/apps/lmod/lmod/modulefiles/Core:/apps/spack/modules/linux-rocky9-x86_64/Core:/apps/modules/modulefiles}
     set +u
     module reset
     set -u
