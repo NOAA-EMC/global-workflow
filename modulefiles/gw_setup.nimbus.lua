@@ -9,7 +9,7 @@ local stack_core_path=os.getenv("stack_core_path") or "/lfs/work/alexander_riche
 prepend_path("MODULEPATH", intel_modulepath)
 prepend_path("MODULEPATH", stack_core_path)
 
-local stack_python_ver=os.getenv("stack_python_ver") or "3.11.15"
+local python_ver=os.getenv("python_ver") or "3.11.15"
 local py_pyyaml_ver=os.getenv("py_pyyaml_ver") or "6.0.3"
 local py_jinja2_ver=os.getenv("py_jinja2_ver") or "3.1.6"
 local py_markupsafe_ver=os.getenv("py_markupsafe_ver") or "3.0.2"
@@ -39,7 +39,7 @@ setenv("FSYNC", pathJoin(prod_util_root, "exec/fsync_file"))
 local rocoto_root="/lfs/work/alexander_richert/stack/rocoto-80f8ccc"
 prepend_path("PATH", pathJoin(rocoto_root, "bin"))
 
-load(pathJoin("python", stack_python_ver))
+load(pathJoin("python", python_ver))
 load("python-venv")
 load(pathJoin("py-pyyaml", py_pyyaml_ver))
 load(pathJoin("py-markupsafe", py_markupsafe_ver))
