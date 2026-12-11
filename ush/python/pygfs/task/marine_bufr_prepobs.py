@@ -9,7 +9,6 @@ from wxflow import (
     Executable,
     FileHandler,
     Task,
-    WorkflowException,
     add_to_datetime,
     to_isotime,
     to_timedelta,
@@ -209,9 +208,10 @@ class MarineBufrObsPrep(Task):
                     logger.debug(f"Executing {concater}")
                     concater()
                 except Exception as e:
-                    # a failed concatenation leaves no output for this variable: stop the job
-                    logger.error(f"Concatenation failed for {concat_config['provider_var']}")
-                    raise WorkflowException(f"Execution failed for {concater}") from e
+                    logger.warning(f"Concatenation failed for {concat_config['provider_var']}")
+                    logger.warning(f"Execution failed for {concater}: {e}")
+                    logger.debug("Exception details", exc_info=True)
+                    continue  # skip to the next obs_cycle_config
 
     @logit(logger)
     def finalize(self) -> None:
