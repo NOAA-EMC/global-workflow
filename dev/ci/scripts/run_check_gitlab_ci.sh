@@ -48,9 +48,11 @@ run_check_logfile="${RUNTESTS}/ci-run_check.log"
 # Function to report experiment failure to GitHub
 report_failure_to_github() {
     local pslot="${1}"
+    local rocoto_state="${2:-FAIL}"
     local Machine="${MACHINE_ID^}"
     local caseName="${caseName:-${pslot%_*-*}}"
     local error_log_file="${RUNTESTS}/EXPDIR/${pslot}/${pslot}_fullpath_error.logs"
+    local stalled_info_file="${RUNTESTS}/EXPDIR/${pslot}/${pslot}_stalled_tasks.log"
     local gist_message_section=""
 
     echo "================================================================================"
@@ -104,6 +106,20 @@ EOF
             echo "No valid error log files found for case: ${caseName}, pslot: ${pslot}"
             gist_message_section="No valid error log files found for this case."
         fi
+    elif [[ "${rocoto_state}" == "STALLED" ]]; then
+        local stalled_tasks=""
+        local max_stalled_lines=50
+        if [[ -f "${stalled_info_file}" && -s "${stalled_info_file}" ]]; then
+            local total_lines stalled_excerpt truncation_note=""
+            total_lines=$(wc -l < "${stalled_info_file}")
+            stalled_excerpt=$(head -n "${max_stalled_lines}" "${stalled_info_file}")
+            if ((total_lines > max_stalled_lines)); then
+                truncation_note=$'\n'"... (truncated: showing first ${max_stalled_lines} of ${total_lines} lines; see ${stalled_info_file})"
+            fi
+            # shellcheck disable=SC2016
+            printf -v stalled_tasks '\n\nIncomplete / Blocked Tasks:\n```\n%s%s\n```' "${stalled_excerpt}" "${truncation_note}"
+        fi
+        gist_message_section="**Rocoto State: STALLED** -- The workflow XML logic has reached a deadlock and cannot advance (no active, queued, or failed tasks remain, yet unsatisfied task dependencies prevent completion). Check task dependencies and cycle definitions in \`${pslot}.xml\`.${stalled_tasks}"
     fi
 
     # Create formatted GitHub comment
@@ -181,6 +197,7 @@ while true; do
     export ROCOTOSTAT_LOG_FILE="${RUNTESTS}/EXPDIR/${pslot}/logs/${caseName}_rocotostat.log"
     source <("${HOMEglobal}/dev/ci/scripts/utils/rocotostat.py" -w "${xml}" -d "${db}" --declare --thread-logging) || true
 
+    # shellcheck disable=SC2153
     echo -e "\tCompleted Cycles: ${CYCLES_DONE}/${CYCLES_TOTAL}
   \tCompleted Jobs  : ${JOBS_DONE}/${JOBS_TOTAL}
   \tState           : ${ROCOTO_STATE}"
@@ -196,15 +213,23 @@ while true; do
             echo "Error logs:"
             echo "${error_logs}"
         } | tee -a "${run_check_logfile}"
-        rm -f "${RUNTESTS}/EXPDIR/${pslot}/${pslot}_error.logs"
+        rm -f "${RUNTESTS}/EXPDIR/${pslot}/${pslot}_error.logs" "${RUNTESTS}/EXPDIR/${pslot}/${pslot}_fullpath_error.logs" "${RUNTESTS}/EXPDIR/${pslot}/${pslot}_stalled_tasks.log"
         for log in ${error_logs}; do
             echo "RUNTESTS${log#*RUNTESTS}" >> "${RUNTESTS}/EXPDIR/${pslot}/${pslot}_error.logs"
             echo "${log}" >> "${RUNTESTS}/EXPDIR/${pslot}/${pslot}_fullpath_error.logs"
         done
 
+        if [[ "${ROCOTO_STATE}" == "STALLED" ]]; then
+            rocotostat -d "${db}" -w "${xml}" | grep -v 'SUCCEEDED' > "${RUNTESTS}/EXPDIR/${pslot}/${pslot}_stalled_tasks.log" || true
+            {
+                echo "Workflow STALLED (XML dependency deadlock; no active or failed tasks advancing workflow)."
+                cat "${RUNTESTS}/EXPDIR/${pslot}/${pslot}_stalled_tasks.log"
+            } | tee -a "${run_check_logfile}"
+        fi
+
         # Report failure to GitHub if running in CI environment
         if [[ -n "${CI_PIPELINE_ID:-}" && -n "${PR_NUMBER:-}" && "${PR_NUMBER}" != "0" ]]; then
-            report_failure_to_github "${pslot}"
+            report_failure_to_github "${pslot}" "${ROCOTO_STATE}"
         fi
 
         rc=1
