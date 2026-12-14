@@ -115,22 +115,36 @@ jobs:
   ursa:
     uses: $/.github/workflows/ci_pr.yaml
     needs: get_merge_sha
+    environment:
+      # Requires approval by specific users before running, as set in the GH environment
+      name: self-hosted-ursa
+      deployment: false
     with:
       machine: ursa
       pr_number: ${{ github.event.pull_request.number }}
       run_id: ${{ needs.get_merge_sha.outputs.short_sha }}
       target_sha: ${{ needs.get_merge_sha.outputs.merge_sha }}
+
   hercules:
     uses: $/.github/workflows/ci_pr.yaml
     needs: get_merge_sha
+    environment:
+      # Requires approval by specific users before running, as set in the GH environment
+      name: self-hosted-hercules
+      deployment: false
     with:
       machine: hercules
       pr_number: ${{ github.event.pull_request.number }}
       run_id: ${{ needs.get_merge_sha.outputs.short_sha }}
       target_sha: ${{ needs.get_merge_sha.outputs.merge_sha }}
+
   gaeac6:
     uses: $/.github/workflows/ci_pr.yaml
     needs: get_merge_sha
+    environment:
+      # Requires approval by specific users before running, as set in the GH environment
+      name: self-hosted-gaeac6
+      deployment: false
     with:
       machine: gaeac6
       pr_number: ${{ github.event.pull_request.number }}

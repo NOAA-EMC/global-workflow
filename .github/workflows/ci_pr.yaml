@@ -31,21 +31,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  gate:
-    # Requires approval by specific users before running, as set in the GH environment
-    name: Self-Hosted Gate
-    runs-on: ubuntu-slim
-    environment:
-      name: self-hosted-${{ inputs.machine }}
-      deployment: false
-    timeout-minutes: 5
-
-    steps:
-      - name: Approval
-        shell: bash
-        run: |
-          echo "Workflow approved for ${{ inputs.machine }}, proceeding"
-
   clone:
     name: Clone Global Workflow
     needs: gate
