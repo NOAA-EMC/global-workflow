@@ -38,7 +38,6 @@ FHOUT_HF_WAV=${FHOUT_HF_WAV_WMO:-3}
 
 echo "Starting MWW3 GRIDDED PRODUCTS SCRIPT"
 # Output grids
-grids=${GEMPAK_GRIDS:-'aoc_9km at_10m ep_10m wc_10m glo_30m'}
 # 0.b Date and time stuff
 cat << EOF
 
