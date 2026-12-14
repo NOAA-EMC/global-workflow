@@ -370,15 +370,16 @@ class GFSCycledAppConfig(AppConfig):
                         if options['do_awips']:
                             task_names[run] += ['waveawipsbulls', 'waveawipsgridded']
 
-                # gdas- and gfs-specific downstream products
-                if options['do_bufrsnd']:
-                    task_names[run] += ['postsnd']
+                # gfs-specific downstream products
+                if run == 'gfs':
+                    if options['do_bufrsnd']:
+                        task_names[run] += ['postsnd']
 
-                if options['do_goes']:
-                    task_names[run] += ['npoess_pgrb2_0p25deg']
+                    if options['do_goes']:
+                        task_names[run] += ['npoess_pgrb2_0p25deg']
 
-                if options['do_awips']:
-                    task_names[run] += ['awips_20km_1p0deg', 'fbwind']
+                    if options['do_awips']:
+                        task_names[run] += ['awips_20km_1p0deg', 'fbwind']
 
                 # Last items
                 task_names[run] += ['arch_vrfy']
