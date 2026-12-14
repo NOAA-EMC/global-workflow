@@ -25,16 +25,28 @@ permissions:
 env:
   PR_ROOT: ${{ vars.CI_RUN_ROOT }}/PR_${{ inputs.pr_number }}
 
-# Limit one running set of tests per machine/PR combo
-concurrency:
-  group: ci_pr-${{ inputs.machine }}-${{ inputs.pr_number }}
-  cancel-in-progress: true
-
 jobs:
+  gate:
+    name: Approve self-hosted runner usage
+    runs-on: ubuntu-slim
+    environment:
+      name: self-hosted-${{ inputs.machine }}
+      deployment: false
+    timeout-minutes: 30
+    steps:
+      - name: Await required approval
+        shell: bash
+        run: |
+          echo "Self-hosted runner use approved for '${{ inputs.machine }}'."
+
   clone:
     name: Clone Global Workflow
     needs: gate
     runs-on: ${{ inputs.machine }}
+    # Limit post-approval CI to one run per machine/PR combo.
+    concurrency:
+      group: ci_pr-${{ inputs.machine }}-${{ inputs.pr_number }}
+      cancel-in-progress: true
     environment:
       name: ${{ inputs.machine }}
       deployment: false
@@ -76,6 +88,9 @@ jobs:
     name: Build Global Workflow
     needs: clone
     runs-on: ${{ inputs.machine }}
+    concurrency:
+      group: ci_pr-${{ inputs.machine }}-${{ inputs.pr_number }}
+      cancel-in-progress: true
     environment:
       name: ${{ inputs.machine }}
       deployment: false
@@ -111,6 +126,9 @@ jobs:
     name: Run tests
     needs: build
     runs-on: ${{ inputs.machine }}
+    concurrency:
+      group: ci_pr-${{ inputs.machine }}-${{ inputs.pr_number }}
+      cancel-in-progress: true
     timeout-minutes: 1440
     environment:
       name: ${{ inputs.machine }}

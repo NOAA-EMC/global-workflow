@@ -111,14 +111,10 @@ jobs:
   #   https://github.com/NOAA-EPIC/gh_runner_utils to easily establish runners.
   #
   # Each machine has a separate approval, allowing some machines to be skipped
-  #   if desired.
+  #   if desired. Approval is enforced in the reusable workflow's gate job.
   ursa:
     uses: $/.github/workflows/ci_pr.yaml
     needs: get_merge_sha
-    environment:
-      # Requires approval by specific users before running, as set in the GH environment
-      name: self-hosted-ursa
-      deployment: false
     with:
       machine: ursa
       pr_number: ${{ github.event.pull_request.number }}
@@ -128,10 +124,6 @@ jobs:
   hercules:
     uses: $/.github/workflows/ci_pr.yaml
     needs: get_merge_sha
-    environment:
-      # Requires approval by specific users before running, as set in the GH environment
-      name: self-hosted-hercules
-      deployment: false
     with:
       machine: hercules
       pr_number: ${{ github.event.pull_request.number }}
@@ -141,10 +133,6 @@ jobs:
   gaeac6:
     uses: $/.github/workflows/ci_pr.yaml
     needs: get_merge_sha
-    environment:
-      # Requires approval by specific users before running, as set in the GH environment
-      name: self-hosted-gaeac6
-      deployment: false
     with:
       machine: gaeac6
       pr_number: ${{ github.event.pull_request.number }}
