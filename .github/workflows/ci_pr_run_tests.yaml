@@ -1,4 +1,4 @@
-name: PR CI Pipeline
+name: ci_pr_run_tests
 
 on:
   workflow_call:
@@ -21,32 +21,18 @@ permissions:
   pull-requests: write
   issues: write
 
+concurrency:
+  group: ci_pr-${{ inputs.machine }}-${{ inputs.pr_number }}
+  cancel-in-progress: true
+
 # CI_RUN_ROOT is set by the GH "deployment" environment for the machine
 env:
   PR_ROOT: ${{ vars.CI_RUN_ROOT }}/PR_${{ inputs.pr_number }}
 
 jobs:
-  gate:
-    name: Approve self-hosted runner usage
-    runs-on: ubuntu-slim
-    environment:
-      name: self-hosted-${{ inputs.machine }}
-      deployment: false
-    timeout-minutes: 30
-    steps:
-      - name: Await required approval
-        shell: bash
-        run: |
-          echo "Self-hosted runner use approved for '${{ inputs.machine }}'."
-
   clone:
     name: Clone Global Workflow
-    needs: gate
     runs-on: ${{ inputs.machine }}
-    # Limit post-approval CI to one run per machine/PR combo.
-    concurrency:
-      group: ci_pr-${{ inputs.machine }}-${{ inputs.pr_number }}
-      cancel-in-progress: true
     environment:
       name: ${{ inputs.machine }}
       deployment: false
@@ -88,27 +74,19 @@ jobs:
     name: Build Global Workflow
     needs: clone
     runs-on: ${{ inputs.machine }}
-    concurrency:
-      group: ci_pr-${{ inputs.machine }}-${{ inputs.pr_number }}
-      cancel-in-progress: true
     environment:
       name: ${{ inputs.machine }}
       deployment: false
     timeout-minutes: 360
 
     steps:
-      # We cannot use GH env to define new env in the GH action, so if we want
-      #   to have derived variables, we have to do it in bash and add to the
-      #   environment.
       - name: Define paths
         shell: bash
         run: |
           PR_DIR=${{ env.PR_ROOT }}/${{ inputs.run_id }}
           BUILD_ROOT=${PR_DIR}/global-workflow
-          RUNTESTS="${PR_DIR}/RUNTESTS"
           echo "PR_DIR=${PR_DIR}" >> $GITHUB_ENV
           echo "BUILD_ROOT=${BUILD_ROOT}" >> $GITHUB_ENV
-          echo "RUNTESTS=${RUNTESTS}" >> $GITHUB_ENV
 
       - name: Build Global Workflow
         shell: bash
@@ -126,9 +104,6 @@ jobs:
     name: Run tests
     needs: build
     runs-on: ${{ inputs.machine }}
-    concurrency:
-      group: ci_pr-${{ inputs.machine }}-${{ inputs.pr_number }}
-      cancel-in-progress: true
     timeout-minutes: 1440
     environment:
       name: ${{ inputs.machine }}
@@ -162,9 +137,6 @@ jobs:
     name: Cleanup
     needs: run_tests
     runs-on: ${{ inputs.machine }}
-    concurrency:
-      group: ci_pr-${{ inputs.machine }}-${{ inputs.pr_number }}
-      cancel-in-progress: true
     timeout-minutes: 30
     environment:
       name: ${{ inputs.machine }}

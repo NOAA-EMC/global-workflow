@@ -1,5 +1,5 @@
 name: PR CI Preface
-
+#
 on:
   # Use request target to prevent running GH actions modified by PR
   pull_request_target:
@@ -113,7 +113,7 @@ jobs:
   # Each machine has a separate approval, allowing some machines to be skipped
   #   if desired. Approval is enforced in the reusable workflow's gate job.
   ursa:
-    uses: $/.github/workflows/ci_pr.yaml
+    uses: $/.github/workflows/ci_pr_gate.yaml
     needs: get_merge_sha
     with:
       machine: ursa
@@ -122,7 +122,7 @@ jobs:
       target_sha: ${{ needs.get_merge_sha.outputs.merge_sha }}
 
   hercules:
-    uses: $/.github/workflows/ci_pr.yaml
+    uses: $/.github/workflows/ci_pr_gate.yaml
     needs: get_merge_sha
     with:
       machine: hercules
@@ -131,7 +131,7 @@ jobs:
       target_sha: ${{ needs.get_merge_sha.outputs.merge_sha }}
 
   gaeac6:
-    uses: $/.github/workflows/ci_pr.yaml
+    uses: $/.github/workflows/ci_pr_gate.yaml
     needs: get_merge_sha
     with:
       machine: gaeac6
