@@ -32,9 +32,4 @@ setenv("GRBINDEX", "grbindex")
 setenv("CRTM_FIX", "/home/russ_treadon_hpc_noaa_gov/GDASApp/fix/crtm/2.4.0")
 prepend_path("PERL5LIB", "/opt/intel/oneapi/compiler/2023.2.1/linux/lib/oclfpga/host/linux64/bin/perl/lib/site_perl/5.30.3")
 
--- util_shared/1.5.1 (provides formbul.pl etc.); mirrors the WCOSS2 util_shared module.
--- TODO: Replace with the official Nimbus util_shared module when available.
-prepend_path("MODULEPATH", "/lfs-c1b/work/russ_treadon/prod/util_shared.v1.5.1_nimbus/modulefiles")
-load("util_shared/nimbus/1.5.1")
-
 whatis("Description: GFS run environment on Nimbus")
