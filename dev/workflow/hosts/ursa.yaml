@@ -11,7 +11,6 @@ STMP: '/scratch4/NCEPDEV/stmp/${USER}'
 PTMP: '/scratch4/NCEPDEV/stmp/${USER}'
 NOSCRUB: '${HOMEDIR}'
 COMINsyn: '/scratch3/NCEPDEV/global/role.glopara/com/gfs/prod/syndat'
-COMINnam: '/scratch3/NCEPDEV/global/role.glopara/data/external_gempak/nam'
 # BQS properties
 SCHEDULER: slurm
 QUEUE: batch

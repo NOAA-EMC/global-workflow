@@ -73,7 +73,6 @@ export BASE_DATA="{{ BASE_DATA }}"
 # Toggle to turn on/off GFS downstream processing.
 export DO_GOES="{{ DO_GOES }}"               # GOES products
 export DO_BUFRSND="{{ DO_BUFRSND }}"         # BUFR sounding products
-export DO_GEMPAK="{{ DO_GEMPAK }}"           # GEMPAK products
 export DO_AWIPS="{{ DO_AWIPS }}"             # AWIPS products
 export DO_NPOESS="{{ DO_NPOESS }}"           # NPOESS products
 export DO_TRACKER="{{ DO_TRACKER }}"         # Hurricane track verification
@@ -323,12 +322,6 @@ export FHMAX_HF_GFS=$(( FHMAX_HF_GFS > FHMAX_GFS ? FHMAX_GFS : FHMAX_HF_GFS ))
 export FHMAX_WAV=$(( FHMAX_WAV > FHMAX ? FHMAX : FHMAX_WAV ))
 export FHMAX_WAV_GFS=$(( FHMAX_WAV_GFS > FHMAX_GFS ? FHMAX_GFS : FHMAX_WAV_GFS ))
 export FHMAX_HF_WAV=$(( FHMAX_HF_WAV > FHMAX_WAV_GFS ? FHMAX_WAV_GFS : FHMAX_HF_WAV ))
-
-# TODO: Change gempak to use standard out variables (#2348)
-export ILPOST=${FHOUT_HF_GFS}           # gempak output frequency up to F120
-if (( FHMAX_HF_GFS < 120 )); then
-    export ILPOST=${FHOUT_GFS}
-fi
 
 # Limit bounds of goes processing
 export FHMAX_GOES=180
