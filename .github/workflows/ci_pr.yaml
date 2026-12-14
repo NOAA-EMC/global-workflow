@@ -162,6 +162,9 @@ jobs:
     name: Cleanup
     needs: run_tests
     runs-on: ${{ inputs.machine }}
+    concurrency:
+      group: ci_pr-${{ inputs.machine }}-${{ inputs.pr_number }}
+      cancel-in-progress: true
     timeout-minutes: 30
     environment:
       name: ${{ inputs.machine }}
