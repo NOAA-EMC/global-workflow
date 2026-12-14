@@ -36,8 +36,6 @@ first_selective_date=$(date --utc +%Y%m%d%H -d "${PDY} ${cyc} -${SELECTIVE_CLEAN
 last_selective_date=$(date --utc +%Y%m%d%H -d "${PDY} ${cyc} -${SELECTIVE_CLEANUP_MIN} hours")
 # Selective exclude list
 selective_exclude_string="${selective_exclude_string:-}"
-# Gempak exclude list
-gempak_exclude_string+=", gfs_1p00_*"
 
 # RTOFS is cleaned separately (for all RUNs)
 rtofs_cutoff_date=$(date --utc +%Y%m%d%H -d "${PDY} ${cyc} -${RTOFS_CLEANUP} hours")
