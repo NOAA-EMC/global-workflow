@@ -48,7 +48,7 @@ elif [[ ${MACHINE_ID} = hercules* ]]; then
     # We are on Hercules
     # The PATH is not set correctly in non-interactive shells on Hercules, so we add the slurm bin directory to the PATH here.
     if ! type sbatch > /dev/null 2>&1; then
-        PATH="${PATH}:/usr/local/slurm/default/bin"
+        PATH="${PATH}:/opt/slurm/bin/sbatch"
     fi
     if (! eval module help > /dev/null 2>&1); then
         source /apps/other/lmod/lmod/init/bash
