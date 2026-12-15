@@ -55,6 +55,7 @@ for cleanup_max in ${max_list}; do
 done
 
 # Start 4 cycles before the earliest exclusion target so we actually remove older files
+assim_freq=$((10#${assim_freq:-0}))
 max_cleanup_max=$((max_cleanup_max + 4 * assim_freq))
 first_date=$(date --utc +%Y%m%d%H -d "${PDY} ${cyc} -${max_cleanup_max} hours")
 
@@ -92,44 +93,45 @@ function remove_files() {
 }
 
 # Now start removing old COM files/directories
-for ((current_date = first_date; current_date <= last_date;  \
-current_date = $(date --utc +%Y%m%d%H -d "${current_date:0:8} ${current_date:8:2} +${assim_freq} hours"))); do
-    current_PDY="${current_date:0:8}"
-    current_cyc="${current_date:8:2}"
-    rocotolog="${EXPDIR}/logs/${current_date}.log"
+if [[ ${assim_freq:-0} -ne 0 ]]; then
+    for ((current_date = first_date; current_date <= last_date;  \
+      current_date = $(date --utc +%Y%m%d%H -d "${current_date:0:8} ${current_date:8:2} +${assim_freq} hours"))); do
+        current_PDY="${current_date:0:8}"
+        current_cyc="${current_date:8:2}"
+        rocotolog="${EXPDIR}/logs/${current_date}.log"
 
-    # Build the exclude list based on the 'current_date'
-    exclude_string=""
-    if [[ ${current_date} -ge ${first_selective_date} && ${current_date} -le ${last_selective_date} ]]; then
-        exclude_string+="${selective_exclude_string}"
-    fi
+        # Build the exclude list based on the 'current_date'
+        exclude_string=""
+        if [[ ${current_date} -ge ${first_selective_date} && ${current_date} -le ${last_selective_date} ]]; then
+            exclude_string+="${selective_exclude_string}"
+        fi
 
-    # Extend the exclude list for gempak files if needed
-    if [[ "${RUN}" == "gfs" && ${current_date} -ge ${gempak_cutoff_date} && "${DO_GEMPAK}" == "YES" ]]; then
-        # Provide the gempak exclude pattern(s)
-        exclude_string+="${gempak_exclude_string}"
-    fi
+        # Extend the exclude list for gempak files if needed
+        if [[ "${RUN}" == "gfs" && ${current_date} -ge ${gempak_cutoff_date} && "${DO_GEMPAK}" == "YES" ]]; then
+            # Provide the gempak exclude pattern(s)
+            exclude_string+="${gempak_exclude_string}"
+        fi
 
-    # Check if the cycle completed successfully by looking at the rocoto log
-    if [[ -f "${rocotolog}" ]]; then
-        # TODO: This needs to be revamped to not look at the rocoto log.
-        tail_log=$(tail -n 1 "${rocotolog}") || true
-        # Test if the last line of rocotolog indicates success
-        if [[ ${tail_log} =~ "This cycle is complete: Success" ]]; then
-            declare -x COMOUT_TOP=${ROTDIR}/${RUN}.${current_PDY}/${current_cyc}
-            if [[ -d "${COMOUT_TOP}" ]]; then
-                IFS=", " read -r -a exclude_list <<< "${exclude_string}"
-                remove_files "${COMOUT_TOP}" "${exclude_list[@]:-}"
-            fi
-            # Remove all rtofs directories in each RUN older than last_rtofs_date
-            rtofs_dir="${ROTDIR}/rtofs.${current_PDY}"
-            if [[ -d "${rtofs_dir}" && ${current_date} -lt ${rtofs_cutoff_date} ]]; then
-                rm -rf "${rtofs_dir}"
+        # Check if the cycle completed successfully by looking at the rocoto log
+        if [[ -f "${rocotolog}" ]]; then
+            # TODO: This needs to be revamped to not look at the rocoto log.
+            tail_log=$(tail -n 1 "${rocotolog}") || true
+            # Test if the last line of rocotolog indicates success
+            if [[ ${tail_log} =~ "This cycle is complete: Success" ]]; then
+                declare -x COMOUT_TOP=${ROTDIR}/${RUN}.${current_PDY}/${current_cyc}
+                if [[ -d "${COMOUT_TOP}" ]]; then
+                    IFS=", " read -r -a exclude_list <<< "${exclude_string}"
+                    remove_files "${COMOUT_TOP}" "${exclude_list[@]:-}"
+                fi
+                # Remove all rtofs directories in each RUN older than last_rtofs_date
+                rtofs_dir="${ROTDIR}/rtofs.${current_PDY}"
+                if [[ -d "${rtofs_dir}" && ${current_date} -lt ${rtofs_cutoff_date} ]]; then
+                    rm -rf "${rtofs_dir}"
+                fi
             fi
         fi
-    fi
-done
-
+    done
+fi
 # Remove archived gaussian files used for Fit2Obs in $VFYARC that are
 # $FHMAX_FITS plus a delta before ${PDY}${cyc}. Touch existing archived
 # gaussian files to prevent the files from being removed by automatic

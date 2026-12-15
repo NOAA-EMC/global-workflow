@@ -3,7 +3,7 @@
 echo "BEGIN: config.ocn"
 
 export MESH_OCN="mesh.mx${OCNRES}.nc"
-
+export CHECK_BAD_SURFACE_VALS="True"  
 export DO_OCN_SPPT="NO"  # In MOM_input, this variable is determines OCN_SPPT (OCN_SPPT = True|False)
 export DO_OCN_PERT_EPBL="NO"  # In MOM_input, this variable determines PERT_EPBL (PERT_EPBL = True|False)
 
@@ -21,7 +21,7 @@ export MOM6_THERMO_SPAN="False"
 export MOM6_WRITE_GEOM=0
 export MOM6_HFREEZE=2.0
 
-if [[ "${DO_JEDIOCNVAR}" == "YES" || "${DOIAU_COLDSTART:-NO}" == "YES" ]]; then
+if [[ "${DO_JEDIOCNVAR}" == "YES" || "${DOIAU_COLDSTART_OCN:-NO}" == "YES" ]]; then
   export ODA_INCUPD="True"
 else
   export ODA_INCUPD="False"
