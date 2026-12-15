@@ -2,7 +2,7 @@
 set -x
 export EXPDIR="${EXPDIR:-${HOMEglobal}/parm/config/${NET}}"
 # shellcheck disable=SC2309
-if [[ 10#${ENSMEM:--1} -ge 0 ]]; then
+if [[ -n "${ENSMEM:-}" ]] && ((10#${ENSMEM} >= 0)); then
     export DATAjob="${DATAROOT}/${RUN}efcs${ENSMEM}_${gfs_ver_2d:-${gfs_ver%.*}}.${PDY:-}${cyc}"
     export DATA="${DATAjob}/${jobid}"
     source "${HOMEglobal}/ush/jjob_header.sh" -e "efcs" -c "base fcst efcs"
@@ -58,7 +58,7 @@ declare -rx gcyc="${GDATE:8:2}"
 declare -rx COMIN=${COMIN:-${ROTDIR}}
 declare -rx COMOUT=${COMOUT:-${ROTDIR}}
 # shellcheck disable=SC2309
-if [[ 10#${ENSMEM:--1} -ge 0 ]]; then
+if [[ -n "${ENSMEM:-}" ]] && ((10#${ENSMEM} >= 0)); then
     # Turn ensmem into 3-digit format with leading zeros
     memdir=$(printf "mem%03i" $((10#${ENSMEM})))
     declare -rx COMINdir="${COMIN}/${RUN}.${PDY}/${cyc}/${memdir}"
@@ -115,7 +115,9 @@ if [[ ${err} -ne 0 ]]; then
     # "aborted rc=<rc>" and propagates the failure via its FCST_FINALIZED_SENTINEL
     # propagate-failure block, rather than only via the slow batch-walltime path.
     echo "aborted rc=${err} at $(date --utc +%Y%m%d%H%M%S)" > "${DATAjob}/fcst_finalized_seg${FCST_SEGMENT:-0}"
-    mv "${DATAjob}/fcst_table_ready_seg${FCST_SEGMENT:-0}" "${DATAjob}/failed_fcst_table_ready_seg${FCST_SEGMENT:-0}"
+    if [[ -f "${DATAjob}/fcst_table_ready_seg${FCST_SEGMENT:-0}" ]]; then
+        mv "${DATAjob}/fcst_table_ready_seg${FCST_SEGMENT:-0}" "${DATAjob}/failed_fcst_table_ready_seg${FCST_SEGMENT:-0}"
+    fi
     err_exit "Failed to run the ${RUN} forecast for ${PDY}${cyc}"
 fi
 

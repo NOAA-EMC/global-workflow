@@ -23,13 +23,13 @@ set -x
 #           copy those to COM after model exec completes.
 #############################################################################
 
-if ((10#${ENSMEM:--1} >= 0)); then
+if [[ -n "${ENSMEM:-}" ]] && ((10#${ENSMEM} >= 0)); then
     export DATAjob="${DATAROOT}/${RUN}efcs${ENSMEM}_${gfs_ver_2d:-${gfs_ver%.*}}.${PDY:-}${cyc}"
 else
     export DATAjob="${DATAROOT}/${RUN}_${gfs_ver_2d:-${gfs_ver%.*}}_forecast.${PDY:-}${cyc}"
 fi
 export DATA="${DATAjob}/manager.${jobid}"
-if ((10#${ENSMEM:--1} >= 0)); then
+if [[ -n "${ENSMEM:-}" ]] && ((10#${ENSMEM} >= 0)); then
     source "${HOMEglobal}/ush/jjob_header.sh" -e "fcst_manager" -c "base efcs fcst_manager"
 else
     source "${HOMEglobal}/ush/jjob_header.sh" -e "fcst_manager" -c "base fcst_manager"
@@ -58,7 +58,7 @@ declare -rx COMIN=${COMIN:-${ROTDIR}}
 declare -rx COMOUT=${COMOUT:-${ROTDIR}}
 
 # shellcheck disable=SC2309
-if [[ 10#${ENSMEM:--1} -ge 0 ]]; then
+if [[ -n "${ENSMEM:-}" ]] && ((10#${ENSMEM} >= 0)); then
     memdir=$(printf "mem%03i" $((10#${ENSMEM})))
     declare -rx COMOUTdir="${COMOUT}/${RUN}.${PDY}/${cyc}/${memdir}"
 else
