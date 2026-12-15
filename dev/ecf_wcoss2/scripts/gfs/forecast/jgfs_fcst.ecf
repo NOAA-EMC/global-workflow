@@ -1,0 +1,127 @@
+#PBS -S /bin/bash
+#PBS -N gfs_fcst_%CYC%
+#PBS -j oe
+#PBS -q %QUEUE%
+#PBS -A %PROJ%-%PROJENVIR%
+#PBS -l walltime=06:00:00
+#PBS -l select=295:mpiprocs=128:ompthreads=1:ncpus=128
+#PBS -l place=vscatter:exclhost
+#PBS -l debug=true
+
+model=gfs
+export cyc="%CYC%"
+%include <head.h>
+%include <envir-p1.h>
+
+############################################################
+# Load modules
+############################################################
+module load PrgEnv-intel/${PrgEnv_intel_ver}
+module load craype/${craype_ver}
+module load intel/${intel_ver}
+module load cray-mpich/${cray_mpich_ver}
+module load cray-pals/${cray_pals_ver}
+module load libpng/${libpng_ver}
+module load hdf5-D/${hdf5_ver}
+module load netcdf-D/${netcdf_ver}
+module load pnetcdf-D/${pnetcdf_ver}
+module load cfp/${cfp_ver}
+module load libjpeg/${libjpeg_ver}
+module load python/${python_ver}
+module load ve/gfs/${ve_gfs_ver}
+module load craype-network-ucx
+module load cray-mpich-ucx
+
+module list
+############################################################
+# CALL executable job script here
+############################################################
+export HOMEglobal=${HOMEgfs}
+export FCST_SEGMENT='0'
+${HOMEgfs}/jobs/JGLOBAL_FCST
+if [ $? -ne 0 ]; then
+   ecflow_client --msg="***JOB ${ECF_NAME} ERROR RUNNING J-SCRIPT ***"
+   ecflow_client --abort
+   exit
+fi
+
+%include <tail.h>
+%manual
+
+TASK gfs_fcst
+
+PURPOSE: Runs the 16-day (384-hour) coupled UFS Weather Model
+(NaN, CFL violation, or many warnings of massive unrealistic values
+for temperature/wind) deterministic GFS forecast. THE critical job.
+
+TROUBLESHOOTING
+
+The most complex and resource-intensive job in the production suite. 
+Four of many possible causes are listed below. 
+1. Numerical/Model Instability (NaNs, CFL violations, or massive/unrealistic values for temp/wind in log files).
+2. MPI/Infrastructure Errors (downed compute nodes, interconnect failures).
+3. Missing Restart/Initial Condition files.
+4. Walltime Exceeded.
+
+DIAGNOSTIC STEPS:
+- Check the model stdout and job log for "FATAL" or "ERROR" string messages.
+- Review compute node status to rule out system hardware failures.
+- If the model blows up immediately (F000-F006), verify the quality of the incoming DA analysis.
+
+ACTIONS FOR INSTABILITY:
+
+A. ATMOSPHERIC MODEL INSTABILITY:
+If log files indicate atmospheric blowing up due to instability in the atmospheric model (see item 1 above), try reducing the atmospheric time step to 120s or 90s (down from the default 150s) and restart the forecast from fh00.
+To modify:
+  1. Open parm/config/gfs/config.ufs in the gfsv17 package.
+  2. Locate the in the ${fv3_res}=C1152 case section.
+  3. Modify the step value:
+     export DELTIM=120  (or 90)
+
+B. OCEAN MODEL INSTABILITY (MOM6):
+If the logfile shows "btstep: eta has dropped below bathyT" warnings or ocean CFL crashes, mitigate this by reducing the ocean thermal/dynamics step.
+To modify:
+  1. Open parm/config/gfs/config.ufs in the gfsv17 package
+  2. Locate the the "MOM6 specific settings" section for case 
+${mom6_res}=025  
+  3. Reduce the time step values from 1800 to 900:
+     OCNTIM=900
+     DT_THERM_MOM6='900'
+
+ACTIONS FOR RECONFIGURING NODE/TASK ALLOCATIONS:
+
+These guidelines describe where to find relevant variables and how resource/PET calculations are made in case node and core allocations need to be modified in any way.
+
+Ideally, the job scripts should be used to fill out the namelist and configuration templates.
+The following are the configurable variables in parm/config/gfs/config.ufs that can be used to change the core allocations.
+Variables that are not defined in this document should be considered as constants in the config.ufs script.
+
+The atmosphere component requires the largest amount of tasks. The total task allocation is calculated as:
+ATM_PET = ( ( layout_x* layout_y * 6) + ( WRITE_GROUP* WRTTASK_PER_GROUP_PER_THREAD_PER_TILE * 6) ) * nthreads_fv3
+ - layout_x, layout_y are set in parm/config/gfs/config.ufs and ultimately set in input.nml
+ - WRITE_GROUP and WRTTASK_PER_GROUP_PER_THREAD_PER_TILE are defined in parm/config/gfs/config.ufs and then set as 
+      the total number of write_tasks_per_group and write_groups in model_configure
+ - nthreads_fv3 is defined in parm/config/gfs/config.ufs and then set in ufs.configure
+
+This total should be the same as the ATM allocation (ATM_petlist_bounds) located in ufs.configure.
+
+The MOM6 ocean model requires less tasks and default settings are tied to ocean model resolution. The number of tasks allocated to 
+MOM6 (ntasks_mom6 in parm/config/gfs/config.ufs) is matched to the number of CICE tasks for the GFSv17 default configuration 
+(ntasks_cice6 in parm/config/gfs/config.ufs) at 240 cores each. If these need to be adjusted, the number of cores for the MOM6 and CICE 
+components do not need to be equal.
+
+The WW3 wave model tasks are also allocated in parm/config/gfs/config.ufs via ntasks_ww3. The default number of tasks in the forecast is 3000.
+
+Once the parm/config/gfs/config.ufs is set and executed, the ufs.configure file is created and will ultimately store the component PET allocations.
+The total UFS weather model PET requirements are the sum of the components (ATM_PET (defined above) + MOM6_PET + CICE_PET + WW3_PET)
+where 
+MOM6_PET =  (ntasks_mom6*nthreads_mom6)
+CICE_PET = (ntasks_cice6* nthreads_cice6)
+WW3_PET = (ntasks_ww3*nthreads_ww3) 
+Note that nthreads_mom6, nthreads_cice6 and nthreads_ww3 is typically 1. 
+
+ex. ( ( layout_x* layout_y * 6) + ( WRITE_GROUP* WRTTASK_PER_GROUP_PER_THREAD_PER_TILE * 6) ) * nthreads_fv3 + ntasks_mom6*nthreads_mom6 + ntasks_cice6*nthreads_cice6 + ntasks_ww3*nthreads_ww3
+    ((32 * 64 *6) + (8 * 50 * 6)) * 4 + 240 + 240 + 3000 = (12288 + 2400) * 4 + 240 + 240 + 3000 = 62232 total cores
+
+
+%end
