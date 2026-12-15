@@ -47,9 +47,12 @@ elif [[ ${MACHINE_ID} = ursa* ]]; then
 elif [[ ${MACHINE_ID} = hercules* ]]; then
     # We are on Hercules
     # The PATH is not set correctly in non-interactive shells on Hercules, so we add the slurm bin directory to the PATH here.
+    echo "PATH before: ${PATH}"
     if ! type sbatch > /dev/null 2>&1; then
+        echo "Slurm not in PATH, adding /opt/slurm/bin/sbatch to PATH"
         PATH="${PATH}:/opt/slurm/bin/sbatch"
     fi
+    echo "PATH after: ${PATH}"
     if (! eval module help > /dev/null 2>&1); then
         source /apps/other/lmod/lmod/init/bash
     fi
@@ -59,6 +62,7 @@ elif [[ ${MACHINE_ID} = hercules* ]]; then
     set +u
     module reset
     set -u
+    echo "PATH final: ${PATH}"
 
 elif [[ ${MACHINE_ID} = orion* ]]; then
     # We are on Orion
