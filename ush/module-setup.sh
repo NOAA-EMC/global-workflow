@@ -39,17 +39,23 @@ elif [[ ${MACHINE_ID} = ursa* ]]; then
     fi
     export LMOD_SYSTEM_DEFAULT_MODULES=lmod
     # MODULEPATH sometimes isn't set properly in non-interactive shells on Ursa, so we set it explicitly here.
-    export MODULEPATH=${MODULEPATH:-/apps/lmod/lmod/modulefiles/Core:/apps/spack/modules/linux-rocky9-x86_64/Core:/apps/modules/modulefiles}
+    export MODULEPATH="${MODULEPATH:-/apps/lmod/lmod/modulefiles/Core:/apps/spack/modules/linux-rocky9-x86_64/Core:/apps/modules/modulefiles}"
     set +u
     module reset
     set -u
 
 elif [[ ${MACHINE_ID} = hercules* ]]; then
     # We are on Hercules
-    if (! eval module help > /dev/null 2>&1); then
+    # The PATH is not set correctly in non-interactive shells on Hercules, so we add the slurm bin directory to the PATH here.
+    if ! type sbatch > /dev/null 2>&1; then
+        PATH="${PATH}:/usr/local/slurm/default/bin"
+    fi
+if (! eval module help > /dev/null 2>&1); then
         source /apps/other/lmod/lmod/init/bash
     fi
     export LMOD_SYSTEM_DEFAULT_MODULES=contrib
+    # MODULEPATH sometimes isn't set properly in non-interactive shells on Hercules, so we set it explicitly here.
+    export MODULEPATH="${MODULEPATH:-/apps/spack-managed/modulefiles/linux-rocky9-x86_64/Core:/apps/other/modulefiles:/apps/containers/modulefiles:/apps/licensed/modulefiles:/apps/contrib/modulefiles}"
     set +u
     module reset
     set -u
