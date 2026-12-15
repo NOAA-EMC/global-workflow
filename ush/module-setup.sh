@@ -49,8 +49,8 @@ elif [[ ${MACHINE_ID} = hercules* ]]; then
     # The PATH is not set correctly in non-interactive shells on Hercules, so we add the slurm bin directory to the PATH here.
     echo "PATH before: ${PATH}"
     if ! type sbatch > /dev/null 2>&1; then
-        echo "Slurm not in PATH, adding /opt/slurm/bin/sbatch to PATH"
-        PATH="${PATH}:/opt/slurm/bin/sbatch"
+        echo "Slurm not in PATH, adding /opt/slurm/bin to PATH"
+        PATH="${PATH}:/opt/slurm/bin"
     fi
     echo "PATH after: ${PATH}"
     if (! eval module help > /dev/null 2>&1); then
