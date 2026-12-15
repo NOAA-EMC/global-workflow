@@ -101,6 +101,10 @@ MOM6_det() {
         fi
     fi
 
+    if [[ "${rst_ok}" == "NO" ]]; then
+        return 1
+    fi
+
     # Restarts from a previous attempt exist in DATArestart, so set MOM6 to read restarts
     MOM6_RESTART_SETTING='r'
     MOM6_INIT_FROM_Z=True
@@ -108,9 +112,6 @@ MOM6_det() {
     MOM6_INIT_UV="zero"
     ODA_INCUPD="False"
 
-    if [[ "${rst_ok}" == "NO" ]]; then
-        return 1
-    fi
     return 0
 }
 
