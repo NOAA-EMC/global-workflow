@@ -25,7 +25,6 @@ module load cfp/${cfp_ver}
 export USE_CFP=YES
 module load python/${python_ver}
 module load ve/gfs/${ve_gfs_ver}
-module load gempak/${gempak_ver}
 module load perl/${perl_ver}
 module load libjpeg/${libjpeg_ver}
 module load udunits/${udunits_ver}
