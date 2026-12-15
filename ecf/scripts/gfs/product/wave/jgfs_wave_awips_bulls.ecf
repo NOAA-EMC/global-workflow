@@ -1,25 +1,29 @@
-#PBS -S /bin/bash
-#PBS -N gfs_wave_awips_bulls_%CYC%
-#PBS -j oe
-#PBS -q %QUEUE%
-#PBS -A %PROJ%-%PROJENVIR%
-#PBS -l walltime=00:20:00
-#PBS -l select=1:mpiprocs=1:ompthreads=1:ncpus=128
-#PBS -l place=vscatter:exclhost
-#PBS -l debug=true
+#!/bin/bash
+# shellcheck disable=all
+#SBATCH --job-name=gfs_wave_awips_bulls_%CYC%
+#SBATCH --partition=%QUEUE%
+#SBATCH --account=%PROJ%-%PROJENVIR%
+#SBATCH --time=00:20:00
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=128
+#SBATCH --exclusive
 
 model=gfs
 export cyc="%CYC%"
 %include <head.h>
 %include <envir-p1.h>
+export OMP_NUM_THREADS=1  # PBS ompthreads; Slurm does not set this
 
 ############################################################
 # Load modules
 ############################################################
-module load PrgEnv-intel/${PrgEnv_intel_ver}
-module load craype/${craype_ver}
-module load intel/${intel_ver}
-module load util_shared/${util_shared_ver}
+module use ${intel_modulepath:-/opt/intel/oneapi/modulefiles}
+module use ${stack_core_path:-/lfs/work/alexander_richert/stack/spack-stack/envs/nco-sci-oneapi-2026.1.0/modules_flat/Core}
+module load tbb compiler-rt umf tcm
+module load compiler/${stack_intel_ver}
+# TODO: util_shared has no version in run.nimbus.ver
+# module load util_shared/${util_shared_ver}
 
 module list
 ############################################################

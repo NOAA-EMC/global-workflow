@@ -1,16 +1,18 @@
-#PBS -S /bin/bash
-#PBS -N %RUN%_atmos_prep_sfc_%CYC%
-#PBS -j oe
-#PBS -q %QUEUE%
-#PBS -A %PROJ%-%PROJENVIR%
-#PBS -l walltime=00:07:00
-#PBS -l select=1:ncpus=1:mem=10GB
-#PBS -l place=vscatter
-#PBS -l debug=true
+#!/bin/bash
+# shellcheck disable=all
+#SBATCH --job-name=%RUN%_atmos_prep_sfc_%CYC%
+#SBATCH --partition=%QUEUE%
+#SBATCH --account=%PROJ%-%PROJENVIR%
+#SBATCH --time=00:07:00
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=10G
 
 model=gfs
 %include <head.h>
 %include <envir-p1.h>
+export OMP_NUM_THREADS=1  # PBS ompthreads; Slurm does not set this
 
 set -x
 
@@ -21,12 +23,13 @@ export CDUMP=%RUN%
 ############################################################
 # Load modules
 ############################################################
-module load PrgEnv-intel/${PrgEnv_intel_ver}
-module load craype/${craype_ver}
-module load intel/${intel_ver}
-module load libjpeg/${libjpeg_ver}
-module load grib_util/${grib_util_ver}
+module use ${intel_modulepath:-/opt/intel/oneapi/modulefiles}
+module use ${stack_core_path:-/lfs/work/alexander_richert/stack/spack-stack/envs/nco-sci-oneapi-2026.1.0/modules_flat/Core}
+module load tbb compiler-rt umf tcm
+module load compiler/${stack_intel_ver}
+module load grib-util/${grib_util_ver}
 module load wgrib2/${wgrib2_ver}
+module load libjpeg/${libjpeg_ver}
 
 module list
 
