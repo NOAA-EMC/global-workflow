@@ -1377,11 +1377,24 @@ class GFSTasks(Tasks):
         for key, value in postenvar_dict.items():
             postenvars.append(rocoto.create_envar(name=key, value=str(value)))
 
+        history_files = [history_file_tmpl]
+        if component == 'atmos':
+            # Atmos output is copied to COM by parallel ranks that can finish out of order,
+            # so wait on the sentinel of every hour in the group, not just the last one.
+            # Shorter groups repeat their last hour to fill the common number of variables.
+            fhr_groups = [grp.split(',') for grp in fhr_var_dict['fhr_list'].split(' ')]
+            history_files = []
+            for i in range(largest_group):
+                fhr3_dep = [f'{int(grp[min(i, len(grp) - 1)]):03d}' for grp in fhr_groups]
+                fhr_var_dict[f'fhr3_dep{i}'] = ' '.join(fhr3_dep)
+                history_files.append(history_file_tmpl.replace('#fhr3_last#', f'#fhr3_dep{i}#'))
+
         history_path = self._template_to_rocoto_cycstring(self._base[history_path_tmpl])
         deps = []
-        dep_dict = {'type': 'data', 'data': f'{history_path}/{history_file_tmpl}', 'age': 120}
-        deps.append(rocoto.add_dependency(dep_dict))
-        dependencies = rocoto.create_dependency(dep=deps)
+        for history_file in history_files:
+            dep_dict = {'type': 'data', 'data': f'{history_path}/{history_file}', 'age': 120}
+            deps.append(rocoto.add_dependency(dep_dict))
+        dependencies = rocoto.create_dependency(dep_condition='and' if len(deps) > 1 else None, dep=deps)
 
         cycledef = 'gdas_half,gdas' if self.run == 'gdas' else ('gdas' if self.run == 'enkfgdas' else self.run)
 
@@ -1411,14 +1424,23 @@ class GFSTasks(Tasks):
         history_path = self._template_to_rocoto_cycstring(self._base['COM_WAVE_HISTORY_TMPL'])
         history_file = f'{self.run}.t@Hz.{wave_grid}.f#fhr3_last#.log'
 
-        deps = []
-        dep_dict = {'type': 'data', 'data': f'{history_path}/{history_file}'}
-        deps.append(rocoto.add_dependency(dep_dict))
-        dependencies = rocoto.create_dependency(dep=deps)
-
         fhrs = self._get_forecast_hours(self.run, self._configs['wavepostgridded'], 'wave')
         max_tasks = self._configs['wavepostgridded']['MAX_TASKS']
         fhr_var_dict = self.get_grouped_fhr_dict(fhrs=fhrs, ngroups=max_tasks)
+
+        largest_group = max([len(grp.split(',')) for grp in fhr_var_dict['fhr_list'].split(' ')])
+        fhr_groups = [grp.split(',') for grp in fhr_var_dict['fhr_list'].split(' ')]
+        history_files = []
+        for i in range(largest_group):
+            fhr3_dep = [f'{int(grp[min(i, len(grp) - 1)]):03d}' for grp in fhr_groups]
+            fhr_var_dict[f'fhr3_dep{i}'] = ' '.join(fhr3_dep)
+            history_files.append(history_file.replace('#fhr3_last#', f'#fhr3_dep{i}#'))
+
+        deps = []
+        for history_file in history_files:
+            dep_dict = {'type': 'data', 'data': f'{history_path}/{history_file}'}
+            deps.append(rocoto.add_dependency(dep_dict))
+        dependencies = rocoto.create_dependency(dep_condition='and' if len(deps) > 1 else None, dep=deps)
 
         wave_post_envars = self.envars.copy()
         postenvar_dict = {'FHR_LIST': '#fhr_list#'}
