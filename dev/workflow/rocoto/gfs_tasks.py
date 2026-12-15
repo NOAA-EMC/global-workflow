@@ -145,7 +145,7 @@ class GFSTasks(Tasks):
             deps.append(rocoto.add_dependency(dep_dict))
         data = f'{dump_path}/{self.run}.t@Hz.updated.status.tm00.bufr_d'
         dep_dict = {'type': 'data', 'data': data}
-        if self.options['do_jediatmvar']:
+        if self.options['do_jediatmvar'] or self.options['do_jedi_compare']:
             data = f'{ioda_path}/atmos/{self.run}.t@Hz.obsforge_atmos_bufr_status.log'
             dep_dict = {'type': 'data', 'data': data}
             deps.append(rocoto.add_dependency(dep_dict))
@@ -2674,6 +2674,9 @@ class GFSTasks(Tasks):
                     # Full-cycle dependencies
                     dep_dict = {'type': 'task', 'name': f'{self.run}_atmanlprod'}
                     deps_full.append(rocoto.add_dependency(dep_dict))
+                    if self.options['do_jedi_compare'] and not self.options['do_jediatmvar']:
+                        dep_dict = {'type': 'task', 'name': f'{self.run}_atmanlfinal'}
+                        deps_full.append(rocoto.add_dependency(dep_dict))
                     if self.options['do_fit2obs']:
                         dep_dict = {'type': 'task', 'name': f'{self.run}_fit2obs'}
                         deps_full.append(rocoto.add_dependency(dep_dict))

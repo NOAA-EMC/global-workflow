@@ -6,6 +6,9 @@
 echo "BEGIN: config.atmanl"
 
 export OBS_LIST_YAML="{{ OBS_LIST_YAML }}"
+if [[ "${NO_SATS:-NO}" == "YES" ]]; then
+    export OBS_LIST_YAML="${PARMglobal}/gdas/atm/atm_obs_list_no_sats.yaml.j2"
+fi
 export VAR_JEDI_TEST_YAML="{{ VAR_JEDI_TEST_YAML }}"
 export FV3INC_JEDI_TEST_YAML="{{ FV3INC_JEDI_TEST_YAML }}"
 export STATICB_TYPE="{{ STATICB_TYPE }}"
@@ -15,6 +18,10 @@ export io_layout_x="{{ IO_LAYOUT_X }}"
 export io_layout_y="{{ IO_LAYOUT_Y }}"
 
 export TASK_CONFIG_YAML="${PARMglobal}/gdas/atm/atm_det_config.yaml.j2"
+
+# Calculate the final H(x) (for O-A) at the observation times, instead of from the analysis at the
+# central time for all observations
+export FGAT_FINAL_EVAL="{{ FGAT_FINAL_EVAL | default('NO') }}"
 
 export LOCALIZATION_TYPE="bump"
 
