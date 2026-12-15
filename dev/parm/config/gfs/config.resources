@@ -45,7 +45,7 @@ case ${machine} in
 
   "NIMBUS")
               max_tasks_per_node=192
-              mem_node_max="760GB"
+              mem_node_max="700GB"
     ;;
 
   "HERA")
