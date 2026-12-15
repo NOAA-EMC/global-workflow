@@ -385,6 +385,10 @@ export imp_physics=8
 # Shared parameters
 # DA engine
 export DO_JEDIATMVAR="{{ DO_JEDIATMVAR }}"
+# Run the JEDI atm analysis as well as GSI, from the same backgrounds. Only the GSI analysis is cycled.
+export DO_JEDI_COMPARE="{{ DO_JEDI_COMPARE | default('NO') }}"
+# Assimilate no radiances, ozone or GNSS-RO (keep conventional and sat winds).
+export NO_SATS="{{ NO_SATS | default('NO') }}"
 export DO_JEDIATMENS="{{ DO_JEDIATMENS }}"
 export DO_JEDIATMENS_SPLIT_OBSSOL="{{ DO_JEDIATMENS_SPLIT_OBSSOL }}" #Only used if DO_JEDIATMENS is "YES"
 export DO_JEDIOCNVAR="{{ DO_JEDIOCNVAR }}"
@@ -463,6 +467,12 @@ if [[ "${DO_JEDISOILDAVAR}" = "YES" ]] || [[ "${DO_JEDISOILDAENS}" = "YES" ]]; t
     export DO_GSISOILDA="NO"
 fi
 export LSOIL_INCR=2
+
+# JEDI needs its obs files, and the backgrounds on the cubed sphere
+if [[ "${DO_JEDI_COMPARE}" == "YES" ]]; then
+    export USE_IODADIR="YES"
+    export DO_HISTORY_FILE_ON_NATIVE_GRID="YES"
+fi
 
 if [[ "${DOENKFONLY_ATM}" = "YES" && "${DO_JEDIATMENS}" = "YES" ]] || [[ "${DO_JEDISOILDAVAR}" = "YES" ]] || [[ "${DO_JEDISOILDAENS}" = "YES" ]]; then
     export DO_HISTORY_FILE_ON_NATIVE_GRID="YES"
@@ -554,6 +564,12 @@ else
    fi
 fi
 
+# No ozone or radiances to monitor
+if [[ "${NO_SATS}" == "YES" ]]; then
+    export DO_VERFOZN="NO"      # Ozone data assimilation monitoring
+    export DO_VERFRAD="NO"      # Radiance data assimilation monitoring
+fi
+
 if [[ "${DOENKFONLY_ATM:-NO}" == "YES" ]] ; then
     export RECENTER_ENKF="NO"   # Turn off recentering ensemble analysis
     export DO_VERFOZN="NO"      # Ozone data assimilation monitoring
@@ -581,6 +597,8 @@ if [[ "${DO_JEDIATMVAR}" == "YES" ]]; then
     else
 	    export ATMINC_GRID="gaussian"
     fi
+elif [[ "${DO_JEDI_COMPARE}" == "YES" ]]; then
+    export ATMINC_GRID="gaussian"
 fi
 
 echo "END: config.base"

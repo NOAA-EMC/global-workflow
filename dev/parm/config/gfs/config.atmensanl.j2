@@ -6,6 +6,9 @@
 echo "BEGIN: config.atmensanl"
 
 export OBS_LIST_YAML="{{ OBS_LIST_YAML }}"
+if [[ "${NO_SATS:-NO}" == "YES" ]]; then
+    export OBS_LIST_YAML="${PARMglobal}/gdas/atm/atm_obs_list_no_sats.yaml.j2"
+fi
 export LETKF_JEDI_TEST_YAML="{{ LETKF_JEDI_TEST_YAML }}"
 export OBS_JEDI_TEST_YAML="{{ OBS_JEDI_TEST_YAML }}"
 export SOL_JEDI_TEST_YAML="{{ SOL_JEDI_TEST_YAML }}"

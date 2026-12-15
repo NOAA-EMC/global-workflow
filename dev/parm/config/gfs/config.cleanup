@@ -46,4 +46,9 @@ case ${RUN} in
     *)          selective_exclude_string="" ;;
 esac
 
+# Keep the increments and JEDI obs diagnostics (the GSI ones, in cnvstat, are already kept)
+if [[ "${RUN}" == "gdas" && "${DO_JEDI_COMPARE:-NO}" == "YES" ]]; then
+    selective_exclude_string+=", *increment.atm.*, *ioda_hofx*"
+fi
+
 echo "END: config.cleanup"

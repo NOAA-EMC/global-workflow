@@ -79,6 +79,7 @@ class GFSCycledAppConfig(AppConfig):
             run_options[run]['nens'] = base.get('NMEM_ENS', 0)
             run_options[run]['do_fit2obs'] = base.get('DO_FIT2OBS', True)
             run_options[run]['do_jediatmvar'] = base.get('DO_JEDIATMVAR', False)
+            run_options[run]['do_jedi_compare'] = base.get('DO_JEDI_COMPARE', False)
             run_options[run]['do_jediatmens'] = base.get('DO_JEDIATMENS', False)
             run_options[run]['do_jediatmens_split_obssol'] = base.get('DO_JEDIATMENS_SPLIT_OBSSOL', True)
             run_options[run]['do_jediocnvar'] = base.get('DO_JEDIOCNVAR', False)
@@ -125,6 +126,8 @@ class GFSCycledAppConfig(AppConfig):
                 configs += ['atmanlinit', 'atmanlvar', 'atmanlfv3inc', 'atmanlfinal', 'analcalc']
         else:
             configs += ['anal', 'analdiag', 'analcalc']
+            if options['do_jedi_compare']:
+                configs += ['atmanlinit', 'atmanlvar', 'atmanlfv3inc', 'atmanlfinal']
 
         if options['do_wdqms']:
             configs += ['wdqms']
@@ -281,6 +284,8 @@ class GFSCycledAppConfig(AppConfig):
                         task_names[run] += ['atmanlinit', 'atmanlvar', 'atmanlfv3inc', 'atmanlfinal', 'analcalc']
                 else:
                     task_names[run] += ['anal', 'analcalc']
+                    if run == 'gdas' and options['do_jedi_compare']:
+                        task_names[run] += ['atmanlinit', 'atmanlvar', 'atmanlfv3inc', 'atmanlfinal']
 
                 if options['do_jediocnvar']:
                     task_names[run] += ['prepoceanobs', 'marinebmatinit', 'marinebmat', 'marineanlinit', 'marineanlvar', 'marineanlchkpt', 'marineanlfinal']
