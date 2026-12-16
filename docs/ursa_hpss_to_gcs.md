@@ -95,7 +95,7 @@ Save this as `to_hpss.sh`, with your WCOSS2 project in place of
 #!/bin/bash
 #PBS -N to_hpss
 #PBS -j oe
-#PBS -A <WCOSS2_ACCOUNT>
+#PBS -A GFS-DEV
 #PBS -q dev_transfer
 #PBS -l select=1:ncpus=1:mem=8GB
 #PBS -l place=vscatter:shared
