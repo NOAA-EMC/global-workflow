@@ -14,6 +14,9 @@ export STAGING="<scratch-directory-owned-by-user>"
 mkdir -p "${STAGING}"
 ```
 
+To move data from WCOSS2 through HPSS and Ursa into a bucket, see
+[ursa_hpss_to_gcs.md](ursa_hpss_to_gcs.md).
+
 Run GCS authentication and data transfers on approved login or compute nodes
 according to local HPC policy. Do not place credentials or service-account key
 files in source-code repositories.
