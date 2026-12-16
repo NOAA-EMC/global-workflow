@@ -117,7 +117,9 @@ EOF
     ls -l "${name}"
 
     echo "Uploading ${name} to ${dest}/"
-    gcloud storage cp "${name}" "${dest}/${name}" || fail "upload failed for ${name}"
+    gcloud storage cp "${name}" "${dest}/${name}" ||
+      fail "upload failed for ${name}"
+    echo "TRANSFER COMPLETE: ${name} -> ${dest}/${name}"
 
     local_crc=$(gcloud storage hash "${name}" 2> /dev/null | grep -i 'crc32c_hash' | head -n 1 | awk '{print $NF}')
     remote_crc=$(gcloud storage hash "${dest}/${name}" 2> /dev/null | grep -i 'crc32c_hash' | head -n 1 | awk '{print $NF}')
