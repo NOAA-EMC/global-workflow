@@ -77,5 +77,5 @@ export fit2obs_ver=1.1.10
 export RUN_ENVIR='emc'
 export NET='gfs'
 
-export COMPATH="/lfs/h1/ops/prod/com/obsproc:/lfs/h2/emc/ptmp/${USER}/gfs/ops/para/com/gfs"
+export COMPATH="/lfs/h1/ops/prod/com/obsproc:/lfs/h2/emc/gfstemp/emc.global/ecflow/comroot/ops/para/com/gfs"
 
