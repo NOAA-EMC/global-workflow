@@ -25,9 +25,6 @@ The global-workflow configs contain switches that change how the system runs. Ma
 | DO_BUFRSND       | Run job to produce BUFR          | NO            | YES         | downstream processing                             |
 |                  | sounding products                |               |             |                                                   |
 +------------------+----------------------------------+---------------+-------------+---------------------------------------------------+
-| DO_GEMPAK        | Run job to produce GEMPAK        | NO            | YES         | downstream processing, ops only                   |
-|                  | products                         |               |             |                                                   |
-+------------------+----------------------------------+---------------+-------------+---------------------------------------------------+
 | DO_FIT2OBS       | Run FIT2OBS job                  | YES           | YES         | Whether to run the FIT2OBS job                    |
 +------------------+----------------------------------+---------------+-------------+---------------------------------------------------+
 | DO_TRACKER       | Run tracker job                  | YES           | YES         | Whether to run the tracker job                    |
