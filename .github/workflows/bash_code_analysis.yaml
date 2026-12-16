@@ -73,7 +73,7 @@ jobs:
           # pattern / exclude / check_all_files_with_shebangs equivalents of the
           # previous action-shellcheck configuration.
           name_expr=(-name 'config.*' -o -name 'JG*' -o -name '*.env' -o -name '*.sh' -o -name '*.bash')
-          exclude_expr=(-not -path '*/.git/*' -not -path '*/*.yml' -not -path '*/*.yaml' -not -path '*/*.j2')
+          exclude_expr=(-not -path '*/.git/*' -not -path '*/*.yml' -not -path '*/*.yaml' -not -name *.ecf -not -path '*/*.j2')
 
           mapfile -t pattern_files < <(find . "${exclude_expr[@]}" -type f \( "${name_expr[@]}" \))
           # Files that don't match the patterns but start with a shell shebang.

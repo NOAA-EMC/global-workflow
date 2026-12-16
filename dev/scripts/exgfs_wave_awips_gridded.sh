@@ -120,7 +120,11 @@ while [[ "${fhcnt}" -le "${FHMAX_WAV}" ]]; do
         # 1.d Input template files
         parmfile="${PARMglobal}/wave/grib2_${RUN}wave.${grdOut}.f${fhr}"
         if [[ -f "${parmfile}" ]]; then
-            ${NLN} "${parmfile}" "awipsgrb.${grdID}.f${fhr}"
+            if [[ "${TOCGRIB2_STRIP_EXTRACT:-NO}" == "YES" ]]; then
+                sed 's/EXTRACT=\.true\.,//' "${parmfile}" > "awipsgrb.${grdID}.f${fhr}"
+            else
+                ${NLN} "${parmfile}" "awipsgrb.${grdID}.f${fhr}"
+            fi
         else
             export err=3
             err_exit "NO template  grib2_${RUN}wave.${grdID}.f${fhr}"

@@ -1,28 +1,31 @@
-#PBS -S /bin/bash
-#PBS -N gdas_fcst_manager_%CYC%
-#PBS -j oe
-#PBS -q %QUEUE%
-#PBS -A %PROJ%-%PROJENVIR%
-#PBS -l walltime=01:30:00
+#!/bin/bash
+# shellcheck disable=all
+#SBATCH --job-name=gdas_fcst_manager_%CYC%
+#SBATCH --partition=%QUEUE%
+#SBATCH --account=%PROJ%-%PROJENVIR%
+#SBATCH --time=01:30:00
 ### Note, the exact number of CPUs will need to be fine tuned.
-#PBS -l select=1:ncpus=14:ompthreads=1:mem=20GB
-#PBS -l place=vscatter:shared
-#PBS -l debug=true
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=14
+#SBATCH --mem=20G
 
 model=gfs
 export cyc="%CYC%"
 %include <head.h>
 %include <envir-p1.h>
+export OMP_NUM_THREADS=1  # PBS ompthreads; Slurm does not set this
 
 ############################################################
 # Load modules
 ############################################################
-module load PrgEnv-intel/${PrgEnv_intel_ver}
-module load craype/${craype_ver}
-module load intel/${intel_ver}
-module load cray-mpich/${cray_mpich_ver}
-module load cray-pals/${cray_pals_ver}
-module load cfp/${cfp_ver}
+module use ${intel_modulepath:-/opt/intel/oneapi/modulefiles}
+module use ${stack_core_path:-/lfs/work/alexander_richert/stack/spack-stack/envs/nco-sci-oneapi-2026.1.0/modules_flat/Core}
+module load tbb compiler-rt umf tcm
+module load compiler/${stack_intel_ver}
+module load mpi/${stack_intel_mpi_ver}
+# TODO: cfp is not available on Nimbus; use Slurm MPMD (multi-prog) instead
+# module load cfp/${cfp_ver}
 export USE_CFP=YES
 
 module list
