@@ -20,7 +20,9 @@ Two methods are described:
    HPSS download and the bucket upload in one Slurm job.
 
 Placeholders in angle brackets must be replaced, except that `-A` defaults to
-`fv3-cpu` and `-p` defaults to `u1-compute`.
+`fv3-cpu`, `-p` defaults to `u1-service`, `-j` defaults to
+`wcoss-eae-project-1`, `-b` defaults to `gs://wcoss-anton-space1`, and `-d`
+defaults to `dir_name_bucket`.
 
 ## 0. One-time setup
 
@@ -225,9 +227,13 @@ Run it on an Ursa login node after the one-time setup in section 0. By default i
 submits itself with `sbatch`.
 
 ```bash
+# Transfer one or several named tar files:
 dev/ush/hpss_to_gcs.sh \
-  -H /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/<name>.tar \
-  -b gs://<bucket-name> -d <folder>
+  -H /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/<name>.tar
+
+# Transfer every *.tar file in an HPSS directory:
+dev/ush/hpss_to_gcs.sh \
+  -F /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/
 ```
 
 Options:
@@ -235,15 +241,16 @@ Options:
 | Option | Meaning |
 | ------ | ------- |
 | `-A ACCOUNT` | Slurm account. Default `fv3-cpu` |
-| `-p PARTITION` | Slurm partition. Default `u1-compute` |
-| `-H HPSS_TAR` | Full HPSS path of a tar file. Repeat for several files (required) |
-| `-b BUCKET` | Bucket URL such as `gs://my-bucket` (required) |
-| `-d PREFIX` | Folder (prefix) inside the bucket |
+| `-p PARTITION` | Slurm partition. Default `u1-service` |
+| `-H HPSS_TAR` | Full HPSS path of a tar file. Repeat for several named tar files |
+| `-F HPSS_DIRECTORY` | HPSS directory containing tar files. Every `.tar` entry is transferred |
+| `-b BUCKET` | Bucket URL. Default `gs://wcoss-anton-space1` |
+| `-d PREFIX` | Folder (prefix) inside the bucket. Default `dir_name_bucket` |
 | `-s DIR` | Staging directory on Ursa. Default `/scratch3/NCEPDEV/global/${USER}/hpss_to_gcs` |
 | `-t TIME` | Slurm walltime. Default `08:00:00` |
 | `-q QOS` | Slurm QOS |
 | `-g DIR` | Google Cloud SDK directory. Default `${HOME}/google-cloud-sdk` |
-| `-P PROJECT` | GCP project ID. Default is the project set with `gcloud config` |
+| `-j PROJECT` | GCP project ID. Default `wcoss-eae-project-1` |
 | `-r` | Remove the staged copy after the upload is verified |
 | `-L` | Run in the current shell instead of submitting a job (inside `salloc`) |
 | `-n` | Print the `sbatch` command and exit |
@@ -252,7 +259,7 @@ Options:
 Example with two files:
 
 ```bash
-dev/ush/hpss_to_gcs.sh -A fv3-cpu -p u1-compute -t 10:00:00 \
+dev/ush/hpss_to_gcs.sh -A fv3-cpu -p u1-service -j wcoss-eae-project-1 -t 10:00:00 \
   -H /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/run1.tar \
   -H /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/run2.tar \
   -b gs://<bucket-name> -d <folder> -s /scratch3/NCEPDEV/global/${USER}/stage -r
@@ -293,6 +300,6 @@ The script does not run the restricted-data check described in
 | The tar is not found on Ursa HPSS | HPSS paths are case sensitive. Use `anton.fernando`, not `Anton.Fernando` |
 | `gcloud: command not found` inside a batch job | Batch jobs do not read `.bashrc`. Source `path.bash.inc` in the script |
 | `Cannot access the bucket` in the job | Authenticate on the login node, and check that the compute node can read `${HOME}/.config/gcloud` and reach the internet |
-| `Cannot access gs://<bucket>` after login | Run `gcloud auth list` on the compute node. If no account appears, `${HOME}/.config/gcloud` is not visible. Set `-P <gcp-project-id>` or run `gcloud config set project <gcp-project-id>` on the login node. The bucket must also exist and the active account must have read/write permission |
+| `Cannot access gs://<bucket>` after login | Run `gcloud auth list` on the compute node. If no account appears, `${HOME}/.config/gcloud` is not visible. Set `-j <gcp-project-id>` or run `gcloud config set project <gcp-project-id>` on the login node. The bucket must also exist and the active account must have read/write permission |
 | Upload creates an object named after the folder | The destination lacked a trailing `/`, or the URL used `gs:` instead of `gs://` |
 | `Cgroup mem limit exceeded` at the end of a WCOSS2 job | The job went over its memory request. Request more memory, for example `mem=8GB`. The archive had already finished |
