@@ -78,7 +78,6 @@ export DO_PREP_SFC="NO"    # SNOGRB dump file production
 # Toggle to turn on/off GFS downstream processing.
 export DO_GOES="{{ DO_GOES }}"               # GOES products
 export DO_BUFRSND="{{ DO_BUFRSND }}"         # BUFR sounding products
-export DO_GEMPAK="{{ DO_GEMPAK }}"           # GEMPAK products
 export DO_AWIPS="{{ DO_AWIPS }}"             # AWIPS products
 export DO_NPOESS="{{ DO_NPOESS }}"           # NPOESS products
 export DO_TRACKER="{{ DO_TRACKER }}"         # Hurricane track verification
@@ -336,12 +335,6 @@ export FHMAX_HF_WAV=$(( FHMAX_HF_WAV > FHMAX_WAV_GFS ? FHMAX_WAV_GFS : FHMAX_HF_
 # Ocean and ice output and frequency
 export FHOUT_OCN_GFS=6
 export FHOUT_ICE_GFS=6
-
-# TODO: Change gempak to use standard out variables (#2348)
-export ILPOST=${FHOUT_HF_GFS}           # gempak output frequency up to F120
-if (( FHMAX_HF_GFS < 120 )); then
-    export ILPOST=${FHOUT_GFS}
-fi
 
 # Limit bounds of goes processing
 export FHMAX_GOES=180

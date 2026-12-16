@@ -181,8 +181,6 @@ class GFSCycledAppConfig(AppConfig):
         if options['do_metp']:
             configs += ['metp']
 
-        if options['do_gempak']:
-            configs += ['gempak']
             if options['do_goes']:
                 configs += ['npoess']
 
@@ -196,8 +194,6 @@ class GFSCycledAppConfig(AppConfig):
             configs += ['waveinit', 'wavepostgridded', 'wavepostpnt']
             if options['do_wave_bnd']:
                 configs += ['wavepostbndpnt', 'wavepostbndpntbll']
-            if options['do_gempak']:
-                configs += ['wavegempak']
             if options['do_awips']:
                 configs += ['waveawipsbulls', 'waveawipsgridded']
 
@@ -369,25 +365,18 @@ class GFSCycledAppConfig(AppConfig):
                     if options['do_wave_bnd']:
                         task_names[run] += wave_bndpnt_tasks
                     task_names[run] += ['wavepostpnt']
-                    # wave gempak and awips jobs are gfs-specific
+                    # wave awips jobs are gfs-specific
                     if run == 'gfs':
-                        if options['do_gempak']:
-                            task_names[run] += ['wavegempak']
                         if options['do_awips']:
                             task_names[run] += ['waveawipsbulls', 'waveawipsgridded']
 
-                # gdas- and gfs-specific downstream products
-                if run == 'gdas':
-                    if options['do_gempak']:
-                        task_names[run] += ['gempak', 'gempakmetancdc']
-                else:
+                # gfs-specific downstream products
+                if run == 'gfs':
                     if options['do_bufrsnd']:
                         task_names[run] += ['postsnd']
 
-                    if options['do_gempak']:
-                        task_names[run] += ['gempak']
-                        if options['do_goes']:
-                            task_names[run] += ['npoess_pgrb2_0p25deg', 'gempakpgrb2spec']
+                    if options['do_goes']:
+                        task_names[run] += ['npoess_pgrb2_0p25deg']
 
                     if options['do_awips']:
                         task_names[run] += ['awips_20km_1p0deg', 'fbwind']

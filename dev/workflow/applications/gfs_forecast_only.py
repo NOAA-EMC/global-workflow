@@ -105,9 +105,6 @@ class GFSForecastOnlyAppConfig(AppConfig):
             if options['do_bufrsnd']:
                 configs += ['postsnd']
 
-            if options['do_gempak']:
-                configs += ['gempak']
-
             if options['do_awips']:
                 configs += ['awips', 'fbwind']
 
@@ -118,8 +115,6 @@ class GFSForecastOnlyAppConfig(AppConfig):
             configs += ['waveinit', 'wavepostgridded', 'wavepostpnt']
             if options['do_wave_bnd']:
                 configs += ['wavepostbndpnt', 'wavepostbndpntbll']
-            if options['do_gempak']:
-                configs += ['wavegempak']
             if options['do_awips']:
                 configs += ['waveawipsbulls', 'waveawipsgridded']
 
@@ -208,9 +203,6 @@ class GFSForecastOnlyAppConfig(AppConfig):
             if options['do_bufrsnd']:
                 tasks += ['postsnd']
 
-            if options['do_gempak']:
-                tasks += ['gempak']
-
             if options['do_awips']:
                 tasks += ['awips_20km_1p0deg', 'fbwind']
 
@@ -225,8 +217,6 @@ class GFSForecastOnlyAppConfig(AppConfig):
             if options['do_wave_bnd']:
                 tasks += ['wavepostbndpnt', 'wavepostbndpntbll']
             tasks += ['wavepostpnt']
-            if options['do_gempak']:
-                tasks += ['wavegempak']
             if options['do_awips']:
                 tasks += ['waveawipsbulls', 'waveawipsgridded']
 

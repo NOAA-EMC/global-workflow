@@ -31,8 +31,6 @@ dev/jobs/JGDAS_AERO_ANALYSIS_GENERATE_BMATRIX @CoryMartin-NOAA
 dev/jobs/JGLOBAL_ATMOS_ANAL_DIAG @RussTreadon-NOAA @CoryMartin-NOAA
 dev/jobs/JGDAS_ATMOS_ANAL_WDQMS @ADCollard
 dev/jobs/JENKFGDAS_ATMOS_ENS_CHANGE_RES @RussTreadon-NOAA @CoryMartin-NOAA
-dev/jobs/JGDAS_ATMOS_GEMPAK @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
-dev/jobs/JGDAS_ATMOS_GEMPAK_META_NCDC @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
 dev/jobs/JGDAS_ATMOS_VERFOZN @EdwardSafford-NOAA
 dev/jobs/JGDAS_ATMOS_VERFRAD @EdwardSafford-NOAA
 dev/jobs/JGLOBAL_ATMOS_ENS_* @RussTreadon-NOAA @CoryMartin-NOAA @CatherineThomas-NOAA
@@ -42,11 +40,6 @@ dev/jobs/JGFS_ATMOS_AWIPS_20KM_1P0 @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-
 dev/jobs/JGFS_ATMOS_CYCLONE_GENESIS @HananehJafary-NOAA
 dev/jobs/JGFS_ATMOS_CYCLONE_TRACKER @HananehJafary-NOAA
 dev/jobs/JGFS_ATMOS_FBWIND @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
-dev/jobs/JGFS_ATMOS_GEMPAK @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
-dev/jobs/JGFS_ATMOS_GEMPAK_META @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
-dev/jobs/JGFS_ATMOS_GEMPAK_NCDC_UPAPGIF @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
-dev/jobs/JGFS_ATMOS_GEMPAK_PGRB2_SPEC @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
-dev/jobs/JGFS_ATMOS_GEMPAK_PGRB2_SPEC_NPOESS @WenMeng-NOAA
 dev/jobs/JGFS_ATMOS_POST_SND @BoCui-NOAA
 dev/jobs/JGFS_ATMOS_VERIFICATION @DavidHuber-NOAA
 dev/jobs/JGLOBAL_AERO_ANALYSIS_* @CoryMartin-NOAA
@@ -84,7 +77,6 @@ modulefiles/gw_upp_wcoss2.lua @WenMeng-NOAA
 dev/scripts/exgdas_aero_analysis_generate_bmatrix.py @CoryMartin-NOAA
 dev/scripts/exgdas_atmos_anal_wdqms.sh @ADCollard
 dev/scripts/exenkfgdas_atmos_ens_change_res.sh @RussTreadon-NOAA @CoryMartin-NOAA
-dev/scripts/exgdas_atmos_gempak_gif_ncdc.sh @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
 dev/scripts/exgdas_atmos_nawips.sh @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
 dev/scripts/exgdas_atmos_verfozn.sh @EdwardSafford-NOAA
 dev/scripts/exgdas_atmos_verfrad.sh @EdwardSafford-NOAA
@@ -95,11 +87,6 @@ dev/scripts/exgdas_global_marine_analysis_letkf.py @guillaumevernieres @AndrewEi
 dev/scripts/exgfs_aero_init_aerosol.py @CoryMartin-NOAA
 dev/scripts/exgfs_atmos_awips_20km_1p0.sh @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
 dev/scripts/exgfs_atmos_fbwind.sh @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
-dev/scripts/exgfs_atmos_gempak_gif_ncdc_skew_t.sh @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
-dev/scripts/exgfs_atmos_gempak_meta.sh @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
-dev/scripts/exgfs_atmos_gempak_pgrb2_spec.sh @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
-dev/scripts/exgfs_atmos_gempak_pgrib2_spec_npoess.sh @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
-dev/scripts/exgfs_atmos_gempak.sh @BenjaminBlake-NOAA @WenMeng-NOAA @JesseMeng-NOAA
 dev/scripts/exgfs_atmos_post_snd.sh @BoCui-NOAA
 dev/scripts/exgfs_wave_* @JessicaMeixner-NOAA @sbanihash
 dev/scripts/exglobal_aero_analysis_* @CoryMartin-NOAA

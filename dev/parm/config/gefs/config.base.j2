@@ -58,7 +58,6 @@ export BASE_DATA="{{ BASE_DATA }}"
 
 # Toggle to turn on/off GFS downstream processing.
 export DO_BUFRSND="{{ DO_BUFRSND }}"     # BUFR sounding products
-export DO_GEMPAK="{{ DO_GEMPAK }}"       # GEMPAK products
 export DO_AWIPS="{{ DO_AWIPS }}"         # AWIPS products
 
 # Experiment mode (cycled or forecast-only)
@@ -251,7 +250,6 @@ export FHMAX_WAV_GFS=${FHMAX_GFS}
 export FHMAX_HF_GFS=$(( FHMAX_HF_GFS > FHMAX_GFS ? FHMAX_GFS : FHMAX_HF_GFS ))
 export FHMAX_WAV_GFS=$(( FHMAX_WAV_GFS > FHMAX_GFS ? FHMAX_GFS : FHMAX_WAV_GFS ))
 export FHMAX_HF_WAV=$(( FHMAX_HF_WAV > FHMAX_WAV_GFS ? FHMAX_WAV_GFS : FHMAX_HF_WAV ))
-export ILPOST=1           # gempak output frequency up to F120
 
 export FHMIN_ENKF=${FHMIN_GFS}
 export FHMAX_ENKF=${FHMAX_GFS}

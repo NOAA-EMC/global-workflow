@@ -13,7 +13,6 @@ setenv("USE_CFP","YES")
 load(pathJoin("python", (os.getenv("python_ver") or "None")))
 load(pathJoin("ve","gfs", (os.getenv("ve_gfs_ver") or "None")))
 
-load(pathJoin("gempak", (os.getenv("gempak_ver") or "None")))
 load(pathJoin("perl", (os.getenv("perl_ver") or "None")))
 load(pathJoin("libjpeg", (os.getenv("libjpeg_ver") or "None")))
 load(pathJoin("udunits", (os.getenv("udunits_ver") or "None")))

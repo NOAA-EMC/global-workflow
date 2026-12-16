@@ -40,7 +40,7 @@ def main():
             'DOLETKF_OCN', 'NMEM_ENS', 'DO_JEDIATMVAR', 'FHMAX_FITS', 'waveGRD',
             'IAUFHRS', 'DO_FIT2OBS', 'NET', 'FHOUT_HF_GFS', 'FHMAX_HF_GFS', 'ARCH_LOGS',
             'OFFSET_START_HOUR', 'ARCH_EXPDIR', 'EXPDIR', 'ARCH_EXPDIR_FREQ', 'ARCH_HASHES',
-            'ARCH_DIFFS', 'SDATE', 'EDATE', 'HOMEglobal', 'DO_GEMPAK', 'DATASETS_YAML',
+            'ARCH_DIFFS', 'SDATE', 'EDATE', 'HOMEglobal', 'DATASETS_YAML',
             'WAVE_OUT_GRIDS', 'DO_GSISOILDA', 'DO_LAND_IAU', 'TARBALL_TYPE', 'ATMINC_GRID',
             'DO_ANLSTAT']
 
