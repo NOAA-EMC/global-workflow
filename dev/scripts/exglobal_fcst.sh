@@ -78,10 +78,35 @@ set -x
 # Main body starts here
 #######################
 
+# Coupling control switches, for coupling purpose, off by default
+cpl=${cpl:-.false.}
+cplflx=${cplflx:-.false.} # default off,import from outside source
+cplwav=${cplwav:-.false.} # ? how to control 1-way/2-way?
+cplchm=${cplchm:-.false.} # Chemistry model
+cplice=${cplice:-.false.} # ICE model
+
 # include all subroutines. Executions later.
-source "${USHglobal}/forecast_predet.sh"       # include functions for variable definition
-source "${USHglobal}/forecast_det.sh"          # include functions for run type determination
-source "${USHglobal}/forecast_postdet.sh"      # include functions for variables after run type determination
+source "${USHglobal}/forecast_common.sh" # include shared functions and run type determination
+if [[ ${DO_ATM:-NO} == "YES" ]]; then
+    source "${USHglobal}/forecast_fv3.sh" # include functions for FV3 (atmosphere)
+else
+    err_exit "The forecast must have an atmospheric component!"
+fi
+
+if [[ ${cplflx} == ".true." ]]; then
+    source "${USHglobal}/forecast_cmeps.sh" # include functions for CMEPS (coupler)
+    source "${USHglobal}/forecast_mom6.sh"  # include functions for MOM6 (ocean)
+fi
+if [[ ${cplice} == ".true." ]]; then
+    source "${USHglobal}/forecast_cice6.sh" # include functions for CICE6 (sea ice)
+fi
+if [[ ${cplwav} == ".true." ]]; then
+    source "${USHglobal}/forecast_ww3.sh" # include functions for WW3 (waves)
+fi
+if [[ ${cplchm} == ".true." ]]; then
+    source "${USHglobal}/forecast_gocart.sh" # include functions for GOCART (aerosols)
+    # NOTE: forecast_catchem.sh (CATChem chemistry) is intentionally not sourced; CATChem is not yet supported
+fi
 source "${USHglobal}/parsing_ufs_configure.sh" # include functions for ufs_configure processing
 
 source "${USHglobal}/atparse.bash" # include function atparse for parsing @[XYZ] templated files
@@ -89,13 +114,6 @@ source "${USHglobal}/atparse.bash" # include function atparse for parsing @[XYZ]
 # Set default pgm for err_exit
 pgm=$(basename "${BASH_SOURCE[0]}")
 export pgm
-
-# Coupling control switches, for coupling purpose, off by default
-cpl=${cpl:-.false.}
-cplflx=${cplflx:-.false.} # default off,import from outside source
-cplwav=${cplwav:-.false.} # ? how to control 1-way/2-way?
-cplchm=${cplchm:-.false.} # Chemistry model
-cplice=${cplice:-.false.} # ICE model
 
 OCNTIM=${OCNTIM:-1800}
 DELTIM=${DELTIM:-450}
