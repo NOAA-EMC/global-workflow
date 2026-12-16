@@ -8,6 +8,7 @@ echo "BEGIN: config.waveawipsgridded"
 # Get task specific resources
 source "${EXPDIR}/config.resources" waveawipsgridded
 
+export GRIDS=${GRIDS:-aoc_9km at_10m ep_10m wc_10m glo_30m}
 # AWIPS output frequency
 export FHMAX_HF_WAV_WMO=72
 export FHMAX_WAV_WMO=180
