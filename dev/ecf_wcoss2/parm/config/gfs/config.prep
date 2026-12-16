@@ -1,0 +1,12 @@
+#! /usr/bin/env bash
+
+########## config.prep ##########
+# Prep step specific
+
+echo "BEGIN: config.prep"
+
+# Get task specific resources
+source "${EXPDIR}/config.resources" prep
+
+
+echo "END: config.prep"
