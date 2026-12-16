@@ -100,8 +100,10 @@ UFS_configure() {
         local WW3_PIO_FORMAT="pnetcdf"
         local WW3_PIO_IOTASKS=-99
         local WW3_PIO_STRIDE=4
-        local WW3_PIO_REARR="box"
+        local WW3_PIO_REARR="subset"
         local WW3_PIO_ROOT=-99
+        local WW3_PIO_RESTART_MULTI='true'
+        local WW3_IMPORT_LOCAL='true'
 
     fi
 

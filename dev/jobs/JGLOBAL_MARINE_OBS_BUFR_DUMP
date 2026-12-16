@@ -40,6 +40,8 @@ if ! python -c "import pyioda" 2> /dev/null; then
 fi
 
 _obsproc_base=$(compath.py "${envir}/obsproc/${obsproc_ver}" 2> /dev/null) || _obsproc_base="${DMPDIR}"
+# Base obsproc directory: the task builds ${RUN}.${PDY}/${cyc} for each cycle in the obs window
+export OBSPROC_COMROOT="${_obsproc_base}"
 export COMIN_OBSPROC="${_obsproc_base}/${RUN}.${PDY}/${cyc}"
 declare -rx COMIN=${COMIN:-${ROTDIR}}
 declare -rx COMOUT=${COMOUT:-${ROTDIR}}
