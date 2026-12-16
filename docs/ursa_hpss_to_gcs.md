@@ -19,7 +19,8 @@ Two methods are described:
 2. [Method 2](#method-2-one-step-script): use `dev/ush/hpss_to_gcs.sh` to do the
    HPSS download and the bucket upload in one Slurm job.
 
-Placeholders in angle brackets, such as `<ACCOUNT>`, must be replaced.
+Placeholders in angle brackets must be replaced, except that `-A` defaults to
+`fv3-cpu` and `-p` defaults to `u1-compute`.
 
 ## 0. One-time setup
 
@@ -225,7 +226,6 @@ submits itself with `sbatch`.
 
 ```bash
 dev/ush/hpss_to_gcs.sh \
-  -A <ACCOUNT> -p <PARTITION> \
   -H /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/<name>.tar \
   -b gs://<bucket-name> -d <folder>
 ```
@@ -234,8 +234,8 @@ Options:
 
 | Option | Meaning |
 | ------ | ------- |
-| `-A ACCOUNT` | Slurm account (required) |
-| `-p PARTITION` | Slurm partition, for example `u1-service` (required) |
+| `-A ACCOUNT` | Slurm account. Default `fv3-cpu` |
+| `-p PARTITION` | Slurm partition. Default `u1-compute` |
 | `-H HPSS_TAR` | Full HPSS path of a tar file. Repeat for several files (required) |
 | `-b BUCKET` | Bucket URL such as `gs://my-bucket` (required) |
 | `-d PREFIX` | Folder (prefix) inside the bucket |
@@ -252,7 +252,7 @@ Options:
 Example with two files:
 
 ```bash
-dev/ush/hpss_to_gcs.sh -A <ACCOUNT> -p u1-service -t 10:00:00 \
+dev/ush/hpss_to_gcs.sh -A fv3-cpu -p u1-compute -t 10:00:00 \
   -H /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/run1.tar \
   -H /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/run2.tar \
   -b gs://<bucket-name> -d <folder> -s /scratch3/NCEPDEV/global/${USER}/stage -r
@@ -272,7 +272,9 @@ Use `-n` first to see the exact `sbatch` command without submitting anything.
 5. Compares the local and bucket CRC32C values and stops on a mismatch.
 6. Removes the staged copy if `-r` was given, and lists the bucket folder.
 
-The log is `<staging>/hpss_to_gcs.<jobid>.out`. Success ends with
+The log is `${HOME}/hpss_to_gcs/logs/hpss_to_gcs.<jobid>.out`. The script creates
+this directory before submission and never writes runtime logs into the repository.
+Success ends with
 `ALL TRANSFERS DONE`. Check progress with `squeue -u ${USER}` and cancel with
 `scancel <jobid>`.
 
@@ -291,5 +293,6 @@ The script does not run the restricted-data check described in
 | The tar is not found on Ursa HPSS | HPSS paths are case sensitive. Use `anton.fernando`, not `Anton.Fernando` |
 | `gcloud: command not found` inside a batch job | Batch jobs do not read `.bashrc`. Source `path.bash.inc` in the script |
 | `Cannot access the bucket` in the job | Authenticate on the login node, and check that the compute node can read `${HOME}/.config/gcloud` and reach the internet |
+| `Cannot access gs://<bucket>` after login | Run `gcloud auth list` on the compute node. If no account appears, `${HOME}/.config/gcloud` is not visible. Set `-P <gcp-project-id>` or run `gcloud config set project <gcp-project-id>` on the login node. The bucket must also exist and the active account must have read/write permission |
 | Upload creates an object named after the folder | The destination lacked a trailing `/`, or the URL used `gs:` instead of `gs://` |
 | `Cgroup mem limit exceeded` at the end of a WCOSS2 job | The job went over its memory request. Request more memory, for example `mem=8GB`. The archive had already finished |

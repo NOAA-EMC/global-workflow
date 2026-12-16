@@ -4,14 +4,14 @@
 # to a Google Cloud Storage (GCS) bucket, all inside one Slurm job.
 #
 # Usage:
-#   hpss_to_gcs.sh -A ACCOUNT -p PARTITION -H HPSS_TAR [-H HPSS_TAR ...] -b BUCKET [options]
+#   hpss_to_gcs.sh -H HPSS_TAR [-H HPSS_TAR ...] -b BUCKET [options]
 #
 # Run it on an Ursa login node. By default it submits itself with sbatch, so the
 # transfer runs on a compute/service node. See docs/ursa_hpss_to_gcs.md.
 #
 # Required:
-#   -A ACCOUNT    Slurm account
-#   -p PARTITION  Slurm partition (for example u1-service)
+#   -A ACCOUNT    Slurm account (default: fv3-cpu)
+#   -p PARTITION  Slurm partition (default: u1-compute)
 #   -H HPSS_TAR   Full HPSS path of a tar file; repeat for several files
 #   -b BUCKET     Bucket URL, for example gs://my-bucket
 #
@@ -26,6 +26,8 @@
 #   -L            Run in the current shell instead of submitting a job (use inside salloc)
 #   -n            Print the sbatch command and exit
 #   -h            Show this help
+#
+# Runtime logs are written under ${HOME}/hpss_to_gcs/logs.
 
 set -u
 
@@ -50,8 +52,22 @@ run_transfer() {
     export CLOUDSDK_CORE_PROJECT="${GCP_PROJECT}"
   fi
 
-  if ! gcloud storage ls "${BUCKET}" > /dev/null 2>&1; then
-    fail "cannot access ${BUCKET}; authenticate on the login node with: gcloud auth login --no-launch-browser"
+  echo "GCP configuration:"
+  gcloud auth list --filter=status:ACTIVE --format="value(account)" 2>&1 || true
+  gcloud config get-value project 2>&1 || true
+
+  echo "Checking ${BUCKET}"
+  if ! gcloud storage ls "${BUCKET}" 2>&1; then
+    cat >&2 <<'EOF'
+ERROR: cannot access the GCS bucket.
+Check all of these:
+  1. Run gcloud auth login --no-launch-browser on the Ursa login node.
+  2. The active account must have object/bucket read and write permission.
+  3. Set -P <gcp-project-id> or run gcloud config set project <gcp-project-id>.
+  4. Confirm the bucket exists and the bucket name is correct.
+  5. Confirm the compute node can read ${HOME}/.config/gcloud and reach GCS.
+EOF
+    exit 1
   fi
 
   mkdir -p "${STAGING}" || fail "cannot create ${STAGING}"
@@ -107,13 +123,14 @@ if [[ "${HPSS2GCS_IN_JOB:-NO}" == "YES" ]]; then
   exit $?
 fi
 
-ACCOUNT=""
-PARTITION=""
+ACCOUNT="fv3-cpu"
+PARTITION="u1-compute"
 QOS=""
 WALLTIME="08:00:00"
 BUCKET=""
 PREFIX=""
 STAGING="/scratch3/NCEPDEV/global/${USER}/hpss_to_gcs"
+LOG_DIR="${HOME}/hpss_to_gcs/logs"
 SDK_DIR="${HOME}/google-cloud-sdk"
 GCP_PROJECT=""
 REMOVE_STAGED="NO"
@@ -150,8 +167,8 @@ done
 [[ -n "${HPSS_TARS}" ]] || fail "at least one -H HPSS_TAR is required"
 [[ "${BUCKET}" == gs://* ]] || fail "-b must be a gs:// bucket URL"
 if [[ "${RUN_LOCAL}" == "NO" ]]; then
-  [[ -n "${ACCOUNT}" ]] || fail "-A ACCOUNT is required"
-  [[ -n "${PARTITION}" ]] || fail "-p PARTITION is required"
+  [[ -n "${ACCOUNT}" ]] || fail "-A ACCOUNT cannot be empty"
+  [[ -n "${PARTITION}" ]] || fail "-p PARTITION cannot be empty"
 fi
 
 export HPSS2GCS_IN_JOB="YES"
@@ -162,13 +179,15 @@ if [[ "${RUN_LOCAL}" == "YES" ]]; then
   exit $?
 fi
 
+mkdir -p "${LOG_DIR}" || fail "cannot create log directory ${LOG_DIR}"
+
 sbatch_cmd=(sbatch --parsable
   --job-name=hpss_to_gcs
   --account="${ACCOUNT}"
   --partition="${PARTITION}"
   --nodes=1 --ntasks=1
   --time="${WALLTIME}"
-  --output="${STAGING}/hpss_to_gcs.%j.out"
+  --output="${LOG_DIR}/hpss_to_gcs.%j.out"
   --export=ALL)
 if [[ -n "${QOS}" ]]; then
   sbatch_cmd+=(--qos="${QOS}")
@@ -183,4 +202,4 @@ fi
 mkdir -p "${STAGING}" || fail "cannot create ${STAGING}"
 jobid=$("${sbatch_cmd[@]}") || fail "sbatch failed"
 echo "Submitted batch job ${jobid}"
-echo "Log: ${STAGING}/hpss_to_gcs.${jobid}.out"
+echo "Log: ${LOG_DIR}/hpss_to_gcs.${jobid}.out"
