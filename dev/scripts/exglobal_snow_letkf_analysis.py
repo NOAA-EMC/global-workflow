@@ -27,8 +27,6 @@ if __name__ == '__main__':
     # Calculate ensemble mean
     snow_letkf_anl.execute('esnowanlensmean')
 
-    # stage ensemble mean backgrounds ??why?
-
     # Process SFCSNO (if applicable)
     if snow_letkf_anl.task_config.DO_SFCSNO:
         snow_letkf_anl.prepare_SFCSNO()
