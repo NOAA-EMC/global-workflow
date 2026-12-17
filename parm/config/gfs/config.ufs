@@ -192,11 +192,11 @@ case "${fv3_res}" in
           export layout_x=16  # number of processors in x-dir per tile
           export layout_y=24  # number of processors in y-dir per tile
         elif [[ "${RUN}" = gfs ]]; then
-          export layout_x=32  # number of processors in x-dir per tile
-          export layout_y=32  # number of processors in y-dir per tile
+          export layout_x=48  # number of processors in x-dir per tile
+          export layout_y=24  # number of processors in y-dir per tile
           export blocksize=36 # Note, default is 32 and MOD((resolution/layout_x)*(resolution/layout_y),blocksize) == 0
-          export WRITE_GROUP=8  # number of write groups
-          export WRTTASK_PER_GROUP_PER_THREAD_PER_TILE=50 # number of tasks per write group
+          export WRITE_GROUP=4  # number of write groups
+          export WRTTASK_PER_GROUP_PER_THREAD_PER_TILE=32 # number of tasks per write group 
         elif [[ "${RUN}" = *gcafs ]]; then
           export layout_x=16  # number of processors in x-dir per tile
           export layout_y=24  # number of processors in y-dir per tile
@@ -410,7 +410,7 @@ if [[ "${skip_mom6}" == "false" ]]; then
       elif [[ "${RUN}" = gdas ]]; then
         ntasks_mom6=100  # number of tasks for MOM6 model
       elif [[ "${RUN}" = gfs ]]; then
-        ntasks_mom6=240  # number of tasks for MOM6 model
+        ntasks_mom6=80  # number of tasks for MOM6 model
       else
         ntasks_mom6=220  # number of tasks for MOM6 model
       fi
@@ -490,7 +490,7 @@ if [[ "${skip_cice6}" == "false" ]]; then
     "025")
       # Resolution used in GFSv17
       if [[ "${RUN}" = gfs ]]; then
-        ntasks_cice6=240  # number of tasks for CICE model
+        ntasks_cice6=80  # number of tasks for CICE model
       elif [[ "${RUN}" = enkfgdas ]]; then
         ntasks_cice6=40   # number of tasks for CICE model
       else
@@ -539,7 +539,7 @@ if [[ "${skip_ww3}" == "false" ]]; then
       # Resolution used in GFSv17
       ntasks_ww3=884  # number of tasks for WW3 model
       if [[ "${RUN}" = gfs ]]; then
-        ntasks_ww3=3000 # number of tasks for WW3 model
+        ntasks_ww3=2000 # number of tasks for WW3 model
       fi
       ;;
     "uglo_100km")
