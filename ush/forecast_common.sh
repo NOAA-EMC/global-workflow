@@ -239,10 +239,10 @@ UFS_trace_out() {
     fi
 
     # combine_traces.sh works on the current directory and writes out.trace
-    (cd "${DATA}" && "${USHglobal}/ufs_combine_traces.sh") && true
-    export err=$?
-    if [[ ${err} -ne 0 ]]; then
-        err_exit "ufs_combine_traces.sh failed to combine the UFS trace files!"
+    # Tracing is a developer feature, so failing to combine is a warning, not fatal
+    if ! (cd "${DATA}" && "${USHglobal}/ufs_combine_traces.sh"); then
+        echo "WARNING: ufs_combine_traces.sh failed; the UFS trace will not be copied to COM"
+        return 0
     fi
 
     if [[ ! -d "${COMOUT_ATMOS_HISTORY}" ]]; then
