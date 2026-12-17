@@ -139,8 +139,8 @@ case "${fv3_res}" in
     "C384")
 	# Resolution used in ENKFGDAS in GFSv17
         export DELTIM=300     # model timestep in seconds
-        export layout_x=6     # number of processors in x-dir per tile
-        export layout_y=8     # number of processors in y-dir per tile
+        export layout_x=4     # number of processors in x-dir per tile
+        export layout_y=4     # number of processors in y-dir per tile
         export nthreads_fv3=2 # number of threads for atmosphere model
         export nthreads_ufs=2 # number of threads for ufs driver
         export WRITE_GROUP=2  # number of asynchronous write tasks
@@ -189,8 +189,8 @@ case "${fv3_res}" in
         export WRITE_GROUP=4  # number of asynchronous write groups
         export WRTTASK_PER_GROUP_PER_THREAD_PER_TILE=20 # Number of write tasks per group per thread per tile
         if [[ "${RUN}" = *gdas ]]; then
-          export layout_x=16  # number of processors in x-dir per tile
-          export layout_y=24  # number of processors in y-dir per tile
+          export layout_x=8  # number of processors in x-dir per tile
+          export layout_y=12  # number of processors in y-dir per tile
         elif [[ "${RUN}" = gfs ]]; then
           export layout_x=48  # number of processors in x-dir per tile
           export layout_y=24  # number of processors in y-dir per tile
@@ -406,9 +406,9 @@ if [[ "${skip_mom6}" == "false" ]]; then
     "025")
       # Resolution used in GFSv17
       if [[ "${RUN}" = enkfgdas ]]; then
-        ntasks_mom6=160  # number of tasks for MOM6 model
+        ntasks_mom6=80  # number of tasks for MOM6 model
       elif [[ "${RUN}" = gdas ]]; then
-        ntasks_mom6=100  # number of tasks for MOM6 model
+        ntasks_mom6=60  # number of tasks for MOM6 model
       elif [[ "${RUN}" = gfs ]]; then
         ntasks_mom6=80  # number of tasks for MOM6 model
       else
@@ -494,7 +494,7 @@ if [[ "${skip_cice6}" == "false" ]]; then
       elif [[ "${RUN}" = enkfgdas ]]; then
         ntasks_cice6=40   # number of tasks for CICE model
       else
-        ntasks_cice6=40   # number of tasks for CICE model
+        ntasks_cice6=60   # number of tasks for CICE model
       fi
       cice6_processor_shape="slenderX2"
       ;;
@@ -537,7 +537,7 @@ if [[ "${skip_ww3}" == "false" ]]; then
       ;;
     "uglo_15km")
       # Resolution used in GFSv17
-      ntasks_ww3=884  # number of tasks for WW3 model
+      ntasks_ww3=550  # number of tasks for WW3 model
       if [[ "${RUN}" = gfs ]]; then
         ntasks_ww3=2000 # number of tasks for WW3 model
       fi
