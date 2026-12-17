@@ -30,6 +30,7 @@ fcst:
   FHZERO: 6
   TYPE: "hydro"
   MONO: "mono"
+  esmf_profile: ".false."  # ".true." enables the ESMF runtime profile summary
 nsst:
   NST_SPINUP: 0
 # config.aero has just a system-specific path to add.
