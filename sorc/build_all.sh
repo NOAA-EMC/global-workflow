@@ -299,6 +299,13 @@ if [[ "${compute_build}" != "YES" ]]; then
 
 else
 
+    # Slurm validates --partition before reading a "#SBATCH --clusters" directive and rocoto
+    # submits via a script on stdin, so set SLURM_CLUSTERS via the env to avoid invalid partition errors
+    build_cluster=$(grep -oP '(?<=--clusters=)\w+' "${build_xml}" | sort -u)
+    if [[ -n "${build_cluster}" ]]; then
+        export SLURM_CLUSTERS="${build_cluster}"
+    fi
+
     runcmd="rocotorun -w ${build_xml} -d ${build_db} ${rocoto_verbose_opt}"
     ${runcmd}
     rc=$?
