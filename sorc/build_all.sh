@@ -14,7 +14,6 @@ Usage: ${BASH_SOURCE[0]} [-h][-v] -A HPC_ACCOUNT -c [gfs gefs sfs gcafs gsi gdas
   -c Build on compute nodes (DEFAULT: NO)
   -d Build in debug mode (DEFAULT: NO)
   -t Build the UFS model with UFS tracing enabled (DEFAULT: NO)
-     The forecast job then writes a combined trace next to the ESMF profile output
 
   Input arguments are the system(s) to build.
   Valid options are
