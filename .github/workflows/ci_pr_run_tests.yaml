@@ -27,7 +27,9 @@ concurrency:
 
 # CI_RUN_ROOT is set by the GH "deployment" environment for the machine
 env:
-  PR_ROOT: ${{ vars.CI_RUN_ROOT }}/PR_${{ inputs.pr_number }}
+  CI_RUN_ROOT: ${{ vars.CI_RUN_ROOT }}
+  PR_NUMBER: ${{ inputs.pr_number }}
+  RUN_ID: ${{ inputs.run_id }}
 
 jobs:
   clone:
@@ -45,10 +47,16 @@ jobs:
       - name: Define paths
         shell: bash
         run: |
-          PR_DIR=${{ env.PR_ROOT }}/${{ inputs.run_id }}
-          BUILD_ROOT=${PR_DIR}/global-workflow
-          echo "PR_DIR=${PR_DIR}" >> $GITHUB_ENV
-          echo "BUILD_ROOT=${BUILD_ROOT}" >> $GITHUB_ENV
+          CI_RUN_ROOT="${CI_RUN_ROOT#"${CI_RUN_ROOT%%[![:space:]]*}"}"
+          CI_RUN_ROOT="${CI_RUN_ROOT%"${CI_RUN_ROOT##*[![:space:]]}"}"
+          [[ "${CI_RUN_ROOT}" == /* && "${CI_RUN_ROOT}" != *$'\n'* && "${CI_RUN_ROOT}" != *$'\r'* ]] || {
+            echo "::error::CI_RUN_ROOT must be an absolute path." >&2
+            exit 1
+          }
+          PR_DIR="${CI_RUN_ROOT}/PR_${PR_NUMBER}/${RUN_ID}"
+          BUILD_ROOT="${PR_DIR}/global-workflow"
+          echo "PR_DIR=${PR_DIR}" >> "${GITHUB_ENV}"
+          echo "BUILD_ROOT=${BUILD_ROOT}" >> "${GITHUB_ENV}"
 
       # We need to check the code out in a specific location for use later, so
       #   we have to check out the code manually instead of using the GH action
@@ -83,10 +91,16 @@ jobs:
       - name: Define paths
         shell: bash
         run: |
-          PR_DIR=${{ env.PR_ROOT }}/${{ inputs.run_id }}
-          BUILD_ROOT=${PR_DIR}/global-workflow
-          echo "PR_DIR=${PR_DIR}" >> $GITHUB_ENV
-          echo "BUILD_ROOT=${BUILD_ROOT}" >> $GITHUB_ENV
+          CI_RUN_ROOT="${CI_RUN_ROOT#"${CI_RUN_ROOT%%[![:space:]]*}"}"
+          CI_RUN_ROOT="${CI_RUN_ROOT%"${CI_RUN_ROOT##*[![:space:]]}"}"
+          [[ "${CI_RUN_ROOT}" == /* && "${CI_RUN_ROOT}" != *$'\n'* && "${CI_RUN_ROOT}" != *$'\r'* ]] || {
+            echo "::error::CI_RUN_ROOT must be an absolute path." >&2
+            exit 1
+          }
+          PR_DIR="${CI_RUN_ROOT}/PR_${PR_NUMBER}/${RUN_ID}"
+          BUILD_ROOT="${PR_DIR}/global-workflow"
+          echo "PR_DIR=${PR_DIR}" >> "${GITHUB_ENV}"
+          echo "BUILD_ROOT=${BUILD_ROOT}" >> "${GITHUB_ENV}"
 
       - name: Build Global Workflow
         shell: bash
@@ -113,12 +127,20 @@ jobs:
       - name: Define paths
         shell: bash
         run: |
-          PR_DIR=${{ env.PR_ROOT }}/${{ inputs.run_id }}
-          BUILD_ROOT=${PR_DIR}/global-workflow
+          CI_RUN_ROOT="${CI_RUN_ROOT#"${CI_RUN_ROOT%%[![:space:]]*}"}"
+          CI_RUN_ROOT="${CI_RUN_ROOT%"${CI_RUN_ROOT##*[![:space:]]}"}"
+          [[ "${CI_RUN_ROOT}" == /* && "${CI_RUN_ROOT}" != *$'\n'* && "${CI_RUN_ROOT}" != *$'\r'* ]] || {
+            echo "::error::CI_RUN_ROOT must be an absolute path." >&2
+            exit 1
+          }
+          PR_DIR="${CI_RUN_ROOT}/PR_${PR_NUMBER}/${RUN_ID}"
+          BUILD_ROOT="${PR_DIR}/global-workflow"
           RUNTESTS="${PR_DIR}/RUNTESTS"
-          echo "PR_DIR=${PR_DIR}" >> $GITHUB_ENV
-          echo "BUILD_ROOT=${BUILD_ROOT}" >> $GITHUB_ENV
-          echo "RUNTESTS=${RUNTESTS}" >> $GITHUB_ENV
+          {
+            echo "PR_DIR=${PR_DIR}"
+            echo "BUILD_ROOT=${BUILD_ROOT}"
+            echo "RUNTESTS=${RUNTESTS}"
+          } >> "${GITHUB_ENV}"
 
       - name: Generate experiments
         shell: bash
@@ -146,4 +168,10 @@ jobs:
       - name: Cleanup up PR directory
         shell: bash
         run: |
-          rm -rf "${{ env.PR_ROOT }}"
+          CI_RUN_ROOT="${CI_RUN_ROOT#"${CI_RUN_ROOT%%[![:space:]]*}"}"
+          CI_RUN_ROOT="${CI_RUN_ROOT%"${CI_RUN_ROOT##*[![:space:]]}"}"
+          [[ "${CI_RUN_ROOT}" == /* && "${CI_RUN_ROOT}" != *$'\n'* && "${CI_RUN_ROOT}" != *$'\r'* ]] || {
+            echo "::error::CI_RUN_ROOT must be an absolute path." >&2
+            exit 1
+          }
+          rm -rf "${CI_RUN_ROOT}/PR_${PR_NUMBER}"
