@@ -1,42 +1,37 @@
 [submodule "sorc/ufs_model.fd"]
   path = sorc/ufs_model.fd
-  url = https://github.com/ufs-community/ufs-weather-model
-  branch = production/GFS.v17
+  url = https://github.com/AntonMFernando-NOAA/ufs-weather-model
+  branch = update_nimbus_path
   ignore = dirty
 [submodule "sorc/wxflow"]
   path = sorc/wxflow
   url = https://github.com/NOAA-EMC/wxflow
 [submodule "sorc/gfs_utils.fd"]
   path = sorc/gfs_utils.fd
-  url = https://github.com/NOAA-EMC/gfs-utils.git
-  #branch = production/GFS.v17.0.0
-  branch = feature/v17_nimbus
+  url = https://github.com/AntonMFernando-NOAA/gfs-utils.git
+  branch = nimbus_path_update
 [submodule "sorc/ufs_utils.fd"]
   path = sorc/ufs_utils.fd
-  url = https://github.com/ufs-community/UFS_UTILS.git
-  branch = production/GFS.v17.0.0 
+  url = https://github.com/AntonMFernando-NOAA/UFS_UTILS.git
+  branch = nimbus_update_path
 [submodule "sorc/verif-global.fd"]
   path = sorc/verif-global.fd
   url = https://github.com/NOAA-EMC/EMC_verif-global.git
   branch = release/gfs.v17
 [submodule "sorc/gsi_enkf.fd"]
   path = sorc/gsi_enkf.fd
-  url = https://github.com/NOAA-EMC/GSI.git
-  #branch = release/gfsda.v17
-  branch = feature/v17_nimbus
+  url = https://github.com/AntonMFernando-NOAA/GSI-ENKF.git
+  branch = update_nimbus_path
 [submodule "sorc/gdas.cd"]
   path = sorc/gdas.cd
-  url = https://github.com/NOAA-EMC/GDASApp.git
-  branch = feature/v17_nimbus
-  #branch = release/gfs.v17
+  url = https://github.com/AntonMFernando-NOAA/GDASApp.git
+  branch = update_nimbus_path
   ignore = dirty
 [submodule "sorc/gsi_utils.fd"]
   path = sorc/gsi_utils.fd
-  url = https://github.com/NOAA-EMC/GSI-Utils.git
-  #branch = production/GFS.v17.0.0
-  branch = feature/v17_nimbus
+  url = https://github.com/AntonMFernando-NOAA/GSI-Utils.git
+  branch = nimbus_path_update
 [submodule "sorc/gsi_monitor.fd"]
   path = sorc/gsi_monitor.fd
-  url = https://github.com/NOAA-EMC/GSI-Monitor.git
-  #branch = release/gfs.v17
-  branch = feature/v17_nimbus
+  url = https://github.com/AntonMFernando-NOAA/GSI-Monitor.git
+  branch = nimbus_update_path
