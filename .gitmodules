@@ -9,7 +9,7 @@
 [submodule "sorc/gfs_utils.fd"]
   path = sorc/gfs_utils.fd
   url = https://github.com/AntonMFernando-NOAA/gfs-utils.git
-  branch = nimbus_path_update0
+  branch = nimbus_path_update
 [submodule "sorc/ufs_utils.fd"]
   path = sorc/ufs_utils.fd
   url = https://github.com/AntonMFernando-NOAA/UFS_UTILS.git
