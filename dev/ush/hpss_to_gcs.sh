@@ -72,20 +72,78 @@ EOF
         exit 1
     fi
 
-    if [[ "${REMOVE_STAGED}" == "YES" ]]; then
-      rm -f "${name}"
-      echo "Removed staged copy ${name}"
-    fi
-  done <<< "${HPSS_TARS}"
+    mkdir -p "${STAGING}" || fail "cannot create ${STAGING}"
+    cd "${STAGING}" || fail "cannot cd to ${STAGING}"
 
-  gcloud storage ls -l "${dest}/"
-  echo "ALL TRANSFERS DONE"
+    local dest="${BUCKET}"
+    if [[ -n "${PREFIX}" ]]; then
+        dest="${BUCKET}/${PREFIX}"
+    fi
+
+    local hpss_dir hpss_list entry
+    while read -r hpss_dir; do
+        [[ -n "${hpss_dir}" ]] || continue
+        command -v hsi > /dev/null 2>&1 || fail "hsi not found; HPSS access is required"
+        echo "Listing HPSS tar files in ${hpss_dir}"
+        hpss_list=$(hsi -q "ls -1 ${hpss_dir}" 2>&1) ||
+            fail "cannot list HPSS directory ${hpss_dir}"
+        while read -r entry; do
+            [[ -n "${entry}" ]] || continue
+            entry=$(basename "${entry}" | tr -d '\r')
+            [[ "${entry}" == *.tar ]] || continue
+            HPSS_TARS+="${hpss_dir}/${entry}"$'\n'
+        done <<< "$(printf '%s\n' "${hpss_list}" | awk '{print $NF}' | sort -u)"
+    done <<< "${HPSS_DIRS}"
+
+    [[ -n "${HPSS_TARS}" ]] ||
+        fail "no .tar files were found in the requested -H or -F inputs"
+
+    local hpss_tar name local_crc remote_crc
+    while read -r hpss_tar; do
+        [[ -n "${hpss_tar}" ]] || continue
+        name=$(basename "${hpss_tar}")
+
+        if [[ -s "${name}" ]]; then
+            echo "Staged copy exists, skipping HPSS download: ${name}"
+        else
+            echo "Downloading ${hpss_tar} from HPSS"
+            command -v hsi > /dev/null 2>&1 || fail "hsi not found; HPSS access is required"
+            if ! hsi -q "get ${name}.partial : ${hpss_tar}"; then
+                rm -f "${name}.partial"
+                fail "hsi get failed for ${hpss_tar}"
+            fi
+            mv "${name}.partial" "${name}" || fail "cannot rename ${name}.partial"
+        fi
+        ls -l "${name}"
+
+        echo "Uploading ${name} to ${dest}/"
+        gcloud storage cp "${name}" "${dest}/${name}" ||
+            fail "upload failed for ${name}"
+        echo "TRANSFER COMPLETE: ${name} -> ${dest}/${name}"
+
+        local_crc=$(gcloud storage hash "${name}" 2> /dev/null | grep -i 'crc32c_hash' | head -n 1 | awk '{print $NF}')
+        remote_crc=$(gcloud storage hash "${dest}/${name}" 2> /dev/null | grep -i 'crc32c_hash' | head -n 1 | awk '{print $NF}')
+        echo "local  crc32c: ${local_crc}"
+        echo "remote crc32c: ${remote_crc}"
+        if [[ -z "${local_crc}" || "${local_crc}" != "${remote_crc}" ]]; then
+            fail "checksum comparison failed for ${name}"
+        fi
+        echo "VERIFIED ${name}"
+
+        if [[ "${REMOVE_STAGED}" == "YES" ]]; then
+            rm -f "${name}"
+            echo "Removed staged copy ${name}"
+        fi
+    done <<< "${HPSS_TARS}"
+
+    gcloud storage ls -l "${dest}/"
+    echo "ALL TRANSFERS DONE"
 }
 
 # Inside the Slurm job: settings arrive through the environment
 if [[ "${HPSS2GCS_IN_JOB:-NO}" == "YES" ]]; then
-  run_transfer
-  exit $?
+    run_transfer
+    exit $?
 fi
 
 ACCOUNT="fv3-cpu"
@@ -105,34 +163,37 @@ HPSS_TARS=""
 HPSS_DIRS=""
 
 while getopts "A:p:q:t:H:F:b:d:s:g:j:rLnh" opt; do
-  case "${opt}" in
-    A) ACCOUNT="${OPTARG}" ;;
-    p) PARTITION="${OPTARG}" ;;
-    q) QOS="${OPTARG}" ;;
-    t) WALLTIME="${OPTARG}" ;;
-    H) HPSS_TARS+="${OPTARG}"$'\n' ;;
-    F) HPSS_DIRS+="${OPTARG%/}"$'\n' ;;
-    b) BUCKET="${OPTARG%/}" ;;
-    d) PREFIX="${OPTARG#/}"; PREFIX="${PREFIX%/}" ;;
-    s) STAGING="${OPTARG}" ;;
-    g) SDK_DIR="${OPTARG}" ;;
-    j) GCP_PROJECT="${OPTARG}" ;;
-    r) REMOVE_STAGED="YES" ;;
-    L) RUN_LOCAL="YES" ;;
-    n) DRY_RUN="YES" ;;
-    h)
-      usage
-      exit 0
-      ;;
-    *)
-      usage >&2
-      exit 1
-      ;;
-  esac
+    case "${opt}" in
+        A) ACCOUNT="${OPTARG}" ;;
+        p) PARTITION="${OPTARG}" ;;
+        q) QOS="${OPTARG}" ;;
+        t) WALLTIME="${OPTARG}" ;;
+        H) HPSS_TARS+="${OPTARG}"$'\n' ;;
+        F) HPSS_DIRS+="${OPTARG%/}"$'\n' ;;
+        b) BUCKET="${OPTARG%/}" ;;
+        d)
+            PREFIX="${OPTARG#/}"
+            PREFIX="${PREFIX%/}"
+            ;;
+        s) STAGING="${OPTARG}" ;;
+        g) SDK_DIR="${OPTARG}" ;;
+        j) GCP_PROJECT="${OPTARG}" ;;
+        r) REMOVE_STAGED="YES" ;;
+        L) RUN_LOCAL="YES" ;;
+        n) DRY_RUN="YES" ;;
+        h)
+            usage
+            exit 0
+            ;;
+        *)
+            usage >&2
+            exit 1
+            ;;
+    esac
 done
 
 [[ -n "${HPSS_TARS}" || -n "${HPSS_DIRS}" ]] ||
-  fail "at least one -H HPSS_TAR or -F HPSS_DIRECTORY is required"
+    fail "at least one -H HPSS_TAR or -F HPSS_DIRECTORY is required"
 [[ "${BUCKET}" == gs://* ]] || fail "-b must be a gs:// bucket URL"
 if [[ "${RUN_LOCAL}" == "NO" ]]; then
     [[ -n "${ACCOUNT}" ]] || fail "-A ACCOUNT cannot be empty"
