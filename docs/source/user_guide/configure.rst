@@ -206,3 +206,49 @@ the ``"ocean_model"`` and ``"ocean_model_z"`` lines.
 the variables above. Also note that, by default ``MOM_layout`` is not read by MOM6:
 it opens only the files listed in ``parameter_filename`` in ``&MOM_input_nml``, which includes only
 ``MOM_input`` and ``MOM_override`` by default.
+
+.. _ufs_tracing:
+
+^^^^^^^^^^^^
+UFS tracing
+^^^^^^^^^^^^
+
+UFS tracing records a performance trace of the UFS model, which is useful for load balancing
+and for diagnosing performance regressions. It is chosen when the UFS model is built, not when
+the experiment is set up, and is off by default. Pass ``-t`` to ``build_all.sh`` to build the
+UFS model with tracing enabled (``-DUFS_TRACING=ON``)::
+
+  cd sorc
+  ./build_all.sh -t gfs
+
+The flag is only applied to the UFS model build, so every other component is built
+as usual. It can also be passed directly to ``build_ufs.sh``. At runtime the model
+then writes one ``ufs_trace_*.trace`` file per rank in the forecast ``$DATA``
+directory. At the end of the forecast job these are merged into a single trace
+with ``ush/ufs_combine_traces.sh`` (a link created by ``link_workflow.sh`` to the
+script of the same purpose in ``ufs-weather-model``) and copied to
+``${COMOUT_ATMOS_HISTORY}/ufs.trace``. If the model was built without tracing, no
+per-rank files exist and the step is skipped. Failing to combine the traces only
+produces a warning; the forecast job does not fail.
+
+.. _esmf_profile:
+
+^^^^^^^^^^^^^^^^
+ESMF profile
+^^^^^^^^^^^^^^^^
+
+The ESMF runtime performance summary is independent of UFS tracing and does not require
+a special build. It is chosen per experiment with the ``esmf_profile`` setting in
+``config.fcst`` and defaults to ``".false."``. When it is ``".true."`` the summary is
+written as ``ESMF_Profile.summary`` and copied to ``${COMOUT_ATMOS_HISTORY}``.
+
+Set it in the YAML passed to ``setup_expt.py --yaml``, under the ``fcst`` section
+(see below example). As with the other overrides in this guide, that YAML must
+include the defaults for your system with ``!INC``::
+
+  defaults:
+    !INC {{ HOMEglobal }}/dev/parm/config/<system>/yaml/defaults.yaml
+  fcst:
+    esmf_profile: ".true."
+
+Here ``<system>`` is one of ``gfs``, ``gefs``, ``sfs`` or ``gcafs``.
