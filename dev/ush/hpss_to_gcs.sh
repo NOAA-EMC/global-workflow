@@ -39,8 +39,8 @@ usage() {
 }
 
 fail() {
-  echo "ERROR: $*" >&2
-  exit 1
+    echo "ERROR: $*" >&2
+    exit 1
 }
 
 run_transfer() {
