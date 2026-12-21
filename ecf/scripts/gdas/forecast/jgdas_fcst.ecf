@@ -4,8 +4,9 @@
 #SBATCH --partition=%QUEUE%
 #SBATCH --account=%PROJ%-%PROJENVIR%
 #SBATCH --time=01:50:00
-#SBATCH --nodes=95
-#SBATCH --ntasks-per-node=128
+#SBATCH --nodes=26
+#SBATCH --partition=compute-c1b
+#SBATCH --ntasks-per-node=188
 #SBATCH --cpus-per-task=1
 #SBATCH --exclusive
 
