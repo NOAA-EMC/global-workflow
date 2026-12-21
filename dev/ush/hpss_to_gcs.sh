@@ -69,50 +69,7 @@ Check all of these:
   4. Confirm the bucket exists and the bucket name is correct.
   5. Confirm the compute node can read ${HOME}/.config/gcloud and reach GCS.
 EOF
-    exit 1
-  fi
-
-  mkdir -p "${STAGING}" || fail "cannot create ${STAGING}"
-  cd "${STAGING}" || fail "cannot cd to ${STAGING}"
-
-  local dest="${BUCKET}"
-  if [[ -n "${PREFIX}" ]]; then
-    dest="${BUCKET}/${PREFIX}"
-  fi
-
-  local hpss_dir hpss_list entry
-  while read -r hpss_dir; do
-    [[ -n "${hpss_dir}" ]] || continue
-    command -v hsi > /dev/null 2>&1 || fail "hsi not found; HPSS access is required"
-    echo "Listing HPSS tar files in ${hpss_dir}"
-    hpss_list=$(hsi -q "ls -1 ${hpss_dir}" 2>&1) ||
-      fail "cannot list HPSS directory ${hpss_dir}"
-    while read -r entry; do
-      [[ -n "${entry}" ]] || continue
-      entry=$(basename "${entry}" | tr -d '\r')
-      [[ "${entry}" == *.tar ]] || continue
-      HPSS_TARS+="${hpss_dir}/${entry}"$'\n'
-    done <<< "$(printf '%s\n' "${hpss_list}" | awk '{print $NF}' | sort -u)"
-  done <<< "${HPSS_DIRS}"
-
-  [[ -n "${HPSS_TARS}" ]] ||
-    fail "no .tar files were found in the requested -H or -F inputs"
-
-  local hpss_tar name local_crc remote_crc
-  while read -r hpss_tar; do
-    [[ -n "${hpss_tar}" ]] || continue
-    name=$(basename "${hpss_tar}")
-
-    if [[ -s "${name}" ]]; then
-      echo "Staged copy exists, skipping HPSS download: ${name}"
-    else
-      echo "Downloading ${hpss_tar} from HPSS"
-      command -v hsi > /dev/null 2>&1 || fail "hsi not found; HPSS access is required"
-      if ! hsi -q "get ${name}.partial : ${hpss_tar}"; then
-        rm -f "${name}.partial"
-        fail "hsi get failed for ${hpss_tar}"
-      fi
-      mv "${name}.partial" "${name}" || fail "cannot rename ${name}.partial"
+        exit 1
     fi
     ls -l "${name}"
 
