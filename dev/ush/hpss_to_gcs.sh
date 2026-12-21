@@ -135,8 +135,8 @@ done
   fail "at least one -H HPSS_TAR or -F HPSS_DIRECTORY is required"
 [[ "${BUCKET}" == gs://* ]] || fail "-b must be a gs:// bucket URL"
 if [[ "${RUN_LOCAL}" == "NO" ]]; then
-  [[ -n "${ACCOUNT}" ]] || fail "-A ACCOUNT cannot be empty"
-  [[ -n "${PARTITION}" ]] || fail "-p PARTITION cannot be empty"
+    [[ -n "${ACCOUNT}" ]] || fail "-A ACCOUNT cannot be empty"
+    [[ -n "${PARTITION}" ]] || fail "-p PARTITION cannot be empty"
 fi
 
 export HPSS2GCS_IN_JOB="YES"
