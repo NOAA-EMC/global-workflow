@@ -13,7 +13,6 @@ end
 load("gw_run.common")
 
 load(pathJoin("hpss", (os.getenv("hpss_ver") or "None")))
-load(pathJoin("gempak", (os.getenv("gempak_ver") or "None")))
 load(pathJoin("perl", (os.getenv("perl_ver") or "None")))
 
 -- Point to the wgrib2 executable with ipolates

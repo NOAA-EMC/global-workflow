@@ -141,6 +141,7 @@ ERROR() {
   fi
   #To send email about failure, uncomment next line and update email list:
 #echo "${ECF_NAME} log file: ${ECF_JOBOUT}" | mail -s "GFSv17 ecflow realtime job failure: ${ECF_NAME}" ${USER}@noaa.gov
+  echo "${ECF_NAME} log file: ${ECF_JOBOUT}" | mail -s "GFSv17 ecflow realtime job failure: ${ECF_NAME}" jessica.meixner@noaa.gov ruiyu.sun@noaa.gov travis.j.elless@noaa.gov catherine.thomas@noaa.gov
   ecflow_client --abort="$msg"
   echo $msg
   if [[ " ops.prod ops.para " =~ " $(whoami) " ]]; then

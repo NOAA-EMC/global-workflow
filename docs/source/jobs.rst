@@ -22,7 +22,7 @@ An experimental run is different from operations in the following ways:
 
   - cleanup (cleanup)
 
-Downstream jobs (e.g. awips, gempak, etc.) are not included in the diagram. Those jobs are not normally run in developmental tests.
+Downstream jobs (e.g. awips, etc.) are not included in the diagram. Those jobs are not normally run in developmental tests.
 
 =============================
 Jobs in the GFS Configuration

@@ -170,7 +170,6 @@ In versions/run.ver the following are changed
 * cray_mpich_ver=8.1.19
 * cray_pals_ver=1.3.2
 * python_ver=3.12.0
-* gempak_ver=7.15.1
 * hdf5_ver=1.14.0
 * netcdf_ver=4.9.2
 * esmf_ver=8.8.0
@@ -191,6 +190,7 @@ In versions/run.ver the following are removed
 * radarl2_ver=v1.2 
 * cmdaccel_ver=1.1 
 * rtofs_ver=v2.5
+* gempak_ver=7.15.1
 
 In versions/run.ver the following are added:
 * gw_ve_ver=17.0

@@ -33,8 +33,8 @@ class Tasks:
                    'metp', 'fit2obs', 'extractvars',
                    'tracker', 'genesis', 'genesis_fsu',
                    'postsnd', 'awips', 'awips_20km_1p0deg', 'fbwind', 'npoess',
-                   'gempak', 'gempakmetancdc', 'gempakpgrb2spec', 'npoess_pgrb2_0p25deg',
-                   'waveawipsbulls', 'waveawipsgridded', 'wavegempak', 'waveinit',
+                   'npoess_pgrb2_0p25deg',
+                   'waveawipsbulls', 'waveawipsgridded', 'waveinit',
                    'wavepostbndpnt', 'wavepostbndpntbll', 'wavepostpnt', 'wavepostgridded', 'waveprep', 'wave_stat', 'wave_stat_pnt']
 
     def __init__(self, app_config: AppConfig, run: str) -> None:

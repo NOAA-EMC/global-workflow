@@ -31,7 +31,6 @@ _COM_BASE_SUBPATHS: Dict[str, str] = {
     'ATMOS_GRIB': 'products/atmos/grib2',
     'ATMOS_GRIB_GRID': 'products/atmos/grib2/${GRID}',
     'ATMOS_BUFR': 'products/atmos/bufr',
-    'ATMOS_GEMPAK': 'products/atmos/gempak/${GRID}',
     'ATMOS_GENESIS': 'products/atmos/cyclone/genesis_vital',
     'ATMOS_TRACK': 'products/atmos/cyclone/tracks',
     'ATMOS_GOES': 'products/atmos/goes_sim',
@@ -48,7 +47,6 @@ _COM_BASE_SUBPATHS: Dict[str, str] = {
     'WAVE_GRID': 'products/wave/gridded',
     'WAVE_GRID_RES': 'products/wave/gridded/${GRDRESNAME}',
     'WAVE_STATION': 'products/wave/station',
-    'WAVE_GEMPAK': 'products/wave/gempak',
     'WAVE_WMO': 'products/wave/wmo',
 
     'OCEAN_HISTORY': 'model/ocean/history',

@@ -31,8 +31,6 @@ _COMROOT_/gfs/_SHORTVER_/gfs._PDY_/
 + /??/wave/gridded/*
 + /??/wave/station/
 + /??/wave/station/*
-+ /??/wave/gempak/
-+ /??/wave/gempak/*
 - *
 B 100
 
@@ -43,8 +41,6 @@ _COMROOT_/gfs/_SHORTVER_/gfs._PDYm1_/
 + /??/wave/gridded/*
 + /??/wave/station/
 + /??/wave/station/*
-+ /??/wave/gempak/
-+ /??/wave/gempak/*
 - *
 B 100
 
