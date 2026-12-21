@@ -44,7 +44,6 @@ module load netcdf-c/${netcdf_c_ver}
 module load netcdf-fortran/${netcdf_fortran_ver}
 module load grib-util/${grib_util_ver}
 module load wgrib2/${wgrib2_ver}
-module load gempak/${gempak_ver}
 # TODO: cfp is not available on Nimbus; use Slurm MPMD (multi-prog) instead
 # module load cfp/${cfp_ver}
 module load libjpeg/${libjpeg_ver}

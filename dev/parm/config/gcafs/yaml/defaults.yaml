@@ -9,7 +9,6 @@ base:
   DO_MERGENSST: "NO"
   DO_GOES: "NO"
   DO_BUFRSND: "NO"
-  DO_GEMPAK: "NO"
   DO_AWIPS: "NO"
   DO_NPOESS: "NO"
   DO_TRACKER: "NO"

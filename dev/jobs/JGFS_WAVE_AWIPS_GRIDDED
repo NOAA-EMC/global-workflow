@@ -25,13 +25,13 @@ declare -rx COMOUT_WAVE_WMO="${COMOUT}/${RUN}.${PDY}/${cyc}/products/wave/wmo"
 
 mkdir -p "${COMOUT_WAVE_WMO}"
 
-if [[ -n "${GEMPAK_GRIDS}" ]]; then
-    for grdID in ${GEMPAK_GRIDS}; do
+if [[ -n "${GRIDS}" ]]; then
+    for grdID in ${GRIDS}; do
         process_grdID "${grdID}"
         declare -rx "COMIN_WAVE_GRID_${GRDREGION}_${GRDRES}"="${COMIN}/${RUN}.${PDY}/${cyc}/products/wave/gridded/${grdNAME}"
     done
 else
-    echo "GEMPAK_GRIDS are empty. No grids to process."
+    echo "GRIDS are empty. No grids to process."
 fi
 
 ###################################

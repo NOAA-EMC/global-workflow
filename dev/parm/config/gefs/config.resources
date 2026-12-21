@@ -291,14 +291,6 @@ case ${step} in
     export memory="10GB"
     ;;
 
-  "gempak")
-    export walltime="00:30:00"
-    export ntasks=1
-    export tasks_per_node=1
-    export threads_per_task=1
-    export memory="2GB"
-    ;;
-
   "extractvars")
     export walltime="00:30:00"
     export ntasks=1

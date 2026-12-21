@@ -12,15 +12,22 @@ export CLEANUP_COM="YES"   # NO=retain ROTDIR.  YES default in cleanup.sh
 # RUN-based cleanup variables
 # Keep all files newer than SELECTIVE_CLEANUP_MIN hours 
 # Selectively remove files between SELECTIVE_CLEANUP_MAX and SELECTIVE_CLEANUP_MIN hours old, based on exclude_string
+<<<<<<< HEAD
 # Remove all GEMPAK files older than GEMPAK_CLEANUP hours if DO_GEMPAK is set to YES and only for RUN==gfs
 # Remove **all** files and directories older than max(SELECTIVE_CLEANUP_MAX, GEMPAK_CLEANUP, RTOFS_CLEANUP)
+=======
+# Remove **all** files and directories older than max(SELECTIVE_CLEANUP_MAX, RTOFS_CLEANUP)
+>>>>>>> origin/dev/gfs.v17
 
 # RTOFS-specific variables (runs every RUN)
 # Remove all RTOFS files older than RTOFS_CLEANUP hours
 
 export SELECTIVE_CLEANUP_MAX=144
 export SELECTIVE_CLEANUP_MIN=24
+<<<<<<< HEAD
 export GEMPAK_CLEANUP=240
+=======
+>>>>>>> origin/dev/gfs.v17
 export RTOFS_CLEANUP=24
 if [[ ${SELECTIVE_CLEANUP_MIN} -gt ${SELECTIVE_CLEANUP_MAX} ]]; then
     echo "FATAL ERROR: Invalid selective cleanup times: "
@@ -28,6 +35,7 @@ if [[ ${SELECTIVE_CLEANUP_MIN} -gt ${SELECTIVE_CLEANUP_MAX} ]]; then
     exit 1
 fi
 
+<<<<<<< HEAD
 # GEMPAK_CLEANUP must not be less than SELECTIVE_CLEANUP_MIN, which acts as the starting point for cleanup
 if [[ "${DO_GEMPAK}" == "YES" && ${GEMPAK_CLEANUP} -lt ${SELECTIVE_CLEANUP_MIN} ]]; then
     echo "FATAL ERROR: Invalid GEMPAK cleanup time: "
@@ -35,6 +43,8 @@ if [[ "${DO_GEMPAK}" == "YES" && ${GEMPAK_CLEANUP} -lt ${SELECTIVE_CLEANUP_MIN} 
     exit 2
 fi
 
+=======
+>>>>>>> origin/dev/gfs.v17
 # Specify the list of files to exclude from the first stage of cleanup
 # Because arrays cannot be exported, list is a single string of comma-
 # separated values. This string is split to form an array at runtime.

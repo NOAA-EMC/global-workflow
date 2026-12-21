@@ -80,9 +80,6 @@ class GEFSAppConfig(AppConfig):
         if options['do_bufrsnd']:
             configs += ['postsnd']
 
-        if options['do_gempak']:
-            configs += ['gempak']
-
         if options['nens'] > 0:
             configs += ['efcs', 'atmos_ensstat']
             if options['do_awips']:
@@ -162,9 +159,6 @@ class GEFSAppConfig(AppConfig):
 
         if options['do_bufrsnd']:
             tasks += ['postsnd']
-
-        if options['do_gempak']:
-            tasks += ['gempak']
 
         if options['nens'] > 0:
             tasks += ['atmos_ensstat']

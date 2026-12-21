@@ -113,19 +113,6 @@ suites:
                 jgfs_atmos_awips_f( 3,27,6 ):
                   edits:
                     TRDRUN: 'NO'
-            gempak:
-              tasks:
-                jgfs_atmos_gempak:
-                  triggers:
-                  - task: jgfs_atmos_analysis
-                jgfs_atmos_npoess_pgrb2_0p25deg:
-                  triggers:
-                  - task: jgfs_atmos_post_anl
-                    state: active
-                  - task: jgfs_atmos_post_anl
-                jgfs_atmos_pgrb2_spec_gempak:
-                  triggers:
-                  - task: jgfs_atmos_npoess_pgrb2_0p5deg
             verf:
               tasks:
                 jgfs_atmos_vminmon:
@@ -169,13 +156,6 @@ suites:
                   triggers:
                   - task: jgfs_wave_postpnt
                   - task: jgfs_wave_post_gridded
-            gempak:
-              tasks:
-                jgfs_wave_gempak:
-                  triggers:
-                  - task: jgfs_wave_post_gridded
-                    state: [active, complete]
-                    operand: or
       gdas:
         edits:
           RUN: 'gdas'
@@ -246,14 +226,6 @@ suites:
                 triggers:
                 - task: jgdas_forecast
                 #- task: forecast
-          gempak:
-            tasks:
-              jgdas_atmos_gempak:
-                triggers:
-                - task: jgdas_forecast
-              jgdas_atmos_gempak_meta_ncdc:
-                triggers:
-                - task: jgdas_atmos_gempak
           verf:
             tasks:
               jgdas_atmos_vminmon:

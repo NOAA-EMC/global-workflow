@@ -29,7 +29,6 @@ export FIXgdas="${FIXglobal}/gdas"
 
 # This block might be needed for development archiving but not for production
 export DO_BUFRSND="YES"         # BUFR sounding products
-export DO_GEMPAK="YES"           # GEMPAK products
 
 # Experiment mode (cycled or forecast-only)
 export MODE="cycled" # cycled/forecast-only
@@ -199,11 +198,6 @@ export FHMAX_HF_WAV=$(( FHMAX_HF_WAV > FHMAX_WAV_GFS ? FHMAX_WAV_GFS : FHMAX_HF_
 # Ocean and ice output and frequency
 export FHOUT_OCN_GFS=6
 export FHOUT_ICE_GFS=6
-
-export ILPOST=${FHOUT_HF_GFS}           # gempak output frequency up to F120
-if (( FHMAX_HF_GFS < 120 )); then
-    export ILPOST=${FHOUT_GFS}
-fi
 
 # Limit bounds of goes processing
 export FHMAX_GOES=180
