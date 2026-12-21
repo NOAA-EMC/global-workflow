@@ -143,8 +143,8 @@ export HPSS2GCS_IN_JOB="YES"
 export HPSS_TARS HPSS_DIRS BUCKET PREFIX STAGING SDK_DIR GCP_PROJECT REMOVE_STAGED
 
 if [[ "${RUN_LOCAL}" == "YES" ]]; then
-  run_transfer
-  exit $?
+    run_transfer
+    exit $?
 fi
 
 mkdir -p "${LOG_DIR}" || fail "cannot create log directory ${LOG_DIR}"
