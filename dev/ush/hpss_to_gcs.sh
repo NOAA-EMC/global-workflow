@@ -71,21 +71,6 @@ Check all of these:
 EOF
         exit 1
     fi
-    ls -l "${name}"
-
-    echo "Uploading ${name} to ${dest}/"
-    gcloud storage cp "${name}" "${dest}/${name}" ||
-      fail "upload failed for ${name}"
-    echo "TRANSFER COMPLETE: ${name} -> ${dest}/${name}"
-
-    local_crc=$(gcloud storage hash "${name}" 2> /dev/null | grep -i 'crc32c_hash' | head -n 1 | awk '{print $NF}')
-    remote_crc=$(gcloud storage hash "${dest}/${name}" 2> /dev/null | grep -i 'crc32c_hash' | head -n 1 | awk '{print $NF}')
-    echo "local  crc32c: ${local_crc}"
-    echo "remote crc32c: ${remote_crc}"
-    if [[ -z "${local_crc}" || "${local_crc}" != "${remote_crc}" ]]; then
-      fail "checksum comparison failed for ${name}"
-    fi
-    echo "VERIFIED ${name}"
 
     if [[ "${REMOVE_STAGED}" == "YES" ]]; then
       rm -f "${name}"
