@@ -163,8 +163,8 @@ fi
 sbatch_cmd+=("$(readlink -f "${BASH_SOURCE[0]}")")
 
 if [[ "${DRY_RUN}" == "YES" ]]; then
-  echo "${sbatch_cmd[*]}"
-  exit 0
+    echo "${sbatch_cmd[*]}"
+    exit 0
 fi
 
 mkdir -p "${STAGING}" || fail "cannot create ${STAGING}"
