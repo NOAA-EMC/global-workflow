@@ -150,13 +150,13 @@ fi
 mkdir -p "${LOG_DIR}" || fail "cannot create log directory ${LOG_DIR}"
 
 sbatch_cmd=(sbatch --parsable
-  --job-name=hpss_to_gcs
-  --account="${ACCOUNT}"
-  --partition="${PARTITION}"
-  --nodes=1 --ntasks=1
-  --time="${WALLTIME}"
-  --output="${LOG_DIR}/hpss_to_gcs.%j.out"
-  --export=ALL)
+    --job-name=hpss_to_gcs
+    --account="${ACCOUNT}"
+    --partition="${PARTITION}"
+    --nodes=1 --ntasks=1
+    --time="${WALLTIME}"
+    --output="${LOG_DIR}/hpss_to_gcs.%j.out"
+    --export=ALL)
 if [[ -n "${QOS}" ]]; then
   sbatch_cmd+=(--qos="${QOS}")
 fi
