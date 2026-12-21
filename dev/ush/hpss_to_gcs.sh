@@ -44,23 +44,23 @@ fail() {
 }
 
 run_transfer() {
-  if ! command -v gcloud > /dev/null 2>&1 && [[ -f "${SDK_DIR}/path.bash.inc" ]]; then
-    # shellcheck disable=SC1091
-    source "${SDK_DIR}/path.bash.inc"
-  fi
-  command -v gcloud > /dev/null 2>&1 || fail "gcloud not found; check -g (${SDK_DIR})"
+    if ! command -v gcloud > /dev/null 2>&1 && [[ -f "${SDK_DIR}/path.bash.inc" ]]; then
+        # shellcheck disable=SC1091
+        source "${SDK_DIR}/path.bash.inc"
+    fi
+    command -v gcloud > /dev/null 2>&1 || fail "gcloud not found; check -g (${SDK_DIR})"
 
-  if [[ -n "${GCP_PROJECT}" ]]; then
-    export CLOUDSDK_CORE_PROJECT="${GCP_PROJECT}"
-  fi
+    if [[ -n "${GCP_PROJECT}" ]]; then
+        export CLOUDSDK_CORE_PROJECT="${GCP_PROJECT}"
+    fi
 
-  echo "GCP configuration:"
-  gcloud auth list --filter=status:ACTIVE --format="value(account)" 2>&1 || true
-  gcloud config get-value project 2>&1 || true
+    echo "GCP configuration:"
+    gcloud auth list --filter=status:ACTIVE --format="value(account)" 2>&1 || true
+    gcloud config get-value project 2>&1 || true
 
-  echo "Checking ${BUCKET}"
-  if ! gcloud storage ls "${BUCKET}" 2>&1; then
-    cat >&2 <<'EOF'
+    echo "Checking ${BUCKET}"
+    if ! gcloud storage ls "${BUCKET}" 2>&1; then
+        cat >&2 << 'EOF'
 ERROR: cannot access the GCS bucket.
 Check all of these:
   1. Run gcloud auth login --no-launch-browser on the Ursa login node.
