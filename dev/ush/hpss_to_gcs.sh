@@ -35,7 +35,7 @@
 set -u
 
 usage() {
-  sed -n '/^# hpss_to_gcs.sh/,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//; s/^#$//'
+    sed -n '/^# hpss_to_gcs.sh/,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//; s/^#$//'
 }
 
 fail() {
