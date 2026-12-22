@@ -1,7 +1,7 @@
 [submodule "sorc/ufs_model.fd"]
   path = sorc/ufs_model.fd
   url = https://github.com/AntonMFernando-NOAA/ufs-weather-model
-  branch = update_nimbus_path
+  branch = nimbus_update_path
   ignore = dirty
 [submodule "sorc/wxflow"]
   path = sorc/wxflow
