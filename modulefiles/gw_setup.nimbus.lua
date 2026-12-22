@@ -36,7 +36,7 @@ setenv("prod_util_ROOT", prod_util_root)
 setenv("FSYNC", pathJoin(prod_util_root, "exec/fsync_file"))
 
 -- Temporary Nimbus configuration until Rocoto is provided by the platform stack.
-local rocoto_root="/lfs-c1b/work/alexander_richert/stack/rocoto-80f8ccc"
+local rocoto_root="/lfs-c1b/work/alexander_richert/stack/rocoto-ab948b0"
 prepend_path("PATH", pathJoin(rocoto_root, "bin"))
 
 load(pathJoin("python", python_ver))
