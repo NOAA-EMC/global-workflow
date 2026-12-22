@@ -8,8 +8,8 @@
   url = https://github.com/NOAA-EMC/wxflow
 [submodule "sorc/gfs_utils.fd"]
   path = sorc/gfs_utils.fd
-  url = https://github.com/AntonMFernando-NOAA/gfs-utils.git
-  branch = nimbus_path_update0
+  url = https://github.com/NOAA-EMC/gfs-utils.git
+  branch = production/GFS.v17.0.0
 [submodule "sorc/ufs_utils.fd"]
   path = sorc/ufs_utils.fd
   url = https://github.com/AntonMFernando-NOAA/UFS_UTILS.git
