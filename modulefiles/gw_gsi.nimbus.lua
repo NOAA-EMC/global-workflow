@@ -33,6 +33,19 @@ else
     LmodError("FATAL ERROR gsi_nimbus.oneapi module is not available")
 end
 
+local runtime_lib_dirs = {
+    {root = "openblas_ROOT", libdir = "lib"},
+    {root = "netcdf_fortran_ROOT", libdir = "lib"},
+    {root = "netcdf_c_ROOT", libdir = "lib64"},
+}
+for _, library in ipairs(runtime_lib_dirs) do
+    local root = os.getenv(library.root)
+    if not root or root == "" then
+        LmodError("FATAL ERROR " .. library.root .. " is unset")
+    end
+    prepend_path("LD_LIBRARY_PATH", pathJoin(root, library.libdir))
+end
+
 -- Intel MPI needs libpmix.so (srun --mpi=pmix) or every rank starts as a singleton
 load("pmix/5.0.11")
 load("libfabric/2.6.0")
