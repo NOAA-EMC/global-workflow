@@ -32,12 +32,12 @@ for ((j = 0; j < fhr_inc; j++)); do
     [[ ! -f "${in_hist_file}" ]] && continue
 
     # Outputs in regular lon-lat grids (1p00 and 0p25) on DATA and DATAoutput
-    output_ssh="${DATA}/sfs.SSH.t00z.0p25.f${fhr3}.nc"                     # 0p25 SSH
-    output_sst="${DATA}/sfs.SST.t00z.0p25.f${fhr3}.nc"                     # 0p25 SST
-    output_dt20c="${DATA}/sfs.dt20c.t00z.${grid}.f${fhr3}.nc"              # 1p00 dt20c
-    output_tchp="${DATA}/sfs.TCHP.t00z.${grid}.f${fhr3}.nc"                # 1p00 TCHP
-    output_ocnheat="${DATA}/sfs.ocnheat.t00z.${grid}.f${fhr3}.nc"          # 1p00 ocnheat 
-    temp3d_file="${DATAoutput}/MOM6_OUTPUT/sfs.temp3d.f${fhr3}.nc" 
+    output_ssh="${DATA}/sfs.SSH.t00z.0p25.f${fhr3}.nc"            # 0p25 SSH
+    output_sst="${DATA}/sfs.SST.t00z.0p25.f${fhr3}.nc"            # 0p25 SST
+    output_dt20c="${DATA}/sfs.dt20c.t00z.${grid}.f${fhr3}.nc"     # 1p00 dt20c
+    output_tchp="${DATA}/sfs.TCHP.t00z.${grid}.f${fhr3}.nc"       # 1p00 TCHP
+    output_ocnheat="${DATA}/sfs.ocnheat.t00z.${grid}.f${fhr3}.nc" # 1p00 ocnheat
+    temp3d_file="${DATAoutput}/MOM6_OUTPUT/sfs.temp3d.f${fhr3}.nc"
     temp3d_300m="${DATAoutput}/MOM6_OUTPUT/sfs.temp3d.300m.f${fhr3}.nc"
 
     # 1. Calc OHC/D20/TCHP
