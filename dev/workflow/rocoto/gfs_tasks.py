@@ -1016,7 +1016,6 @@ class GFSTasks(Tasks):
         if self._base.get('DOLETKF_OCN_INC', True):
             dep_dict = {'type': 'task', 'name': f"enkfgdas_marineanlecen"}
             deps.append(rocoto.add_dependency(dep_dict))
-        print(f"DEBUG: deps for marineanlfinal: {deps}")
         dependencies = rocoto.create_dependency(dep_condition='and', dep=deps)
 
         resources = self.get_resource('marineanlfinal')
@@ -3429,6 +3428,10 @@ class GFSTasks(Tasks):
         else:
             dep_dict = {'type': 'task', 'name': f'{self.run}_esfc_gcycle'}
             deps.append(rocoto.add_dependency(dep_dict))
+            ens_run = self.options.get('eupd_cyc', 'gdas').lower()
+            if ens_run in ['gfs', 'both']:
+                dep_dict = {'type': 'metatask', 'name': f'{self.run}_ecmn'}
+                deps.append(rocoto.add_dependency(dep_dict))
         dependencies = rocoto.create_dependency(dep_condition='and', dep=deps)
 
         earcenvars = self.envars.copy()

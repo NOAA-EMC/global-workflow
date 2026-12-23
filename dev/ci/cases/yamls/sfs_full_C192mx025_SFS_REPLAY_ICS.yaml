@@ -9,5 +9,5 @@ base:
   assim_freq: 0
 nsst:
   NST_SPINUP: 0
-
-
+fcst:
+  AGRID_VEL_RST: ".false."

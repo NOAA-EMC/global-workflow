@@ -33,6 +33,7 @@ fcst:
   FHZERO: 6
   TYPE: "hydro"
   MONO: "mono"
+  AGRID_VEL_RST: ".true." 
 nsst:
   NST_SPINUP: 0
 # config.aero has just a system-specific path to add.
