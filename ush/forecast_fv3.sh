@@ -690,7 +690,7 @@ FV3_postdet() {
 
     #============================================================================
     # Determine increment files when doing cold start
-    if [[ "${warm_start}" == ".false." ]] && [[ "${DOIAU_COLDSTART:-NO}" == "NO" ]]; then
+    if [[ "${warm_start}" == ".false." ]] && [[ "${DOIAU_COLDSTART_ATM:-NO}" == "NO" ]]; then
 
         if [[ "${USE_ATM_ENS_PERTURB_FILES:-NO}" == "YES" ]]; then
             if ((MEMBER == 0)); then
@@ -709,7 +709,7 @@ FV3_postdet() {
         fi
 
     # Determine IAU and increment files when doing warm start
-    elif [[ "${warm_start}" == ".true." ]] || [[ "${DOIAU_COLDSTART:-NO}" == "YES" ]]; then
+    elif [[ "${warm_start}" == ".true." ]] || [[ "${DOIAU_COLDSTART_ATM:-NO}" == "YES" ]]; then
 
         #--------------------------------------------------------------------------
         if [[ "${RERUN}" == "YES" ]]; then
@@ -741,11 +741,10 @@ FV3_postdet() {
 EOF
             # Create a array of increment files
             local inc_files inc_file iaufhrs iaufhr
-            if [[ "${DOIAU}" == "YES" || "${DOIAU_COLDSTART:-NO}" == "YES" ]]; then
-                if [[ "${DOIAU_COLDSTART:-NO}" == "YES" ]]; then
+            if [[ "${DOIAU}" == "YES" || "${DOIAU_COLDSTART_ATM:-NO}" == "YES" ]]; then
+                if [[ "${DOIAU_COLDSTART_ATM:-NO}" == "YES" ]]; then
                     IAUFHRS=0,3,6
                     IAU_DELTHRS=6
-                    DO_LAND_IAU=".true."
                 fi
                 # create an array of inc_files for each IAU hour
                 IFS=',' read -ra iaufhrs <<< "${IAUFHRS}"
@@ -810,7 +809,7 @@ EOF
                 fi
             fi
 
-            if [[ "${RUN}" == "enkfgfs" || "${RUN}" == "enkfgdas" ]] || [[ "${DOIAU_COLDSTART:-NO}" == "YES" && ${MEMBER} -gt 0 ]]; then
+            if [[ "${RUN}" == "enkfgfs" || "${RUN}" == "enkfgdas" ]] || [[ "${DOIAU_COLDSTART_ATM:-NO}" == "YES" && ${MEMBER} -gt 0 ]]; then
                 if [[ "${DOENKFONLY_ATM:-NO}" == "YES" ]]; then
                     prefix_atminc=""
                 else

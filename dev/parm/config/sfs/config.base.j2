@@ -99,7 +99,7 @@ export BASE_ENV="${HOMEglobal}/env"
 export SDATE="{{ SDATE }}"
 export EDATE="{{ EDATE }}"
 export EXP_WARM_START="{{ EXP_WARM_START }}"
-export assim_freq=6
+export assim_freq="{{ assim_freq }}"
 export PSLOT="{{ PSLOT }}"
 export EXPDIR="{{ EXPDIR }}/${PSLOT}"
 export ROTDIR="{{ COMROOT }}/${PSLOT}"
@@ -290,7 +290,11 @@ export MEMDIR="mem${ENSMEM}"
 export DO_CA="YES"
 
 export DOIAU="NO"  # While we are not doing IAU, we may want to warm start w/ IAU in the future
-export DOIAU_COLDSTART="{{ DOIAU_COLDSTART }}" #SFS from GFS ICs cold starts with IAU
+export DOIAU_COLDSTART_ATM="{{ DOIAU_COLDSTART_ATM }}" #SFS from GFS or replay ICs cold starts with IAU
+export DOIAU_COLDSTART_OCN="{{ DOIAU_COLDSTART_OCN }}" #SFS from GFS ICs cold starts with IAU, replay does not
+export DOIAU_COLDSTART_ICE="${DOIAU_COLDSTART_ICE}"    #SFS from GFS ICs cold starts with IAU, replay does not
+export DOIAU_COLDSTART_LND="{{ DOIAU_COLDSTART_LND }}" #SFS from GFS ICs cold starts with IAU, replay does not
+export ICE_FROM_ANA="{{ ICE_FROM_ANA }}" #SFS from GFS_3DVAR ICs ice starts from analysis
 
 # Check if cycle is warm starting with IAU
 if [[ "${EXP_WARM_START}" = ".true." ]]; then
@@ -317,7 +321,7 @@ export DO_METP="NO"         # Run METPLUS jobs - set METPLUS settings in config.
 export DO_FIT2OBS="NO"      # Run fit to observations package
 
 # Archiving options
-export DO_ARCHCOM="{{ DO_ARCHCOM}}"    # Tar and archive the COM directories
+export DO_ARCHCOM="{{ DO_ARCHCOM }}"    # Tar and archive the COM directories
 export ARCHCOM_TO="{{ ARCHCOM_TO }}"    # Valid options are hpss, globus_hpss, and local
 
 # Number of regional collectives to create soundings for

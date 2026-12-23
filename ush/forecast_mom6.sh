@@ -54,6 +54,12 @@ MOM6_predet() {
 #override ISO_DATE_STAMPED_STDOUT = True
 #override ENERGYSAVEDAYS = 0.125
 EOF
+    if [[ "${CHECK_BAD_SURFACE_VALS:-True}" == "False" ]]; then
+        cat >> "${DATA}/INPUT/MOM_override" << EOF
+!#Prevent the Model from failing if there are values outside of reality
+#override CHECK_BAD_SURFACE_VALS = False
+EOF
+    fi
 
     # Copy coupled grid_spec
     local spec_file
@@ -124,7 +130,7 @@ MOM6_postdet() {
         restart_date="${RERUN_DATE}"
     else # "${RERUN}" == "NO"
         restart_dir="${COMIN_OCEAN_RESTART_PREV}"
-        if [[ "${DOIAU_COLDSTART:-NO}" == "YES" ]]; then
+        if [[ "${DOIAU_COLDSTART_OCN:-NO}" == "YES" ]]; then
             restart_date="${current_cycle_begin}"
         else
             restart_date="${model_start_date_current_cycle}"
@@ -147,7 +153,7 @@ MOM6_postdet() {
 
     # Copy increment (only when RERUN=NO)
     if [[ "${RERUN}" == "NO" ]]; then
-        if [[ "${DO_JEDIOCNVAR:-NO}" == "YES" ]] || [[ "${DOIAU_COLDSTART:-NO}" == "YES" ]] || [[ ${MEMBER} -gt 0 && "${ODA_INCUPD:-False}" == "True" ]]; then
+        if [[ "${DO_JEDIOCNVAR:-NO}" == "YES" ]] || [[ "${DOIAU_COLDSTART_OCN:-NO}" == "YES" ]] || [[ ${MEMBER} -gt 0 && "${ODA_INCUPD:-False}" == "True" ]]; then
             cpreq "${COMIN_OCEAN_ANALYSIS}/${RUN}.t${cyc}z.mom6_increment.i006.nc" "${DATA}/INPUT/mom6_increment.nc"
         fi
     fi # if [[ "${RERUN}" == "NO" ]]; then

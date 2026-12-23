@@ -37,6 +37,7 @@ UFS_configure() {
 
     # vector remapping
     local MAPUV3D=true
+    local MAPUV3D_2nd=${MAPUV3D_2nd:-false}
 
     if [[ "${cpl}" = ".true." ]]; then
         local coupling_interval_slow_sec="${CPL_SLOW}"

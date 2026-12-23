@@ -102,13 +102,13 @@ declare -a vars=(":TMP:surface" "DLWRF:surface" "DSWRF:surface" "ULWRF:surface" 
 declare -a filevars=("tmpsfc" "dlwrfsfc" "dswrfsfc" "ulwrfsfc" "uswrfsfc" "ulwrftoa" "lhtflsfc" "shtflsfc" "prmsl" "prate" "tmp2m" "tmax2m" "tmin2m" "dpt2m" "hgt200mb" "hgt500mb" "hgt700mb" "hgt850mb" "spfh500mb" "spfh700mb" "spfh850mb" "spfh925mb" "tmp50mb" "tmp200mb" "tmp500mb" "tmp700mb" "tmp850mb" "tcdc" "icec" "tsoil0_10cm" "soilm" "watr" "weasd" "wind10m" "wind200mb" "wind500mb" "wind700mb" "wind850mb" "wind925mb" "flux" "lftxsfc" "capesfc" "rh2m" "hlcy3000_0m" "maxwind10m" "maxwindspeed")
 
 # Variables for Stage 2 (Daily Means)
-dailyinstvars="(:TMP|UGRD|VGRD):(2|5|10|30|50|100|200|250|300|500|600|700|850|925|1000) mb|HGT:(2|5|10|30|50|100|200|500|700|850|1000) mb|SPFH:(5|30|100|200|300|500|600|700|850|925|1000) mb|VVEL:500 mb|(STRM|VPOT):(200|850) mb|(PRES|:TMP|CNWAT|WEASD|PEVPR|ICETK|WILT|FLDCP|SUNSD|:LFTX|CAPE|ICEC|FDNSSTMP|CPOFP):surface|TMP:1 hybrid|(PVORT|:TMP):(450|550|650) K|(TSOIL|SOILW|SOILL):(0-0.1|0.1-0.4|0.4-1|1-2)|SOILM|(:TMP|SPFH|DPT|RH):2 m above|(UGRD|VGRD):10 m above|PRMSL|MSLET|PWAT|TOZNE"
+dailyinstvars="(:TMP|UGRD|VGRD):(2|5|10|30|50|100|200|250|300|500|600|700|850|925|1000) mb|HGT:(2|5|10|30|50|100|200|500|700|850|1000) mb|SPFH:(5|30|100|200|300|500|600|700|850|925|1000) mb|VVEL:500 mb|(STRM|VPOT):(200|850) mb|(PRES|:TMP|CNWAT|WEASD|PEVPR|ICETK|WILT|FLDCP|SUNSD|:LFTX|CAPE|ICEC|FDNSSTMP|CPOFP):surface|TMP:1 hybrid|(PVORT|:TMP):(450|550|650) K|(TSOIL|SOILW|SOILL):(0-0.1|0.1-0.4|0.4-1|1-2)|SOILM|(:TMP|SPFH|DPT|RH):2 m above|(UGRD|VGRD):10 m above|PRMSL|MSLET|PWAT|TOZNE|SNOD:surface"
 
-dailyaccvars="(ACPCP|APCP|NCPCP|CPRAT|PRATE|LHTFL|SHTFL|GFLUX|SNOHF|UFLX|VFLX|WATR|DLWRF|DSWRF|ULWRF|USWRF|CDUVB|NDDSF|VDDSF|CSDLF|CSDSF|CSUSF):surface|TSNOWP:surface|TMAX|TMIN|MAXUW|MAXVW|(USWRF|ULWRF|DSWRF):top of atmosphere|TCDC:entire atmosphere|LCDC:low cloud layer|MCDC:middle cloud layer|HCDC:high cloud layer|WIND:10 m above ground"
+dailyaccvars="(ACPCP|APCP|NCPCP|CPRAT|PRATE|LHTFL|SHTFL|GFLUX|SNOHF|UFLX|VFLX|WATR|DLWRF|DSWRF|ULWRF|USWRF|CDUVB|NDDSF|VDDSF|CSDLF|CSDSF|CSUSF):surface|TSNOWP:surface|TMAX|TMIN|MAXUW|MAXVW|(USWRF|ULWRF|DSWRF):top of atmosphere|TCDC:entire atmosphere|LCDC:low cloud layer|MCDC:middle cloud layer|HCDC:high cloud layer|WIND:10 m above ground|SNOWC:surface|ALBDO:surface"
 
 # Variables for Stage 3 (Monthly Means)
-monthlyinstvars="(:TMP|UGRD|VGRD|STRM|VPOT):(200|850) mb|HGT:(200|500|700|850) mb|(:TMP|WEASD|CPOFP|PEVPR|ICETK):surface|(SOILW|TSOIL):(0-0.1|0.1-0.4|0.4-1|1-2)|SOILM|(:TMP|SPFH|DPT|RH):2 m above|(UGRD|VGRD):10 m above|PRMSL|PWAT"
-monthlyaccvars="(ACPCP|APCP|NCPCP|PRATE|LHTFL|SHTFL|UFLX|VFLX|CDUVB|DLWRF|USWRF|DSWRF|ULWRF|WATR):surface|TSNOWP:surface|TMAX|TMIN|(ULWRF|USWRF|DSWRF):top of atmosphere|TCDC:entire atmosphere|LCDC:low cloud layer|MCDC:middle cloud layer|HCDC:high cloud layer"
+monthlyinstvars="(:TMP|UGRD|VGRD|STRM|VPOT):(200|850) mb|HGT:(200|500|700|850) mb|(:TMP|WEASD|CPOFP|PEVPR|ICETK|ICEC|FDNSSTMP):surface|(SOILW|TSOIL):(0-0.1|0.1-0.4|0.4-1|1-2)|SOILM|(:TMP|SPFH|DPT|RH):2 m above|(UGRD|VGRD):10 m above|PRMSL|PWAT|SNOD:surface"
+monthlyaccvars="(ACPCP|APCP|NCPCP|PRATE|LHTFL|SHTFL|UFLX|VFLX|CDUVB|DLWRF|USWRF|DSWRF|ULWRF|WATR):surface|TSNOWP:surface|TMAX|TMIN|(ULWRF|USWRF|DSWRF):top of atmosphere|TCDC:entire atmosphere|LCDC:low cloud layer|MCDC:middle cloud layer|HCDC:high cloud layer|SNOWC:surface|ALBDO:surface"
 
 export filename_end=".grib.t${cyc}z.grb2"
 
@@ -166,7 +166,6 @@ echo "INFO: Total forecast length is ${lastfhr} hours."
 vt_final=$(${WGRIB2} "${lastfile}" -d 1 -vt)
 yy_final=${vt_final:7:4}
 mm_final=$((10#${vt_final:11:2}))
-dd_final=$((10#${vt_final:13:2}))
 
 #------------------------------------------------------------------------------
 # STAGE 1: VARIABLE EXTRACTION (6-HOURLY)
@@ -223,24 +222,33 @@ fi
 cmdfile_s2="${DATA}/mpmd_s2_daily.txt"
 true > "${cmdfile_s2}"
 
+# 0. Extract initialization day (base-10 to avoid octal errors on 08/09)
+dd_init=$((10#${current_cycle:6:2}))
+init_ym="${current_cycle:0:4}-${current_cycle:4:2}-01"
+
 # 1. Calculate total months across year boundaries
 exp_months=$(((yy_final - yy_init) * 12 + (mm_final - mm_init) + 1))
 
-# 2. Generate the MPMD command file
+# 2. Track which months are partial (used in Stage 3) and Generate the MPMD command file
+declare -A is_partial_month
 total_fcst_days=$((lastfhr / 24))
 current_daysf=0
 for ((i = 0; i < exp_months; i++)); do
 
     # Calculate the Valid Year and Month for this forecast segment
-    v_date=$(date -d "${current_cycle:0:8} +${i} months" +%Y%m%d)
+    v_date=$(date -d "${init_ym} +${i} months" +%Y%m%d)
     v_year=${v_date:0:4}
     v_month=${v_date:4:2}
-
-    # Get exact days in THIS specific month (Handles Leap Years in Year 2+)
-    cal_m_days=$(date -d "${v_year}-${v_month}-01 +1 month -1 day" +%d)
-    # Start day of this month
-    m_start_day=${current_daysf}
+    # Total calendar days in this specific month (handles leap years)
+    full_month_days=$((10#$(date -d "${v_year}-${v_month}-01 +1 month -1 day" +%d)))
+    # For the first month (i=0), subtract days prior to initialization
+    if [[ ${i} -eq 0 ]]; then
+        cal_m_days=$((full_month_days - dd_init + 1))
+    else
+        cal_m_days=${full_month_days}
+    fi
     # Calculate how many days of this month actually exist in the forecast
+    m_start_day=${current_daysf}
     days_left=$((total_fcst_days - m_start_day))
 
     if [[ "${days_left}" -le 0 ]]; then break; fi # No more data
@@ -249,6 +257,15 @@ for ((i = 0; i < exp_months; i++)); do
     else
         actual_m_days=${cal_m_days}
     fi
+
+    # Record whether this YYYYMM is a partial month (either at start or end of forecast)
+    if [[ "${actual_m_days}" -lt "${full_month_days}" ]]; then
+        is_partial_month["${v_year}${v_month}"]=1
+        echo "INFO: ${v_year}-${v_month} is a partial month (${actual_m_days}/${full_month_days} days)."
+    else
+        is_partial_month["${v_year}${v_month}"]=0
+    fi
+
     # Update cumulative days for the NEXT month's offset
     current_daysf=$((current_daysf + actual_m_days))
 
@@ -289,25 +306,45 @@ cmdfile_s3="${DATA}/mpmd_s3_monthly.txt"
 true > "${cmdfile_s3}"
 
 # Read the files created in Stage 2
+shopt -s nullglob
 accfilelist=("${OUTDIR}/acc.daily.${MEMDIR}"/acc.daily.*)
 insfilelist=("${OUTDIR}/inst.daily.${MEMDIR}"/inst.daily.*)
+shopt -u nullglob
 
-# PARTIAL MONTH LOGIC: If dd_final != 01, the very last file in the list is
-# the partial month. We remove it from the processing array.
-if ((dd_final != 1)); then
-    echo "INFO: Final month is partial (Day ${dd_final}). Skipping monthly average for this month."
-    [[ ${#accfilelist[@]} -gt 0 ]] && unset 'accfilelist[${#accfilelist[@]}-1]'
-    [[ ${#insfilelist[@]} -gt 0 ]] && unset 'insfilelist[${#insfilelist[@]}-1]'
-fi
+# Filter out ANY partial month (first month, last month, or both)
+full_accfiles=()
+for file in "${accfilelist[@]}"; do
+    # Extract YYYYMM from filename (assumes format: acc.daily.MEM.CYCLE.YYYYMM.grib.t00z.grb2)
+    fname="${file##*/}"
+    f_ym=$(echo "${fname}" | cut -d '.' -f 5)
+
+    if [[ "${is_partial_month[${f_ym}]:-1}" -eq 0 ]]; then
+        full_accfiles+=("${file}")
+    else
+        echo "INFO: Skipping partial month file for monthly average: ${fname}"
+    fi
+done
+
+full_insfiles=()
+for file in "${insfilelist[@]}"; do
+    # Extract YYYYMM from filename (assumes format: inst.daily.MEM.CYCLE.YYYYMM.grib.t00z.grb2)
+    fname="${file##*/}"
+    f_ym=$(echo "${fname}" | cut -d '.' -f 5)
+
+    if [[ "${is_partial_month[${f_ym}]:-1}" -eq 0 ]]; then
+        full_insfiles+=("${file}")
+    else
+        echo "INFO: Skipping partial month file for monthly average: ${fname}"
+    fi
+done
 
 # Generate tasks for remaining full months
-
-for file in "${accfilelist[@]}"; do
+for file in "${full_accfiles[@]}"; do
     filesuffix=$(echo "${file##*/}" | cut -d '.' -f 4-10)
     echo "${WGRIB2} ${file} -match '${monthlyaccvars}' -fcst_ave 24hr ${OUTDIR}/acc.monthly.${MEMDIR}/acc.monthly.${filesuffix}" >> "${cmdfile_s3}"
 done
 
-for file in "${insfilelist[@]}"; do
+for file in "${full_insfiles[@]}"; do
     filesuffix=$(echo "${file##*/}" | cut -d '.' -f 4-10)
     echo "${WGRIB2} ${file} -match '${monthlyinstvars}' -fcst_ave 24hr ${OUTDIR}/inst.monthly.${MEMDIR}/inst.monthly.${filesuffix}" >> "${cmdfile_s3}"
 done
@@ -322,12 +359,12 @@ else
 fi
 
 # RUN_MPMD POST JOB: COPY INTERMIEDIATE DATA TO COM DIRECTORY
-for file in "${accfilelist[@]}"; do
+for file in "${full_accfiles[@]}"; do
     filesuffix=$(echo "${file##*/}" | cut -d '.' -f 4-10)
     cpfs "${OUTDIR}/acc.monthly.${MEMDIR}/acc.monthly.${filesuffix}" "${OUTDIR_FINAL}/acc.monthly.${MEMDIR}/acc.monthly.${filesuffix}"
 done
 
-for file in "${insfilelist[@]}"; do
+for file in "${full_insfiles[@]}"; do
     filesuffix=$(echo "${file##*/}" | cut -d '.' -f 4-10)
     cpfs "${OUTDIR}/inst.monthly.${MEMDIR}/inst.monthly.${filesuffix}" "${OUTDIR_FINAL}/inst.monthly.${MEMDIR}/inst.monthly.${filesuffix}"
 done

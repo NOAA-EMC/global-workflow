@@ -124,13 +124,18 @@ UFS_det() {
         fi
 
         # Check if we are doing a cold start IAU
-        if [[ ${DOIAU_COLDSTART:-"NO"} == "NO" ]]; then
+        if [[ ${DOIAU_COLDSTART_ATM:-"NO"} == "NO" ]]; then
             DOIAU="NO"
             IAU_OFFSET=0
             model_start_date_current_cycle=${current_cycle}
             DO_LAND_IAU=".false."
         else
             IAU_OFFSET=${IAU_OFFSET:-0}
+            if [[ ${DOIAU_COLDSTART_LND:-"NO"} == "NO" ]]; then
+                DO_LAND_IAU=".false."
+            else
+                DO_LAND_IAU=".true."
+            fi
         fi
 
         # It is still possible that a restart is available from a previous forecast attempt
@@ -205,7 +210,7 @@ UFS_det() {
                 echo "FATAL ERROR Warm start detected, but restart date (${RERUN_DATE}) is at/after model end date (${forecast_end_cycle})"
                 exit 1
             fi
-
+            IAU_OFFSET=0
             warm_start=".true."
             echo "All restarts found for '${RERUN_DATE}', RERUN='${RERUN}', warm_start='${warm_start}'"
             break
