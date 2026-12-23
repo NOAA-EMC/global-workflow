@@ -37,6 +37,7 @@ local runtime_lib_dirs = {
     {root = "openblas_ROOT", libdir = "lib"},
     {root = "netcdf_fortran_ROOT", libdir = "lib"},
     {root = "netcdf_c_ROOT", libdir = "lib64"},
+    {root = "bufr_ROOT", libdir = "lib64"},
 }
 for _, library in ipairs(runtime_lib_dirs) do
     local root = os.getenv(library.root)
