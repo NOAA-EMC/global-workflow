@@ -20,8 +20,8 @@
   branch = release/gfs.v17
 [submodule "sorc/gsi_enkf.fd"]
   path = sorc/gsi_enkf.fd
-  url = https://github.com/AntonMFernando-NOAA/GSI-ENKF.git
-  branch = update_nimbus_path
+  url = https://github.com/NOAA-EMC/GSI.git
+  branch = release/gfsda.v17
 [submodule "sorc/gdas.cd"]
   path = sorc/gdas.cd
   url = https://github.com/AntonMFernando-NOAA/GDASApp.git
@@ -29,9 +29,9 @@
   ignore = dirty
 [submodule "sorc/gsi_utils.fd"]
   path = sorc/gsi_utils.fd
-  url = https://github.com/AntonMFernando-NOAA/GSI-Utils.git
-  branch = nimbus_path_update
+  url = https://github.com/NOAA-EMC/GSI-Utils.git
+  branch = release/gfs.v17
 [submodule "sorc/gsi_monitor.fd"]
   path = sorc/gsi_monitor.fd
-  url = https://github.com/AntonMFernando-NOAA/GSI-Monitor.git
-  branch = nimbus_update_path
+  url = https://github.com/NOAA-EMC/GSI-Monitor.git
+  branch = release/gfs.v17-updates
