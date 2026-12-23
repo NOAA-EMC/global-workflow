@@ -166,7 +166,6 @@ echo "INFO: Total forecast length is ${lastfhr} hours."
 vt_final=$(${WGRIB2} "${lastfile}" -d 1 -vt)
 yy_final=${vt_final:7:4}
 mm_final=$((10#${vt_final:11:2}))
-dd_final=$((10#${vt_final:13:2}))
 
 #------------------------------------------------------------------------------
 # STAGE 1: VARIABLE EXTRACTION (6-HOURLY)

@@ -132,6 +132,9 @@ export tte_edmf=".true."
 tbf=""
 if [[ "${satmedmf}" == ".true." ]]; then tbf="_satmedmf" ; fi
 
+# UV Conservative interpolation option
+export MAPUV3D_2nd=true
+
 #Convection schemes
 export progsigma=".true."
 export cscale=0.2
