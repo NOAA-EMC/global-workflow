@@ -33,11 +33,14 @@ else
     LmodError("FATAL ERROR gsi_nimbus.oneapi module is not available")
 end
 
+load("parallelio/2.6.2")
+
 local runtime_lib_dirs = {
     {root = "openblas_ROOT", libdir = "lib"},
     {root = "netcdf_fortran_ROOT", libdir = "lib"},
     {root = "netcdf_c_ROOT", libdir = "lib64"},
     {root = "bufr_ROOT", libdir = "lib64"},
+    {root = "parallelio_ROOT", libdir = "lib"},
 }
 for _, library in ipairs(runtime_lib_dirs) do
     local root = os.getenv(library.root)
@@ -50,7 +53,6 @@ end
 -- Intel MPI needs libpmix.so (srun --mpi=pmix) or every rank starts as a singleton
 load("pmix/5.0.11")
 load("libfabric/2.6.0")
-load("parallelio/2.6.2")
 
 local grib_util_ver=os.getenv("grib_util_ver") or "1.4.0"
 if isAvail(pathJoin("grib-util", grib_util_ver)) then
