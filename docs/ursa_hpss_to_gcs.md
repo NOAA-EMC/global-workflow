@@ -91,8 +91,8 @@ run them on a login node.
 HPSS paths are case sensitive. On WCOSS2 `${USER}` is lower case, for example
 `anton.fernando`. Use the same spelling when you read the files back.
 
-Save this as `to_hpss.sh`, with your WCOSS2 project in place of
-`<WCOSS2_ACCOUNT>`:
+Save this as `to_hpss.sh`. The script takes the exact local directory, the
+HPSS archive name and, optionally, the HPSS destination directory:
 
 ```bash
 #!/bin/bash
@@ -104,14 +104,58 @@ Save this as `to_hpss.sh`, with your WCOSS2 project in place of
 #PBS -l place=vscatter:shared
 #PBS -l walltime=06:00:00
 
-HPSS_DIR="/NCEPDEV/emc-global/1year/${USER}/dogwood_xfer"
-SRC_PARENT="<directory-that-contains-the-data>"
-SRC_NAME="<directory-to-archive>"
+set -euo pipefail
+
+DEFAULT_HPSS_DIR="/NCEPDEV/emc-global/1year/${USER}/dogwood_xfer"
+HPSS_DIR=""
+LOCAL_DIR=""
+ARCHIVE_NAME=""
+
+if [[ $# -lt 2 || $# -gt 3 ]]; then
+    echo "Usage: $0 LOCAL_DIR ARCHIVE_NAME [HPSS_DIR]" >&2
+    exit 1
+fi
+
+for arg in "$@"; do
+    if [[ "${arg}" == /lfs/* ]]; then
+        LOCAL_DIR="${arg}"
+    elif [[ "${arg}" == /NCEPDEV/emc-global/* ]]; then
+        HPSS_DIR="${arg}"
+    else
+        ARCHIVE_NAME="${arg}"
+    fi
+done
+
+HPSS_DIR="${HPSS_DIR:-${DEFAULT_HPSS_DIR}}"
+LOCAL_DIR="${LOCAL_DIR%/}"
+
+if [[ -z "${LOCAL_DIR}" ]]; then
+    echo "ERROR: no /lfs local directory was provided" >&2
+    exit 1
+fi
+if [[ -z "${ARCHIVE_NAME}" ]]; then
+    echo "ERROR: no archive name was provided" >&2
+    exit 1
+fi
+if [[ ! -d "${LOCAL_DIR}" ]]; then
+    echo "ERROR: local directory does not exist: ${LOCAL_DIR}" >&2
+    exit 1
+fi
+if [[ "${ARCHIVE_NAME}" == */* ]]; then
+    echo "ERROR: archive name must not contain a path: ${ARCHIVE_NAME}" >&2
+    exit 1
+fi
+if [[ "${ARCHIVE_NAME}" != *.tar ]]; then
+    ARCHIVE_NAME="${ARCHIVE_NAME}.tar"
+fi
+
+LOCAL_PARENT=$(dirname "${LOCAL_DIR}")
+LOCAL_NAME=$(basename "${LOCAL_DIR}")
 
 hsi "mkdir -p ${HPSS_DIR}"
-cd "${SRC_PARENT}" || exit 1
-htar -cvhPf "${HPSS_DIR}/${SRC_NAME}.tar" "${SRC_NAME}"
-hsi "ls -l ${HPSS_DIR}"
+cd "${LOCAL_PARENT}"
+htar -cvhPf "${HPSS_DIR}/${ARCHIVE_NAME}" "${LOCAL_NAME}"
+hsi "ls -l ${HPSS_DIR}/${ARCHIVE_NAME}"
 ```
 
 Notes:
@@ -134,8 +178,16 @@ Notes:
 Submit and check:
 
 ```bash
-qsub to_hpss.sh
+qsub -F "/lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026 obs-2026" \
+  to_hpss.sh
 qstat -u ${USER}
+```
+
+To use a custom HPSS directory, include it as the third argument:
+
+```bash
+qsub -F "obs-2026 /NCEPDEV/emc-global/1year/${USER}/custom /lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026" \
+  to_hpss.sh
 ```
 
 When the job ends, `to_hpss.o<jobid>` must contain `HTAR: HTAR SUCCESSFUL`. The

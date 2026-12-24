@@ -25,100 +25,75 @@ Save the following as `to_hpss.sh`:
 set -euo pipefail
 
 DEFAULT_HPSS_DIR="/NCEPDEV/emc-global/1year/${USER}/dogwood_xfer"
-
-usage() {
-    cat << EOF
-Usage: $0 SRC_PARENT SRC_NAME [HPSS_DIR]
-       $0 SRC_NAME SRC_PARENT [HPSS_DIR]
-
-Arguments may be given in any order.
-Default HPSS directory:
-  ${DEFAULT_HPSS_DIR}
-
-Examples:
-  $0 '/lfs/h2/emc/da/noscrub/catherine.thomas' 'obs'
-  $0 'obs' '/lfs/h2/emc/da/noscrub/catherine.thomas'
-  $0 'obs' '/lfs/h2/emc/da/noscrub/catherine.thomas' '/NCEPDEV/emc-global/1year/${USER}/custom'
-EOF
-}
+HPSS_DIR=""
+LOCAL_DIR=""
+ARCHIVE_NAME=""
 
 if [[ $# -lt 2 || $# -gt 3 ]]; then
-    usage >&2
+    echo "Usage: $0 LOCAL_DIR ARCHIVE_NAME [HPSS_DIR]" >&2
     exit 1
 fi
 
-HPSS_DIR="${DEFAULT_HPSS_DIR}"
-SRC_PARENT=""
-SRC_NAME=""
-
 for arg in "$@"; do
-    if [[ "${arg}" == *"NCEPDEV/emc-global"* ]]; then
+    if [[ "${arg}" == /lfs/* ]]; then
+        LOCAL_DIR="${arg}"
+    elif [[ "${arg}" == /NCEPDEV/emc-global/* ]]; then
         HPSS_DIR="${arg}"
-    elif [[ "${arg}" == */lfs/* ]] || [[ "${arg}" == "/lfs"* ]]; then
-        if [[ -n "${SRC_PARENT}" ]]; then
-            echo "ERROR: more than one source parent was provided" >&2
-            exit 1
-        fi
-        SRC_PARENT="${arg}"
     else
-        if [[ -n "${SRC_NAME}" ]]; then
-            echo "ERROR: more than one source name was provided" >&2
-            exit 1
-        fi
-        SRC_NAME="${arg}"
+        ARCHIVE_NAME="${arg}"
     fi
 done
 
-if [[ -z "${SRC_PARENT}" ]]; then
-    echo "ERROR: SRC_PARENT must contain 'lfs'" >&2
+HPSS_DIR="${HPSS_DIR:-${DEFAULT_HPSS_DIR}}"
+LOCAL_DIR="${LOCAL_DIR%/}"
+
+if [[ -z "${LOCAL_DIR}" ]]; then
+    echo "ERROR: no /lfs local directory was provided" >&2
     exit 1
 fi
 
-if [[ -z "${SRC_NAME}" ]]; then
-    echo "ERROR: SRC_NAME was not provided" >&2
+if [[ -z "${ARCHIVE_NAME}" ]]; then
+    echo "ERROR: no archive name was provided" >&2
     exit 1
 fi
 
-if [[ "${SRC_NAME}" == */* ]]; then
-    echo "ERROR: SRC_NAME must be a name, not a path: ${SRC_NAME}" >&2
+if [[ ! -d "${LOCAL_DIR}" ]]; then
+    echo "ERROR: local directory does not exist: ${LOCAL_DIR}" >&2
     exit 1
 fi
 
-if [[ ! -d "${SRC_PARENT}" ]]; then
-    echo "ERROR: source directory does not exist: ${SRC_PARENT}" >&2
+if [[ "${ARCHIVE_NAME}" == */* ]]; then
+    echo "ERROR: archive name must not contain a path: ${ARCHIVE_NAME}" >&2
     exit 1
 fi
 
-if [[ ! -e "${SRC_PARENT}/${SRC_NAME}" ]]; then
-    echo "ERROR: source item does not exist: ${SRC_PARENT}/${SRC_NAME}" >&2
-    exit 1
+if [[ "${ARCHIVE_NAME}" != *.tar ]]; then
+    ARCHIVE_NAME="${ARCHIVE_NAME}.tar"
 fi
 
-if ! command -v hsi > /dev/null 2>&1; then
-    echo "ERROR: hsi is not available" >&2
-    exit 1
-fi
-
-cd "${SRC_PARENT}"
+LOCAL_PARENT=$(dirname "${LOCAL_DIR}")
+LOCAL_NAME=$(basename "${LOCAL_DIR}")
 
 hsi "mkdir -p ${HPSS_DIR}"
-htar -cvhPf "${HPSS_DIR}/${SRC_NAME}.tar" "${SRC_NAME}"
-hsi "ls -l ${HPSS_DIR}/${SRC_NAME}.tar"
+cd "${LOCAL_PARENT}"
+
+htar -cvhPf "${HPSS_DIR}/${ARCHIVE_NAME}" "${LOCAL_NAME}"
+hsi "ls -l ${HPSS_DIR}/${ARCHIVE_NAME}"
 ```
 
 ## What the arguments mean
 
 | Argument | Meaning | Example |
 | --- | --- | --- |
-| `SRC_PARENT` | Directory that contains the source directory | `/lfs/h2/emc/da/noscrub/catherine.thomas` |
-| `SRC_NAME` | Directory below `SRC_PARENT` to archive | `obs` |
+| `LOCAL_DIR` | Exact local directory to archive | `/lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026` |
+| `ARCHIVE_NAME` | Archive name under `HPSS_DIR`; `.tar` is added if needed | `obs-2026` |
 | `HPSS_DIR` | HPSS destination directory; optional. It is created if needed. | `/NCEPDEV/emc-global/1year/${USER}/dogwood_xfer` |
 
 The script recognizes arguments by their path:
 
-- An argument containing `NCEPDEV/emc-global` is the HPSS directory.
-- An argument containing `lfs` is the source parent.
-- The remaining argument is the source directory name.
+- An argument beginning with `/lfs/` is the local directory.
+- An argument beginning with `/NCEPDEV/emc-global/` is the HPSS directory.
+- The remaining argument is the archive name.
 - Arguments may be given in any order.
 
 The script creates the HPSS directory if it does not exist. The default is:
@@ -134,18 +109,15 @@ Replace the account if needed, then submit the job:
 ```bash
 chmod u+x to_hpss.sh
 
-qsub to_hpss.sh \
-  /lfs/h2/emc/da/noscrub/catherine.thomas \
-  obs
+qsub -F "/lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026 obs-2026" \
+  to_hpss.sh
 ```
 
 If a custom HPSS directory is needed:
 
 ```bash
-qsub to_hpss.sh \
-  obs \
-  /lfs/h2/emc/da/noscrub/catherine.thomas \
-  /NCEPDEV/emc-global/1year/${USER}/custom
+qsub -F "obs-2026 /NCEPDEV/emc-global/1year/${USER}/custom /lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026" \
+  to_hpss.sh
 ```
 
 Monitor the job:
@@ -161,7 +133,7 @@ cat to_hpss.o<job-id>
 ```
 
 A successful run contains `HTAR: HTAR SUCCESSFUL`. It also creates an HPSS index
-file named `${SRC_NAME}.tar.idx`. The `.tar` file is the archive used for the
+file named `${ARCHIVE_NAME}.idx`. The `.tar` file is the archive used for the
 next transfer step.
 
 ## Verify the archive
@@ -170,18 +142,18 @@ The script prints the archive listing at the end. It can also be checked from
 another WCOSS2 login or batch session:
 
 ```bash
-hsi "ls -l /NCEPDEV/emc-global/1year/${USER}/dogwood_xfer/obs.tar"
+hsi "ls -l /NCEPDEV/emc-global/1year/${USER}/dogwood_xfer/obs-2026.tar"
 ```
 
 For the example above, the archive is:
 
 ```text
-<SRC_PARENT>/obs
-  -> /NCEPDEV/emc-global/1year/<user>/dogwood_xfer/obs.tar
+/lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026
+  -> /NCEPDEV/emc-global/1year/<user>/dogwood_xfer/obs-2026.tar
 ```
 
-The archive contains the relative directory `obs/`, not the parent directory
-`<SRC_PARENT>/`.
+The archive contains the relative directory `2026/`, not the parent directory
+`.../obs/`.
 
 ## Next step
 
