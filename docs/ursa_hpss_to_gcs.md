@@ -5,6 +5,9 @@ then into a Google Cloud Storage (GCS) bucket, so it can be pulled onto Nimbus.
 The path goes through HPSS, because WCOSS2 only allows outbound transfers and
 batch jobs cannot answer the YubiKey prompt that a direct `scp` to Ursa needs.
 
+For the WCOSS2-to-HPSS step, including an argument-based `to_hpss.sh` script,
+see [Transferring Data from WCOSS2 to HPSS](wcoss2_hpss_transfer.md).
+
 ```text
 WCOSS2 (PBS job, htar) -> HPSS -> Ursa (Slurm job, hsi get) -> GCS bucket -> Nimbus
 ```
