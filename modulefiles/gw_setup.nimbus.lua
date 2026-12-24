@@ -5,7 +5,7 @@ Load environment to run GFS workflow setup scripts on Nimbus
 -- Versions and module paths are set in versions/run.nimbus.ver;
 -- the defaults below allow loading this module before sourcing it
 local intel_modulepath=os.getenv("intel_modulepath") or "/opt/intel/oneapi/modulefiles"
-local stack_core_path=os.getenv("stack_core_path") or "/lfs/work/alexander_richert/stack/spack-stack/envs/nco-sci-oneapi-2026.1.0/modules_flat/Core"
+local stack_core_path=os.getenv("stack_core_path") or "/lfs-c1b/work/alexander_richert/stack/spack-stack/envs/nco-sci-oneapi-2026.1.0/modules_flat/Core"
 prepend_path("MODULEPATH", intel_modulepath)
 prepend_path("MODULEPATH", stack_core_path)
 
@@ -36,7 +36,7 @@ setenv("prod_util_ROOT", prod_util_root)
 setenv("FSYNC", pathJoin(prod_util_root, "exec/fsync_file"))
 
 -- Temporary Nimbus configuration until Rocoto is provided by the platform stack.
-local rocoto_root="/lfs/work/alexander_richert/stack/rocoto-80f8ccc"
+local rocoto_root="/lfs-c1b/work/alexander_richert/stack/rocoto-ab948b0"
 prepend_path("PATH", pathJoin(rocoto_root, "bin"))
 
 load(pathJoin("python", python_ver))
