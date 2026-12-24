@@ -107,38 +107,83 @@ HPSS archive name and, optionally, the HPSS destination directory:
 set -euo pipefail
 
 DEFAULT_HPSS_DIR="/NCEPDEV/emc-global/1year/${USER}/dogwood_xfer"
-HPSS_DIR=""
-LOCAL_DIR=""
-ARCHIVE_NAME=""
+HPSS_DIR="${HPSS_DIR:-}"
+LOCAL_DIRS=()
+LOCAL_DIR_SUBS=()
+ARCHIVE_NAME="${ARCHIVE_NAME:-}"
+LOCAL_DIR_ENV="${LOCAL_DIR:-}"
+LOCAL_DIR_SUBS_ENV="${LOCAL_DIR_SUBS:-}"
+LOCAL_DIRS_ENV="${LOCAL_DIRS:-}"
 
-if [[ $# -lt 2 || $# -gt 3 ]]; then
-    echo "Usage: $0 LOCAL_DIR ARCHIVE_NAME [HPSS_DIR]" >&2
-    exit 1
+LOG_DIR="${HOME}/hpss_transfer_outputs"
+mkdir -p "${LOG_DIR}"
+JOB_TAG="${PBS_JOBID:-manual}"
+LOG_FILE="${LOG_DIR}/to_hpss.${JOB_TAG}.log"
+exec > "${LOG_FILE}" 2>&1
+
+echo "===== HPSS transfer job started: $(date -u '+%Y-%m-%d %H:%M:%S UTC') ====="
+
+if [[ -n "${LOCAL_DIR_ENV}" ]]; then
+    LOCAL_DIRS+=("${LOCAL_DIR_ENV}")
+fi
+if [[ -n "${LOCAL_DIR_SUBS_ENV}" ]]; then
+    IFS=':' read -r -a ENV_LOCAL_DIR_SUBS <<< "${LOCAL_DIR_SUBS_ENV}"
+    LOCAL_DIR_SUBS=("${ENV_LOCAL_DIR_SUBS[@]}")
+fi
+if [[ -n "${LOCAL_DIRS_ENV}" ]]; then
+    IFS=':' read -r -a ENV_LOCAL_DIRS <<< "${LOCAL_DIRS_ENV}"
+    LOCAL_DIRS=("${ENV_LOCAL_DIRS[@]}")
 fi
 
-for arg in "$@"; do
-    if [[ "${arg}" == /lfs/* ]]; then
-        LOCAL_DIR="${arg}"
-    elif [[ "${arg}" == /NCEPDEV/emc-global/* ]]; then
-        HPSS_DIR="${arg}"
-    else
-        ARCHIVE_NAME="${arg}"
-    fi
+usage() {
+    cat << EOF
+Usage: $0 --local-dir DIR [--local-dir DIR ...] --archive-name NAME
+       [--hpss-dir DIR] [--local-dir-sub DIR ...]
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --local-dir)
+            [[ $# -ge 2 ]] || { echo "ERROR: --local-dir requires a directory" >&2; exit 1; }
+            LOCAL_DIRS+=("$2")
+            shift 2
+            ;;
+        --local-dir-sub)
+            [[ $# -ge 2 ]] || { echo "ERROR: --local-dir-sub requires a directory" >&2; exit 1; }
+            LOCAL_DIR_SUBS+=("$2")
+            shift 2
+            ;;
+        --archive-name)
+            [[ $# -ge 2 ]] || { echo "ERROR: --archive-name requires a name" >&2; exit 1; }
+            ARCHIVE_NAME="$2"
+            shift 2
+            ;;
+        --hpss-dir)
+            [[ $# -ge 2 ]] || { echo "ERROR: --hpss-dir requires a path" >&2; exit 1; }
+            HPSS_DIR="$2"
+            shift 2
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "ERROR: unknown argument: $1" >&2
+            usage >&2
+            exit 1
+            ;;
+    esac
 done
 
 HPSS_DIR="${HPSS_DIR:-${DEFAULT_HPSS_DIR}}"
-LOCAL_DIR="${LOCAL_DIR%/}"
 
-if [[ -z "${LOCAL_DIR}" ]]; then
-    echo "ERROR: no /lfs local directory was provided" >&2
+if [[ ${#LOCAL_DIRS[@]} -eq 0 ]]; then
+    echo "ERROR: at least one --local-dir is required" >&2
     exit 1
 fi
 if [[ -z "${ARCHIVE_NAME}" ]]; then
-    echo "ERROR: no archive name was provided" >&2
-    exit 1
-fi
-if [[ ! -d "${LOCAL_DIR}" ]]; then
-    echo "ERROR: local directory does not exist: ${LOCAL_DIR}" >&2
+    echo "ERROR: --archive-name is required" >&2
     exit 1
 fi
 if [[ "${ARCHIVE_NAME}" == */* ]]; then
@@ -149,13 +194,80 @@ if [[ "${ARCHIVE_NAME}" != *.tar ]]; then
     ARCHIVE_NAME="${ARCHIVE_NAME}.tar"
 fi
 
-LOCAL_PARENT=$(dirname "${LOCAL_DIR}")
-LOCAL_NAME=$(basename "${LOCAL_DIR}")
+for local_dir in "${LOCAL_DIRS[@]}"; do
+    local_dir="${local_dir%/}"
+    if [[ "${local_dir}" != /lfs/* || ! -d "${local_dir}" ]]; then
+        echo "ERROR: invalid or missing --local-dir: ${local_dir}" >&2
+        exit 1
+    fi
+done
 
-hsi "mkdir -p ${HPSS_DIR}"
-cd "${LOCAL_PARENT}"
-htar -cvhPf "${HPSS_DIR}/${ARCHIVE_NAME}" "${LOCAL_NAME}"
-hsi "ls -l ${HPSS_DIR}/${ARCHIVE_NAME}"
+if [[ ${#LOCAL_DIR_SUBS[@]} -gt 0 ]]; then
+    if [[ ${#LOCAL_DIRS[@]} -ne 1 ]]; then
+        echo "ERROR: --local-dir-sub requires exactly one --local-dir" >&2
+        exit 1
+    fi
+    for subdir in "${LOCAL_DIR_SUBS[@]}"; do
+        if [[ "${subdir}" == /* || "${subdir}" == ".." ]]; then
+            echo "ERROR: --local-dir-sub must be relative: ${subdir}" >&2
+            exit 1
+        fi
+        if [[ ! -d "${LOCAL_DIRS[0]%/}/${subdir}" ]]; then
+            echo "ERROR: local subdirectory does not exist: ${LOCAL_DIRS[0]%/}/${subdir}" >&2
+            exit 1
+        fi
+    done
+fi
+
+HPSS_TAR="${HPSS_DIR}/${ARCHIVE_NAME}"
+HPSS_INDEX="${HPSS_TAR}.idx"
+
+trap 'rc=$?; echo "TRANSFER FAILED: ${HPSS_TAR:-unknown archive}"; echo "Log file: ${LOG_FILE}"; exit ${rc}' ERR
+
+echo "Archive name: ${ARCHIVE_NAME}"
+echo "HPSS destination: ${HPSS_DIR}"
+echo "Local directories:"
+printf '  %s\n' "${LOCAL_DIRS[@]}"
+if [[ ${#LOCAL_DIR_SUBS[@]} -gt 0 ]]; then
+    echo "Selected subdirectories:"
+    printf '  %s\n' "${LOCAL_DIR_SUBS[@]}"
+fi
+
+if hsi "ls -d ${HPSS_DIR}" >/dev/null 2>&1; then
+    echo "HPSS directory exists; skipping creation: ${HPSS_DIR}"
+else
+    echo "Creating HPSS directory: ${HPSS_DIR}"
+    hsi "mkdir -p ${HPSS_DIR}"
+fi
+
+if hsi "ls ${HPSS_TAR}" > /dev/null 2>&1; then
+    echo "Overwriting existing HPSS archive: ${HPSS_TAR}"
+    hsi "rm ${HPSS_TAR}"
+else
+    echo "No tar named ${HPSS_TAR} exists; creating new archive"
+fi
+if hsi "ls ${HPSS_INDEX}" > /dev/null 2>&1; then
+    echo "Overwriting existing HPSS index: ${HPSS_INDEX}"
+    hsi "rm ${HPSS_INDEX}"
+fi
+
+echo "Creating archive: ${HPSS_TAR}"
+if [[ ${#LOCAL_DIR_SUBS[@]} -gt 0 ]]; then
+    cd "${LOCAL_DIRS[0]%/}"
+    htar -cvhPf "${HPSS_TAR}" "${LOCAL_DIR_SUBS[@]}"
+elif [[ ${#LOCAL_DIRS[@]} -eq 1 ]]; then
+    local_dir="${LOCAL_DIRS[0]%/}"
+    cd "$(dirname "${local_dir}")"
+    htar -cvhPf "${HPSS_TAR}" "$(basename "${local_dir}")"
+else
+    htar -cvhPf "${HPSS_TAR}" "${LOCAL_DIRS[@]}"
+fi
+
+hsi "ls -l ${HPSS_TAR}"
+echo "TRANSFER SUCCESSFUL: ${HPSS_TAR}"
+echo "Log file: ${LOG_FILE}"
+echo "===== HPSS transfer job finished: $(date -u '+%Y-%m-%d %H:%M:%S UTC') ====="
+trap - ERR
 ```
 
 Notes:
@@ -178,7 +290,9 @@ Notes:
 Submit and check:
 
 ```bash
-qsub -F "/lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026 obs-2026" \
+cd "${HOME}"
+
+qsub -v "LOCAL_DIR=/lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026,ARCHIVE_NAME=obs-2026" \
   to_hpss.sh
 qstat -u ${USER}
 ```
@@ -186,12 +300,23 @@ qstat -u ${USER}
 To use a custom HPSS directory, include it as the third argument:
 
 ```bash
-qsub -F "obs-2026 /NCEPDEV/emc-global/1year/${USER}/custom /lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026" \
+qsub -v "LOCAL_DIR=/lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026,ARCHIVE_NAME=obs-2026,HPSS_DIR=/NCEPDEV/emc-global/1year/${USER}/custom" \
   to_hpss.sh
 ```
 
-When the job ends, `to_hpss.o<jobid>` must contain `HTAR: HTAR SUCCESSFUL`. The
-`HTAR: a <path>` lines are normal progress messages. Confirm the files exist:
+WCOSS2 PBS does not support `qsub -F`. Use `-v` and submit from a writable
+directory such as `${HOME}`; PBS otherwise cannot create the job output file.
+For several selected subdirectories, use colon-separated values:
+
+```bash
+qsub -v "LOCAL_DIR=/lfs/h2/emc/gfstemp/emc.global/IC/hpssrestart,LOCAL_DIR_SUBS=gdas.20261207:gdas.20261208:enkfgdas.20261207:enkfgdas.20261208,ARCHIVE_NAME=hpssrestart" \
+  to_hpss.sh
+```
+
+When the job ends, read
+`${HOME}/hpss_transfer_outputs/to_hpss.<jobid>.log`. A successful run contains
+`TRANSFER SUCCESSFUL`; a failed run contains `TRANSFER FAILED`. Confirm the
+files exist:
 
 ```bash
 hsi ls -l /NCEPDEV/emc-global/1year/${USER}/dogwood_xfer
