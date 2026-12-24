@@ -99,13 +99,9 @@ if ! command -v hsi > /dev/null 2>&1; then
     exit 1
 fi
 
-if ! hsi "ls -d ${HPSS_DIR}" > /dev/null 2>&1; then
-    echo "ERROR: HPSS directory does not exist: ${HPSS_DIR}" >&2
-    exit 1
-fi
-
 cd "${SRC_PARENT}"
 
+hsi "mkdir -p ${HPSS_DIR}"
 htar -cvhPf "${HPSS_DIR}/${SRC_NAME}.tar" "${SRC_NAME}"
 hsi "ls -l ${HPSS_DIR}/${SRC_NAME}.tar"
 ```
@@ -116,7 +112,7 @@ hsi "ls -l ${HPSS_DIR}/${SRC_NAME}.tar"
 | --- | --- | --- |
 | `SRC_PARENT` | Directory that contains the source directory | `/lfs/h2/emc/da/noscrub/catherine.thomas` |
 | `SRC_NAME` | Directory below `SRC_PARENT` to archive | `obs` |
-| `HPSS_DIR` | Existing HPSS destination directory; optional | `/NCEPDEV/emc-global/1year/${USER}/dogwood_xfer` |
+| `HPSS_DIR` | HPSS destination directory; optional. It is created if needed. | `/NCEPDEV/emc-global/1year/${USER}/dogwood_xfer` |
 
 The script recognizes arguments by their path:
 
@@ -125,7 +121,7 @@ The script recognizes arguments by their path:
 - The remaining argument is the source directory name.
 - Arguments may be given in any order.
 
-The HPSS directory is not created. It must already exist. The default is:
+The script creates the HPSS directory if it does not exist. The default is:
 
 ```text
 /NCEPDEV/emc-global/1year/<user>/dogwood_xfer
