@@ -8,7 +8,8 @@
 #                Includes date/time utilities, common variable definitions made
 #                before run type determination (common_predet), the run type
 #                determination (UFS_det; Cold Start, Warm Start, or Re-run), and
-#                output handling for coupler-wide ESMF profiling (CPL_out).
+#                output handling for coupler-wide ESMF profiling (CPL_out)
+#                and for the combined UFS trace (UFS_trace_out).
 #                Component-specific functions are defined in forecast_<component>.sh.
 
 to_seconds() {
@@ -223,4 +224,30 @@ CPL_out() {
         fi
         cpfs "${DATA}/ESMF_Profile.summary" "${COMOUT_ATMOS_HISTORY}/ESMF_Profile.summary"
     fi
+}
+
+# Merge the per-rank traces written by a UFS_TRACING build into a single trace
+# and keep it with the other performance output (see CPL_out for the ESMF profile).
+# This is a no-op for builds without UFS_TRACING, which write no trace files.
+UFS_trace_out() {
+    echo "SUB ${FUNCNAME[0]}: Combining UFS trace files"
+    local rank_traces
+    rank_traces=$(compgen -G "${DATA}/ufs_trace_*.trace" || true)
+    if [[ -z "${rank_traces}" ]]; then
+        echo "INFO: No UFS trace files found in ${DATA}, skipping"
+        return 0
+    fi
+
+    # combine_traces.sh works on the current directory and writes out.trace
+    # Tracing is a developer feature, so failing to combine is a warning, not fatal
+    if ! (cd "${DATA}" && "${USHglobal}/ufs_combine_traces.sh"); then
+        echo "WARNING: ufs_combine_traces.sh failed; the UFS trace will not be copied to COM"
+        return 0
+    fi
+
+    if [[ ! -d "${COMOUT_ATMOS_HISTORY}" ]]; then
+        echo "INFO: Directory ${COMOUT_ATMOS_HISTORY} does not exist, creating..."
+        mkdir -p "${COMOUT_ATMOS_HISTORY}"
+    fi
+    cpfs "${DATA}/out.trace" "${COMOUT_ATMOS_HISTORY}/ufs.trace"
 }
