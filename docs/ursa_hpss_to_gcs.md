@@ -431,7 +431,9 @@ Options:
 | `-q QOS` | Slurm QOS |
 | `-g DIR` | Google Cloud SDK directory. Default `${HOME}/google-cloud-sdk` |
 | `-j PROJECT` | GCP project ID. Default `wcoss-eae-project-1` |
-| `-r` | Remove the staged copy after the upload is verified |
+| `-D` | Download only (HPSS to Ursa staging). Without `-D` or `-U`, both stages run |
+| `-U` | Upload only (staging to bucket, with checksum check). Use `-H`/`-F` to pick files, or omit both to upload every `*.tar` in the staging directory |
+| `-r` | Remove the staged copy after the upload is verified (not valid with `-D` alone) |
 | `-L` | Run in the current shell instead of submitting a job (inside `salloc`) |
 | `-n` | Print the `sbatch` command and exit |
 | `-h` | Show help |
@@ -459,7 +461,22 @@ directory and one bucket folder. The script stops if two names are the same.
 
 Use `-n` first to see the exact `sbatch` command without submitting anything.
 
+To run the stages separately, add `-D` or `-U` (use the same `-s` staging
+directory for both):
+
+```bash
+# 1. HPSS -> Ursa staging only:
+dev/ush/hpss_to_gcs.sh -D -F /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/
+
+# 2. Later, staging -> bucket only (all staged *.tar files), then delete the staged copies:
+dev/ush/hpss_to_gcs.sh -U -r
+```
+
 ### What the job does
+
+With `-D` only the download step (3) runs; with `-U` only steps 1, 2 and 4 to 6
+run (`hsi` is then needed only for `-F`). In `-U` mode an object that is already
+in the bucket with a matching checksum is not uploaded again.
 
 1. Sources the Google Cloud SDK and stops if `gcloud` or `hsi` is missing.
 2. Checks that the bucket is reachable and stops with a message to authenticate
