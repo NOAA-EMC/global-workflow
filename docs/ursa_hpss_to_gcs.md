@@ -422,8 +422,8 @@ Options:
 | ------ | ------- |
 | `-A ACCOUNT` | Slurm account. Default `fv3-cpu` |
 | `-p PARTITION` | Slurm partition. Default `u1-service` |
-| `-H HPSS_TAR` | Full HPSS path of a tar file. Repeat for several named tar files |
-| `-F HPSS_DIRECTORY` | HPSS directory containing tar files. Every `.tar` entry is transferred |
+| `-H HPSS_TAR` | Full HPSS path of a tar file. For several files, repeat `-H` or list them after one `-H` |
+| `-F HPSS_DIRECTORY` | HPSS directory containing tar files. Every `.tar` entry is transferred. For several directories, repeat `-F` or list them after one `-F` |
 | `-b BUCKET` | Bucket URL. Default `gs://wcoss-anton-space1` |
 | `-d PREFIX` | Folder (prefix) inside the bucket. Default `dir_name_bucket` |
 | `-s DIR` | Staging directory on Ursa. Default `/scratch3/NCEPDEV/global/${USER}/hpss_to_gcs` |
@@ -445,6 +445,18 @@ dev/ush/hpss_to_gcs.sh -A fv3-cpu -p u1-service -j wcoss-eae-project-1 -t 10:00:
   -b gs://<bucket-name> -d <folder> -s /scratch3/NCEPDEV/global/${USER}/stage -r
 ```
 
+The two files can also follow a single `-H`:
+
+```bash
+dev/ush/hpss_to_gcs.sh \
+  -H /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/run1.tar \
+     /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/run2.tar \
+  -r
+```
+
+All files in one run must have different names, because they share one staging
+directory and one bucket folder. The script stops if two names are the same.
+
 Use `-n` first to see the exact `sbatch` command without submitting anything.
 
 ### What the job does
@@ -461,8 +473,8 @@ Use `-n` first to see the exact `sbatch` command without submitting anything.
 
 The log is `${HOME}/hpss_to_gcs/logs/hpss_to_gcs.<jobid>.out`. The script creates
 this directory before submission and never writes runtime logs into the repository.
-Success ends with
-`ALL TRANSFERS DONE`. Check progress with `squeue -u ${USER}` and cancel with
+The log lists the files to transfer, prints `VERIFIED <name> (1 of 2)` for each one
+and ends with `ALL TRANSFERS DONE`. Check progress with `squeue -u ${USER}` and cancel with
 `scancel <jobid>`.
 
 The script does not run the restricted-data check described in

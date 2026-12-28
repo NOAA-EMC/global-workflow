@@ -17,8 +17,10 @@
 #   -j PROJECT    GCP project ID (default: wcoss-eae-project-1)
 #
 # Required:
-#   -H HPSS_TAR   Full HPSS path of a tar file; repeat for several files
-#   -F HPSS_DIR   HPSS directory containing tar files; all *.tar entries are used
+#   -H HPSS_TAR   Full HPSS path of a tar file; for several files, repeat -H or
+#                 list them after one -H
+#   -F HPSS_DIR   HPSS directory containing tar files; all *.tar entries are used.
+#                 For several directories, repeat -F or list them after one -F
 #
 # Optional:
 #   -s DIR        Staging directory on Ursa (default: /scratch3/NCEPDEV/global/${USER}/hpss_to_gcs)
@@ -80,8 +82,12 @@ EOF
         dest="${BUCKET}/${PREFIX}"
     fi
 
+    # Loop over arrays, not "while read": hsi reads stdin and would consume the
+    # rest of the list, so only the first entry would be transferred.
     local hpss_dir hpss_list entry
-    while read -r hpss_dir; do
+    local -a hpss_dirs hpss_tars
+    mapfile -t hpss_dirs <<< "${HPSS_DIRS}"
+    for hpss_dir in "${hpss_dirs[@]}"; do
         [[ -n "${hpss_dir}" ]] || continue
         command -v hsi > /dev/null 2>&1 || fail "hsi not found; HPSS access is required"
         echo "Listing HPSS tar files in ${hpss_dir}"
@@ -93,14 +99,24 @@ EOF
             [[ "${entry}" == *.tar ]] || continue
             HPSS_TARS+="${hpss_dir}/${entry}"$'\n'
         done <<< "$(printf '%s\n' "${hpss_list}" | awk '{print $NF}' | sort -u)"
-    done <<< "${HPSS_DIRS}"
+    done
 
     [[ -n "${HPSS_TARS}" ]] ||
         fail "no .tar files were found in the requested -H or -F inputs"
 
+    # Files are staged and uploaded by base name, so names must be unique
+    local duplicates
+    mapfile -t hpss_tars < <(printf '%s' "${HPSS_TARS}" | awk 'NF && !seen[$0]++')
+    duplicates=$(printf '%s\n' "${hpss_tars[@]##*/}" | sort | uniq -d)
+    [[ -z "${duplicates}" ]] ||
+        fail "different HPSS files have the same name; transfer them separately with different -s and -d: ${duplicates//$'\n'/ }"
+
+    echo "Files to transfer: ${#hpss_tars[@]}"
+    printf '  %s\n' "${hpss_tars[@]}"
+
     local hpss_tar name local_crc remote_crc
-    while read -r hpss_tar; do
-        [[ -n "${hpss_tar}" ]] || continue
+    local count=0
+    for hpss_tar in "${hpss_tars[@]}"; do
         name=$(basename "${hpss_tar}")
 
         if [[ -s "${name}" ]]; then
@@ -128,13 +144,14 @@ EOF
         if [[ -z "${local_crc}" || "${local_crc}" != "${remote_crc}" ]]; then
             fail "checksum comparison failed for ${name}"
         fi
-        echo "VERIFIED ${name}"
+        count=$((count + 1))
+        echo "VERIFIED ${name} (${count} of ${#hpss_tars[@]})"
 
         if [[ "${REMOVE_STAGED}" == "YES" ]]; then
             rm -f "${name}"
             echo "Removed staged copy ${name}"
         fi
-    done <<< "${HPSS_TARS}"
+    done
 
     gcloud storage ls -l "${dest}/"
     echo "ALL TRANSFERS DONE"
@@ -168,8 +185,21 @@ while getopts "A:p:q:t:H:F:b:d:s:g:j:rLnh" opt; do
         p) PARTITION="${OPTARG}" ;;
         q) QOS="${OPTARG}" ;;
         t) WALLTIME="${OPTARG}" ;;
-        H) HPSS_TARS+="${OPTARG}"$'\n' ;;
-        F) HPSS_DIRS+="${OPTARG%/}"$'\n' ;;
+        H | F)
+            # Also accept several values after one option: -H a.tar b.tar
+            values=("${OPTARG}")
+            while ((OPTIND <= $#)) && [[ "${*:OPTIND:1}" != -* ]]; do
+                values+=("${*:OPTIND:1}")
+                OPTIND=$((OPTIND + 1))
+            done
+            for value in "${values[@]}"; do
+                if [[ "${opt}" == "H" ]]; then
+                    HPSS_TARS+="${value}"$'\n'
+                else
+                    HPSS_DIRS+="${value%/}"$'\n'
+                fi
+            done
+            ;;
         b) BUCKET="${OPTARG%/}" ;;
         d)
             PREFIX="${OPTARG#/}"
@@ -191,7 +221,9 @@ while getopts "A:p:q:t:H:F:b:d:s:g:j:rLnh" opt; do
             ;;
     esac
 done
+shift $((OPTIND - 1))
 
+(($# == 0)) || fail "unexpected arguments: $*"
 [[ -n "${HPSS_TARS}" || -n "${HPSS_DIRS}" ]] ||
     fail "at least one -H HPSS_TAR or -F HPSS_DIRECTORY is required"
 [[ "${BUCKET}" == gs://* ]] || fail "-b must be a gs:// bucket URL"
