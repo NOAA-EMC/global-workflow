@@ -244,6 +244,11 @@ fi
 PYTHONPATH="${PYTHONPATH:+${PYTHONPATH}:}${HOMEglobal}/ush/python"
 export PYTHONPATH
 
+# Append HOMEglobal/dev/ush to PATH as fallback for dev utilities (e.g., compath.py)
+if [[ -d "${HOMEglobal}/dev/ush" && ":${PATH}:" != *":${HOMEglobal}/dev/ush:"* ]]; then
+    export PATH="${PATH:+${PATH}:}${HOMEglobal}/dev/ush"
+fi
+
 # Restore stack soft limit:
 ulimit -S -s "${ulimit_s}"
 unset ulimit_s
