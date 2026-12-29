@@ -17,7 +17,7 @@
 set -euo pipefail
 
 DEFAULT_USER="${USER:-$(id -un 2> /dev/null || echo unknown)}"
-DEFAULT_HPSS_DIR="/NCEPDEV/emc-global/1year/${DEFAULT_USER}/dogwood_xfer"
+DEFAULT_HPSS_DIR="/NCEPDEV/emc-global/1year/${DEFAULT_USER}/wcoss2_transfers"
 MAX_ARCHIVE_BYTES=$((3 * 1024 * 1024 * 1024 * 1024))
 LOG_DIR="${HOME}/hpss_transfer_outputs"
 

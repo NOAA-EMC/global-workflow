@@ -106,7 +106,7 @@ HPSS archive name and, optionally, the HPSS destination directory:
 
 set -euo pipefail
 
-DEFAULT_HPSS_DIR="/NCEPDEV/emc-global/1year/${USER}/dogwood_xfer"
+DEFAULT_HPSS_DIR="/NCEPDEV/emc-global/1year/${USER}/wcoss2_transfers"
 HPSS_DIR="${HPSS_DIR:-}"
 LOCAL_DIRS=()
 LOCAL_DIR_SUBS=()
@@ -319,7 +319,7 @@ When the job ends, read
 files exist:
 
 ```bash
-hsi ls -l /NCEPDEV/emc-global/1year/${USER}/dogwood_xfer
+hsi ls -l /NCEPDEV/emc-global/1year/${USER}/wcoss2_transfers
 ```
 
 You will see the tar and a small `.tar.idx` index file. Only the tar is needed
@@ -335,7 +335,7 @@ space.
 export STAGING=/scratch3/NCEPDEV/global/${USER}/hpss_to_gcs
 mkdir -p "${STAGING}" && cd "${STAGING}"
 T=<name-of-the-tar>.tar
-hsi "get ${T} : /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/${T}"
+hsi "get ${T} : /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/${T}"
 ls -l "${T}"
 ```
 
@@ -388,8 +388,8 @@ tar -xf "${DEST}/${T}" -C "${DEST}"
 After the Nimbus copy is checked, remove the temporary copies:
 
 ```bash
-hsi rm /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/${T}
-hsi rm /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/${T}.idx
+hsi rm /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/${T}
+hsi rm /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/${T}.idx
 rm -f "${STAGING}/${T}"
 gcloud storage rm gs://<bucket-name>/<folder>/"${T}"
 ```
@@ -409,11 +409,11 @@ submits itself with `sbatch`.
 ```bash
 # Transfer one or several named tar files:
 dev/ush/hpss_to_gcs.sh \
-  -H /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/<name>.tar
+  -H /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/<name>.tar
 
 # Transfer every *.tar file in an HPSS directory:
 dev/ush/hpss_to_gcs.sh \
-  -F /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/
+  -F /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/
 ```
 
 Options:
@@ -442,8 +442,8 @@ Example with two files:
 
 ```bash
 dev/ush/hpss_to_gcs.sh -A fv3-cpu -p u1-service -j wcoss-eae-project-1 -t 10:00:00 \
-  -H /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/run1.tar \
-  -H /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/run2.tar \
+  -H /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/run1.tar \
+  -H /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/run2.tar \
   -b gs://<bucket-name> -d <folder> -s /scratch3/NCEPDEV/global/${USER}/stage -r
 ```
 
@@ -451,8 +451,8 @@ The two files can also follow a single `-H`:
 
 ```bash
 dev/ush/hpss_to_gcs.sh \
-  -H /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/run1.tar \
-     /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/run2.tar \
+  -H /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/run1.tar \
+     /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/run2.tar \
   -r
 ```
 
@@ -466,7 +466,7 @@ directory for both):
 
 ```bash
 # 1. HPSS -> Ursa staging only:
-dev/ush/hpss_to_gcs.sh -D -F /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/
+dev/ush/hpss_to_gcs.sh -D -F /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/
 
 # 2. Later, staging -> bucket only (all staged *.tar files), then delete the staged copies:
 dev/ush/hpss_to_gcs.sh -U -r
