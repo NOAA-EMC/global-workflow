@@ -472,6 +472,78 @@ directory and one bucket folder. The script stops if two names are the same.
 
 Use `-n` first to see the exact `sbatch` command without submitting anything.
 
+Concrete examples for each case:
+
+```bash
+# 1. Preview an upload-only transfer:
+dev/ush/hpss_to_gcs.sh -n -U \
+  -H hpssrestar.enkfgdas20261207.part01.tar \
+  -s /scratch3/NCEPDEV/global/Anton.Fernando/hpss_to_gcs \
+  -b gs://wcoss-anton-space1 \
+  -d cathy_wcoss2/part2 \
+  -P 600 \
+  -t 12:00:00
+
+# 2. Upload only one already-staged part:
+dev/ush/hpss_to_gcs.sh -U \
+  -H hpssrestar.enkfgdas20261207.part01.tar \
+  -s /scratch3/NCEPDEV/global/Anton.Fernando/hpss_to_gcs \
+  -b gs://wcoss-anton-space1 \
+  -d cathy_wcoss2/part2 \
+  -P 600 \
+  -t 12:00:00
+
+# 3. Upload every staged .tar file:
+dev/ush/hpss_to_gcs.sh -U \
+  -s /scratch3/NCEPDEV/global/Anton.Fernando/hpss_to_gcs \
+  -b gs://wcoss-anton-space1 \
+  -d cathy_wcoss2/part2 \
+  -P 600 \
+  -t 12:00:00
+
+# 4. Download only one archive from HPSS:
+dev/ush/hpss_to_gcs.sh -D \
+  -R /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/hpssrestar.enkfgdas20261207.part01.tar \
+  -s /scratch3/NCEPDEV/global/Anton.Fernando/hpss_to_gcs \
+  -P 600 \
+  -t 12:00:00
+
+# 5. Download all matching parts from HPSS, then upload them:
+dev/ush/hpss_to_gcs.sh \
+  -R /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/ \
+  -H 'hpssrestar.enkfgdas20261207.part*.tar' \
+  -s /scratch3/NCEPDEV/global/Anton.Fernando/hpss_to_gcs \
+  -b gs://wcoss-anton-space1 \
+  -d cathy_wcoss2/part2 \
+  -P 600 \
+  -t 12:00:00
+```
+
+This uploads:
+
+```text
+/scratch3/NCEPDEV/global/Anton.Fernando/hpss_to_gcs/hpssrestar.enkfgdas20261207.part01.tar
+```
+
+to:
+
+```text
+gs://wcoss-anton-space1/cathy_wcoss2/part2/hpssrestar.enkfgdas20261207.part01.tar
+```
+
+For a one-step HPSS download and GCS upload:
+
+```bash
+dev/ush/hpss_to_gcs.sh \
+  -R /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/ \
+  -H 'hpssrestar.enkfgdas20261207.part*.tar' \
+  -s /scratch3/NCEPDEV/global/Anton.Fernando/hpss_to_gcs \
+  -b gs://wcoss-anton-space1 \
+  -d cathy_wcoss2/part2 \
+  -P 600 \
+  -t 12:00:00
+```
+
 To run the stages separately, add `-D` or `-U` (use the same `-s` staging
 directory for both):
 
