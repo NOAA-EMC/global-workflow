@@ -443,13 +443,12 @@ Options:
 | `-H INPUT` | Upload/list input. Accept a staged filename, directory, glob or colon-separated list such as `run1.tar:run2.tar:*.tar`. In download mode, it is the base name/glob to select from `-R` or `-F` |
 | `-R HPSS_LOCATION` | HPSS tar path or directory used as the download source. Repeat or colon-separate several locations |
 | `-F HPSS_DIRECTORY` | HPSS directory containing tar files. Every `.tar` entry is transferred. For several directories, repeat `-F` or list them after one `-F` |
-| `-b BUCKET` | Bucket URL. Default `gs://wcoss-anton-space1` |
+| `-b BUCKET` | Bucket name or URL. The script accepts `wcoss-anton-space1` or `gs://wcoss-anton-space1`. Default `wcoss-anton-space1` |
 | `-d PREFIX` | Folder (prefix) inside the bucket. Default `dir_name_bucket` |
 | `-s DIR` | Staging directory on Ursa. Default `/scratch3/NCEPDEV/global/${USER}/hpss_to_gcs` |
 | `-t TIME` | Slurm walltime. Default `08:00:00` |
 | `-q QOS` | Slurm QOS |
 | `-g DIR` | Google Cloud SDK directory. Default `${HOME}/google-cloud-sdk` |
-| `-P SECONDS` | Upload progress-report interval. Default `600` seconds; use `1200` for 20-minute updates |
 | `-j PROJECT` | GCP project ID. Default `wcoss-eae-project-1` |
 | `-D` | Download only (HPSS to Ursa staging). Without `-D` or `-U`, both stages run |
 | `-U` | Upload only (staging to bucket, with checksum check). Use `-H`/`-F` to pick files, or omit both to upload every `*.tar` in the staging directory |
@@ -458,10 +457,10 @@ Options:
 | `-n` | Print the `sbatch` command and exit |
 | `-h` | Show help |
 
-During upload, `-P` reports the local source percentage every requested interval.
-For example, `-P 600` prints a line every 10 minutes and `-P 1200` prints a
-line every 20 minutes. CRC32C verification is performed after the upload starts,
-so a 3 TB CRC calculation does not delay the transfer.
+During upload, the log reports 5%, 10%, 15%, and every subsequent 5% milestone,
+along with elapsed time and estimated remaining time. The final line reports
+100% and total elapsed time. CRC32C verification is performed after the upload
+starts, so a large CRC calculation does not delay the transfer.
 
 Example with two files:
 
@@ -484,33 +483,29 @@ Concrete examples for each case:
 dev/ush/hpss_to_gcs.sh -n -U \
   -H hpssrestar.enkfgdas20261207.part01.tar \
   -s /scratch3/NCEPDEV/global/Anton.Fernando/hpss_to_gcs \
-  -b gs://wcoss-anton-space1 \
+  -b wcoss-anton-space1 \
   -d cathy_wcoss2/part2 \
-  -P 600 \
   -t 12:00:00
 
 # 2. Upload only one already-staged part:
 dev/ush/hpss_to_gcs.sh -U \
   -H hpssrestar.enkfgdas20261207.part01.tar \
   -s /scratch3/NCEPDEV/global/Anton.Fernando/hpss_to_gcs \
-  -b gs://wcoss-anton-space1 \
+  -b wcoss-anton-space1 \
   -d cathy_wcoss2/part2 \
-  -P 600 \
   -t 12:00:00
 
 # 3. Upload every staged .tar file:
 dev/ush/hpss_to_gcs.sh -U \
   -s /scratch3/NCEPDEV/global/Anton.Fernando/hpss_to_gcs \
-  -b gs://wcoss-anton-space1 \
+  -b wcoss-anton-space1 \
   -d cathy_wcoss2/part2 \
-  -P 600 \
   -t 12:00:00
 
 # 4. Download only one archive from HPSS:
 dev/ush/hpss_to_gcs.sh -D \
   -R /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/hpssrestar.enkfgdas20261207.part01.tar \
   -s /scratch3/NCEPDEV/global/Anton.Fernando/hpss_to_gcs \
-  -P 600 \
   -t 12:00:00
 
 # 5. Download all matching parts from HPSS, then upload them:
@@ -518,9 +513,8 @@ dev/ush/hpss_to_gcs.sh \
   -R /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/ \
   -H 'hpssrestar.enkfgdas20261207.part*.tar' \
   -s /scratch3/NCEPDEV/global/Anton.Fernando/hpss_to_gcs \
-  -b gs://wcoss-anton-space1 \
+  -b wcoss-anton-space1 \
   -d cathy_wcoss2/part2 \
-  -P 600 \
   -t 12:00:00
 ```
 
@@ -543,9 +537,8 @@ dev/ush/hpss_to_gcs.sh \
   -R /NCEPDEV/emc-global/1year/anton.fernando/dogwood_xfer/ \
   -H 'hpssrestar.enkfgdas20261207.part*.tar' \
   -s /scratch3/NCEPDEV/global/Anton.Fernando/hpss_to_gcs \
-  -b gs://wcoss-anton-space1 \
+  -b wcoss-anton-space1 \
   -d cathy_wcoss2/part2 \
-  -P 600 \
   -t 12:00:00
 ```
 
@@ -557,10 +550,10 @@ directory for both):
 dev/ush/hpss_to_gcs.sh -D -F /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/
 
 # 2. Later, staging -> bucket only (all staged *.tar files), every 10 minutes:
-dev/ush/hpss_to_gcs.sh -U -P 600 -r
+dev/ush/hpss_to_gcs.sh -U -r
 
 # Upload selected staged files with a glob or colon-separated list:
-dev/ush/hpss_to_gcs.sh -U -H 'run1.tar:run2.tar:part*.tar' -P 600
+dev/ush/hpss_to_gcs.sh -U -H 'run1.tar:run2.tar:part*.tar'
 ```
 
 ### What the job does

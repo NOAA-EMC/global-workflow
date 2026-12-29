@@ -20,7 +20,7 @@
 # Defaults:
 #   -A ACCOUNT    Slurm account (default: fv3-cpu)
 #   -p PARTITION  Slurm partition (default: u1-service)
-#   -b BUCKET     Bucket URL (default: gs://wcoss-anton-space1)
+#   -b BUCKET     Bucket name or URL (default: wcoss-anton-space1)
 #   -d PREFIX     Bucket prefix (default: dir_name_bucket)
 #   -j PROJECT    GCP project ID (default: wcoss-eae-project-1)
 #
@@ -39,7 +39,6 @@
 #   -t TIME       Slurm walltime (default: 08:00:00)
 #   -q QOS        Slurm QOS
 #   -g DIR        Google Cloud SDK directory (default: ${HOME}/google-cloud-sdk)
-#   -P SECONDS    Upload progress interval (default: 600; use 1200 for 20-minute updates)
 #   -r            Remove the staged copy after the upload is verified (not valid with -D)
 #   -L            Run in the current shell instead of submitting a job (use inside salloc)
 #   -n            Print the sbatch command and exit
@@ -70,15 +69,29 @@ get_crc32c() {
 monitor_upload_progress() {
     local name="$1"
     local pid="$2"
-    local interval="$3"
     local source="${PWD}/${name}"
     local size pos fd target percent mib
+    local start_epoch now_epoch elapsed seconds remaining reported=0
+
+    format_duration() {
+        local total_seconds="$1"
+        local hours minutes
+        hours=$((total_seconds / 3600))
+        minutes=$(((total_seconds % 3600) / 60))
+        seconds=$((total_seconds % 60))
+        if ((hours > 0)); then
+            printf '%02d:%02d:%02d' "${hours}" "${minutes}" "${seconds}"
+        else
+            printf '%02d:%02d' "${minutes}" "${seconds}"
+        fi
+    }
 
     size=$(stat -c '%s' "${source}" 2> /dev/null || printf '0')
     [[ "${size}" =~ ^[0-9]+$ ]] || size=0
+    start_epoch=$(date +%s)
 
     while kill -0 "${pid}" 2> /dev/null; do
-        sleep "${interval}"
+        sleep 5
         pos=0
         if [[ -d "/proc/${pid}/fd" ]]; then
             for fd in "/proc/${pid}"/fd/*; do
@@ -99,9 +112,23 @@ monitor_upload_progress() {
         else
             percent=0
         fi
-        mib=$(awk -v pos="${pos}" -v mib="$((1024 * 1024))" 'BEGIN {printf "%.1f", pos / mib}')
-        total_mib=$(awk -v size="${size}" -v mib="$((1024 * 1024))" 'BEGIN {printf "%.1f", size / mib}')
-        echo "$(date -u '+%Y-%m-%d %H:%M:%S UTC') ${name}: ${percent}% (${mib}/${total_mib} MiB)"
+        if ((percent >= 5)); then
+            percent=$((percent / 5 * 5))
+        fi
+        if ((percent > reported)); then
+            now_epoch=$(date +%s)
+            elapsed=$((now_epoch - start_epoch))
+            remaining=0
+            if ((percent > 0 && pos > 0)); then
+                remaining=$(((size - pos) * elapsed / pos))
+            fi
+            elapsed_text=$(format_duration "${elapsed}")
+            remaining_text=$(format_duration "${remaining}")
+            mib=$(awk -v pos="${pos}" -v mib="$((1024 * 1024))" 'BEGIN {printf "%.1f", pos / mib}')
+            total_mib=$(awk -v size="${size}" -v mib="$((1024 * 1024))" 'BEGIN {printf "%.1f", size / mib}')
+            echo "$(date -u '+%Y-%m-%d %H:%M:%S UTC') ${name}: ${percent}% done (${mib}/${total_mib} MiB); elapsed=${elapsed_text}; remaining=${remaining_text}"
+            reported=${percent}
+        fi
     done
 }
 
@@ -251,7 +278,7 @@ download_from_hpss() {
 upload_to_gcs() {
     local name="$1" dest="$2"
     local upload_pid monitor_pid upload_status size
-    local local_crc remote_crc
+    local local_crc remote_crc start_epoch end_epoch elapsed elapsed_text
 
     [[ -s "${name}" ]] || fail "${STAGING}/${name} not found; run the download stage (-D) first"
     ls -l "${name}"
@@ -268,17 +295,21 @@ upload_to_gcs() {
     fi
 
     echo "Uploading ${name} to ${dest}/"
+    start_epoch=$(date +%s)
     gcloud storage cp "${name}" "${dest}/${name}" &
     upload_pid=$!
-    monitor_upload_progress "${name}" "${upload_pid}" "${PROGRESS_INTERVAL}" &
+    monitor_upload_progress "${name}" "${upload_pid}" &
     monitor_pid=$!
     wait "${upload_pid}"
     upload_status=$?
     kill "${monitor_pid}" 2> /dev/null || true
     wait "${monitor_pid}" 2> /dev/null || true
     ((upload_status == 0)) || fail "upload failed for ${name}"
+    end_epoch=$(date +%s)
+    elapsed=$((end_epoch - start_epoch))
+    elapsed_text=$(printf '%02d:%02d:%02d' "$((elapsed / 3600))" "$(((elapsed % 3600) / 60))" "$((elapsed % 60))")
     size=$(stat -c '%s' "${name}" 2> /dev/null || printf '0')
-    echo "$(date -u '+%Y-%m-%d %H:%M:%S UTC') ${name}: 100% (${size} bytes) upload complete"
+    echo "$(date -u '+%Y-%m-%d %H:%M:%S UTC') ${name}: 100% done (${size} bytes); elapsed=${elapsed_text}"
 
     echo "Calculating local and remote CRC32C checksums..."
     local_crc=$(get_crc32c "${name}")
@@ -346,7 +377,6 @@ ACCOUNT="fv3-cpu"
 PARTITION="u1-service"
 QOS=""
 WALLTIME="08:00:00"
-PROGRESS_INTERVAL="600"
 BUCKET="gs://wcoss-anton-space1"
 PREFIX="dir_name_bucket"
 STAGING="/scratch3/NCEPDEV/global/${USER}/hpss_to_gcs"
@@ -362,13 +392,12 @@ HPSS_DIRS=""
 HPSS_LOCATIONS=""
 LOCAL_INPUTS=""
 
-while getopts "A:p:q:t:P:H:R:F:b:d:s:g:j:DUrLnh" opt; do
+while getopts "A:p:q:t:H:R:F:b:d:s:g:j:DUrLnh" opt; do
     case "${opt}" in
         A) ACCOUNT="${OPTARG}" ;;
         p) PARTITION="${OPTARG}" ;;
         q) QOS="${OPTARG}" ;;
         t) WALLTIME="${OPTARG}" ;;
-        P) PROGRESS_INTERVAL="${OPTARG}" ;;
         H | R | F)
             # Accept colon-separated values or several values after one option.
             values=("${OPTARG}")
@@ -390,7 +419,11 @@ while getopts "A:p:q:t:P:H:R:F:b:d:s:g:j:DUrLnh" opt; do
                 done
             done
             ;;
-        b) BUCKET="${OPTARG%/}" ;;
+        b)
+            BUCKET="${OPTARG%/}"
+            BUCKET="${BUCKET#gs://}"
+            BUCKET="gs://${BUCKET}"
+            ;;
         d)
             PREFIX="${OPTARG#/}"
             PREFIX="${PREFIX%/}"
@@ -431,9 +464,6 @@ fi
 if [[ "${REMOVE_STAGED}" == "YES" && "${DO_UPLOAD}" == "NO" ]]; then
     fail "-r only applies when the upload stage runs; it cannot be used with -D alone"
 fi
-[[ "${BUCKET}" == gs://* ]] || fail "-b must be a gs:// bucket URL"
-[[ "${PROGRESS_INTERVAL}" =~ ^[1-9][0-9]*$ ]] ||
-    fail "-P PROGRESS_INTERVAL must be a positive number of seconds"
 if [[ "${RUN_LOCAL}" == "NO" ]]; then
     [[ -n "${ACCOUNT}" ]] || fail "-A ACCOUNT cannot be empty"
     [[ -n "${PARTITION}" ]] || fail "-p PARTITION cannot be empty"
@@ -441,7 +471,7 @@ fi
 
 export HPSS2GCS_IN_JOB="YES"
 export HPSS_LOCATIONS HPSS_DIRS LOCAL_INPUTS BUCKET PREFIX STAGING SDK_DIR GCP_PROJECT
-export DO_DOWNLOAD DO_UPLOAD REMOVE_STAGED PROGRESS_INTERVAL
+export DO_DOWNLOAD DO_UPLOAD REMOVE_STAGED
 
 if [[ "${RUN_LOCAL}" == "YES" ]]; then
     run_transfer
@@ -470,4 +500,5 @@ fi
 
 mkdir -p "${STAGING}" || fail "cannot create ${STAGING}"
 jobid=$("${sbatch_cmd[@]}") || fail "sbatch failed"
+echo "Submitted batch job ${jobid}"
 echo "Log: ${LOG_DIR}/hpss_to_gcs.${jobid}.out"
