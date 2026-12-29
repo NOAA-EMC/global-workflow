@@ -167,10 +167,10 @@ if ((${#LOCAL_DIR_SUBS[@]} > 0)); then
         fail "--local-dir-sub requires exactly one --local-dir"
     for subdir in "${LOCAL_DIR_SUBS[@]}"; do
         if [[ "${subdir}" == /* ||
-              "${subdir}" == ".." ||
-              "${subdir}" == ../* ||
-              "${subdir}" == */../* ||
-              "${subdir}" == */.. ]]; then
+            "${subdir}" == ".." ||
+            "${subdir}" == ../* ||
+            "${subdir}" == */../* ||
+            "${subdir}" == */.. ]]; then
             fail "invalid subdirectory: ${subdir}"
         fi
         [[ -d "${LOCAL_DIRS[0]%/}/${subdir}" ]] ||
@@ -179,9 +179,7 @@ if ((${#LOCAL_DIR_SUBS[@]} > 0)); then
 fi
 
 declare -a PLAN_PATHS=()
-declare -a PLAN_LABELS=()
 declare -a PLAN_SIZES=()
-declare -a PLAN_TYPES=()
 declare -a PIECES=()
 declare -a PIECE_SIZES=()
 
@@ -217,7 +215,7 @@ split_directory() {
     for entry in "${entries[@]}"; do
         entry_size=$(size_bytes "${entry}") || entry_size=0
         if [[ "${entry}" == "${root}"/* ]]; then
-            entry_label="${entry#${root}/}"
+            entry_label="${entry#"${root}"/}"
         else
             entry_label="${entry}"
         fi
@@ -283,7 +281,10 @@ build_plan() {
             total=$((total + entry))
         done
         if ((total <= MAX_ARCHIVE_BYTES)); then
-            PIECES+=("$(IFS=:; echo "${PLAN_PATHS[*]}")")
+            PIECES+=("$(
+                IFS=:
+                echo "${PLAN_PATHS[*]}"
+            )")
             PIECE_SIZES+=("${total}")
         else
             # Selected subdirectories are independent top-level pieces.
@@ -342,8 +343,8 @@ print_plan() {
         else
             archive_name="${ARCHIVE_NAME%.tar}.part$(printf '%02d' "$((i + 1))").tar"
         fi
-        echo "  ${archive_name}: $(human_size "${PIECE_SIZES[$i]}")"
-        piece="${PIECES[$i]}"
+        echo "  ${archive_name}: $(human_size "${PIECE_SIZES[${i}]}")"
+        piece="${PIECES[${i}]}"
         IFS=':' read -r -a piece_items <<< "${piece}"
         printf '    %s\n' "${piece_items[@]}"
     done
@@ -398,7 +399,7 @@ if [[ -n "${PBS_JOBID:-}" ]] || [[ "${RUN_LOCAL}" == "YES" ]]; then
             hsi "rm ${hpss_index}"
         fi
 
-        piece="${PIECES[$i]}"
+        piece="${PIECES[${i}]}"
         IFS=':' read -r -a piece_items <<< "${piece}"
         echo "Creating archive $((i + 1)) of ${#PIECES[@]}: ${hpss_tar}"
 
