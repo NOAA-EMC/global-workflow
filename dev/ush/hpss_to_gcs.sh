@@ -423,9 +423,9 @@ fi
 
 (($# == 0)) || fail "unexpected arguments: $*"
 if [[ "${DO_DOWNLOAD}" == "YES" &&
-      -z "${HPSS_LOCATIONS}" &&
-      -z "${HPSS_DIRS}" &&
-      -z "${LOCAL_INPUTS}" ]]; then
+    -z "${HPSS_LOCATIONS}" &&
+    -z "${HPSS_DIRS}" &&
+    -z "${LOCAL_INPUTS}" ]]; then
     fail "at least one -H archive name, -R HPSS_LOCATION or -F HPSS_DIRECTORY is required to download"
 fi
 if [[ "${REMOVE_STAGED}" == "YES" && "${DO_UPLOAD}" == "NO" ]]; then
@@ -464,12 +464,10 @@ fi
 sbatch_cmd+=("$(readlink -f "${BASH_SOURCE[0]}")")
 
 if [[ "${DRY_RUN}" == "YES" ]]; then
-    echo "Stages: download=${DO_DOWNLOAD} upload=${DO_UPLOAD}"
-    echo "${sbatch_cmd[*]}"
+    echo "Log: ${LOG_DIR}/hpss_to_gcs.<jobid>.out"
     exit 0
 fi
 
 mkdir -p "${STAGING}" || fail "cannot create ${STAGING}"
 jobid=$("${sbatch_cmd[@]}") || fail "sbatch failed"
-echo "Submitted batch job ${jobid} (download=${DO_DOWNLOAD} upload=${DO_UPLOAD})"
 echo "Log: ${LOG_DIR}/hpss_to_gcs.${jobid}.out"
