@@ -458,6 +458,11 @@ Options:
 | `-n` | Print the `sbatch` command and exit |
 | `-h` | Show help |
 
+During upload, `-P` reports the local source percentage every requested interval.
+For example, `-P 600` prints a line every 10 minutes and `-P 1200` prints a
+line every 20 minutes. CRC32C verification is performed after the upload starts,
+so a 3 TB CRC calculation does not delay the transfer.
+
 Example with two files:
 
 ```bash

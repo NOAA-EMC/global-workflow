@@ -256,31 +256,41 @@ upload_to_gcs() {
     [[ -s "${name}" ]] || fail "${STAGING}/${name} not found; run the download stage (-D) first"
     ls -l "${name}"
 
+    remote_crc=$(get_crc32c "${dest}/${name}")
+    if [[ -n "${remote_crc}" ]]; then
+        local_crc=$(get_crc32c "${name}")
+        if [[ "${local_crc}" == "${remote_crc}" ]]; then
+            echo "Already in the bucket with a matching checksum, skipping upload: ${name}"
+            echo "local  crc32c: ${local_crc}"
+            echo "remote crc32c: ${remote_crc}"
+            return 0
+        fi
+    fi
+
+    echo "Uploading ${name} to ${dest}/"
+    gcloud storage cp "${name}" "${dest}/${name}" &
+    upload_pid=$!
+    monitor_upload_progress "${name}" "${upload_pid}" "${PROGRESS_INTERVAL}" &
+    monitor_pid=$!
+    wait "${upload_pid}"
+    upload_status=$?
+    kill "${monitor_pid}" 2> /dev/null || true
+    wait "${monitor_pid}" 2> /dev/null || true
+    ((upload_status == 0)) || fail "upload failed for ${name}"
+    size=$(stat -c '%s' "${name}" 2> /dev/null || printf '0')
+    echo "$(date -u '+%Y-%m-%d %H:%M:%S UTC') ${name}: 100% (${size} bytes) upload complete"
+
+    echo "Calculating local and remote CRC32C checksums..."
     local_crc=$(get_crc32c "${name}")
     remote_crc=$(get_crc32c "${dest}/${name}")
     if [[ -n "${local_crc}" && "${local_crc}" == "${remote_crc}" ]]; then
-        echo "Already in the bucket with a matching checksum, skipping upload: ${name}"
+        echo "CRC32C verification passed"
     else
-        echo "Uploading ${name} to ${dest}/"
-        gcloud storage cp "${name}" "${dest}/${name}" &
-        upload_pid=$!
-        monitor_upload_progress "${name}" "${upload_pid}" "${PROGRESS_INTERVAL}" &
-        monitor_pid=$!
-        wait "${upload_pid}"
-        upload_status=$?
-        kill "${monitor_pid}" 2> /dev/null || true
-        wait "${monitor_pid}" 2> /dev/null || true
-        ((upload_status == 0)) || fail "upload failed for ${name}"
-        size=$(stat -c '%s' "${name}" 2> /dev/null || printf '0')
-        echo "$(date -u '+%Y-%m-%d %H:%M:%S UTC') ${name}: 100% (${size} bytes) upload complete"
-        remote_crc=$(get_crc32c "${dest}/${name}")
+        fail "checksum comparison failed for ${name}"
     fi
 
     echo "local  crc32c: ${local_crc}"
     echo "remote crc32c: ${remote_crc}"
-    if [[ -z "${local_crc}" || "${local_crc}" != "${remote_crc}" ]]; then
-        fail "checksum comparison failed for ${name}"
-    fi
     echo "TRANSFER COMPLETE: ${name} -> ${dest}/${name}"
 }
 
