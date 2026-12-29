@@ -5,7 +5,7 @@
 # default, or either stage can be run alone.
 #
 # Usage:
-#   hpss_to_gcs.sh [-D | -U] [-H LOCAL_OR_HPSS_INPUT ...] [options]
+#   hpss_to_gcs.sh [-D | -U | -UD] [-H LOCAL_OR_HPSS_INPUT ...] [options]
 #
 # Run it on an Ursa login node. By default it submits itself with sbatch, so the
 # transfer runs on a compute/service node. See docs/ursa_hpss_to_gcs.md.
@@ -13,6 +13,8 @@
 # Stage selection (if neither is given, both stages run for each file):
 #   -D            Download only: HPSS -> Ursa staging directory
 #   -U            Upload only: staging directory -> GCS bucket (with checksum check)
+#   -UD           Download and upload: HPSS -> Ursa staging -> GCS bucket
+#                 If neither -D nor -U is given, download and upload also run
 #                 Give -H to pick staged files by name, glob, directory or
 #                 colon-separated list, or omit -H to upload every *.tar file
 #                 already in the staging directory

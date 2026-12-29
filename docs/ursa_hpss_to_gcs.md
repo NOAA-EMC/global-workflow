@@ -452,6 +452,7 @@ Options:
 | `-j PROJECT` | GCP project ID. Default `wcoss-eae-project-1` |
 | `-D` | Download only (HPSS to Ursa staging). Without `-D` or `-U`, both stages run |
 | `-U` | Upload only (staging to bucket, with checksum check). Use `-H`/`-F` to pick files, or omit both to upload every `*.tar` in the staging directory |
+| `-UD` | Download and upload. `-UD` is the explicit combined form; omitting both `-D` and `-U` also runs both stages |
 | `-r` | Remove the staged copy after the upload is verified (not valid with `-D` alone) |
 | `-L` | Run in the current shell instead of submitting a job (inside `salloc`) |
 | `-n` | Print the `sbatch` command and exit |
