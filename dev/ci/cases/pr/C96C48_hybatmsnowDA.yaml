@@ -7,9 +7,9 @@ experiment:
   resensatmos: 48
   comroot: {{ 'RUNTESTS' | getenv }}/COMROOT
   expdir: {{ 'RUNTESTS' | getenv }}/EXPDIR
-  icsdir: {{ BASE_IC }}/C96C48/20250808
-  idate: 2021122012
-  edate: 2021122100
+  icsdir: {{ BASE_IC }}/C96C48/20261008
+  idate: 2026100812
+  edate: 2026100900
   nens: 2
   interval: 24
   start: cold
