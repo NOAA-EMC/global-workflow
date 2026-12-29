@@ -1,8 +1,8 @@
 # Transferring Data from WCOSS2 to HPSS
 
 This guide explains how to archive a directory from a WCOSS2 `lfs` path and
-transfer it to an existing directory in HPSS. Run the archive job in the
-`dev_transfer` queue; do not run `htar` on a WCOSS2 login node.
+transfer it to HPSS. Run the archive job in the `dev_transfer` queue; do not run
+`htar` on a WCOSS2 login node.
 
 After creating the HPSS archive, continue with
 [Transferring Data from WCOSS2 to Ursa and to Google Cloud Storage](ursa_hpss_to_gcs.md)
@@ -10,62 +10,10 @@ to download it on Ursa and optionally upload it to a Google Cloud Storage bucket
 
 ## Transfer script
 
-Save the following as `to_hpss.sh`:
-
-```bash
-#!/bin/bash
-#PBS -N to_hpss
-#PBS -j oe
-#PBS -A GFS-DEV
-#PBS -q dev_transfer
-#PBS -l select=1:ncpus=1:mem=3GB
-#PBS -l place=vscatter:shared
-#PBS -l walltime=06:00:00
-
-set -euo pipefail
-
-DEFAULT_HPSS_DIR="/NCEPDEV/emc-global/1year/${USER}/dogwood_xfer"
-HPSS_DIR="${HPSS_DIR:-}"
-LOCAL_DIRS=()
-LOCAL_DIR_SUBS=()
-ARCHIVE_NAME="${ARCHIVE_NAME:-}"
-LOCAL_DIR_ENV="${LOCAL_DIR:-}"
-LOCAL_DIR_SUBS_ENV="${LOCAL_DIR_SUBS:-}"
-LOCAL_DIRS_ENV="${LOCAL_DIRS:-}"
-
-LOG_DIR="${HOME}/hpss_transfer_outputs"
-mkdir -p "${LOG_DIR}"
-JOB_TAG="${PBS_JOBID:-manual}"
-LOG_FILE="${LOG_DIR}/to_hpss.${JOB_TAG}.log"
-exec > "${LOG_FILE}" 2>&1
-
-echo "===== HPSS transfer job started: $(date -u '+%Y-%m-%d %H:%M:%S UTC') ====="
-
-# PBS passes the LOCAL_DIR, LOCAL_DIR_SUBS, HPSS_DIR and ARCHIVE_NAME
-# environment variables. LOCAL_DIR_SUBS is colon-separated for qsub -v.
-if [[ -n "${LOCAL_DIR_ENV}" ]]; then
-    LOCAL_DIRS+=("${LOCAL_DIR_ENV}")
-fi
-if [[ -n "${LOCAL_DIR_SUBS_ENV}" ]]; then
-    IFS=':' read -r -a ENV_LOCAL_DIR_SUBS <<< "${LOCAL_DIR_SUBS_ENV}"
-    LOCAL_DIR_SUBS=("${ENV_LOCAL_DIR_SUBS[@]}")
-fi
-if [[ -n "${LOCAL_DIRS_ENV}" ]]; then
-    IFS=':' read -r -a ENV_LOCAL_DIRS <<< "${LOCAL_DIRS_ENV}"
-    LOCAL_DIRS=("${ENV_LOCAL_DIRS[@]}")
-fi
-
-usage() {
-    cat << EOF
-Usage: $0 --local-dir DIR [--local-dir DIR ...] --archive-name NAME
-       [--hpss-dir DIR] [--local-dir-sub DIR ...]
-
-Options:
-  --local-dir DIR       Add an exact /lfs directory to the archive. Repeat for multiple directories.
-  --local-dir-sub DIR   Add a subdirectory below LOCAL_DIR. Repeat; use only with one --local-dir.
-  --archive-name NAME   Archive name in HPSS. A .tar suffix is added if omitted.
-  --hpss-dir DIR        HPSS destination. Default: ${DEFAULT_HPSS_DIR}
-  -h, --help            Show this help.
+Use [`dev/ush/wcoss_to_hpss.sh`](../dev/ush/wcoss_to_hpss.sh). On a WCOSS2 login
+node it submits a PBS job. Inside the job it creates the HPSS directory, writes
+the archive, and writes a detailed log under
+`${HOME}/hpss_transfer_outputs`.
 
 Examples:
   $0 --local-dir /lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026 --archive-name obs-2026
@@ -231,13 +179,15 @@ trap - ERR
 
 | Argument | Meaning | Example |
 | --- | --- | --- |
-| `--local-dir DIR` | Exact local directory to archive. Repeat this option to include more directories in the same tar. | `/lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026` |
+| `--local-dir DIR` | Exact local directory to archive. Repeat this option to include multiple directories. | `/lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026` |
 | `--local-dir-sub DIR` | Subdirectory below a single `--local-dir`. Repeat this option to select more subdirectories. | `obs` or `data/2026` |
-| `--archive-name NAME` | Archive name under `HPSS_DIR`; `.tar` is added if needed. | `obs-2026` |
+| `--archive-name NAME` | Base archive name under `HPSS_DIR`; `.tar` is added if needed. | `obs-2026` |
 | `--hpss-dir DIR` | HPSS destination directory. Optional; it is created if needed. | `/NCEPDEV/emc-global/1year/${USER}/dogwood_xfer` |
-
-Each argument has an explicit name, so it is not necessary for arguments to be
-given in a particular order.
+| `--account ACCOUNT` | PBS account. Default `GFS-DEV`. | `GFS-DEV` |
+| `--queue QUEUE` | PBS queue. Default `dev_transfer`. | `dev_transfer` |
+| `--walltime TIME` | PBS walltime. Default and maximum `06:00:00`. | `04:00:00` |
+| `--dry-run` | Print the `qsub` command and split plan without submitting it. | |
+| `--local` | Run in the current shell instead of submitting a PBS job. | |
 
 The script creates the HPSS directory if it does not exist. The default is:
 
@@ -245,55 +195,18 @@ The script creates the HPSS directory if it does not exist. The default is:
 /NCEPDEV/emc-global/1year/<user>/dogwood_xfer
 ```
 
-## Submit the transfer
-
-Replace the account if needed, then submit the job:
-
-```bash
-chmod u+x to_hpss.sh
-cd "${HOME}"
-
-qsub -v "LOCAL_DIR=/lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026,ARCHIVE_NAME=obs-2026" \
-  to_hpss.sh
-```
-
-If a custom HPSS directory is needed:
-
-```bash
-qsub -v "LOCAL_DIR=/lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026,ARCHIVE_NAME=obs-2026,HPSS_DIR=/NCEPDEV/emc-global/1year/${USER}/custom" \
-  to_hpss.sh
-```
-
-Archive several local directories in one tar:
-
-```bash
-qsub -v "LOCAL_DIRS=/lfs/path/a:/lfs/path/b,ARCHIVE_NAME=case-data" \
-  to_hpss.sh
-```
-
-Archive selected subdirectories below one local directory:
-
-```bash
-qsub -v "LOCAL_DIR=/lfs/h2/emc/gfstemp/emc.global/IC/hpssrestart,LOCAL_DIR_SUBS=gdas.20261207:gdas.20261208:enkfgdas.20261207:enkfgdas.20261208,ARCHIVE_NAME=hpssrestart" \
-  to_hpss.sh
-```
-
-WCOSS2 PBS does not support `qsub -F`. Use `-v` to pass values. Submit from
-`${HOME}` or another directory writable by the user. The job output will then
-be created in the submit directory. The selected `/lfs` directory is read only.
-
-Use colon-separated values for `LOCAL_DIRS` and `LOCAL_DIR_SUBS`. The script
-must split both variables.
+## Monitor and check the transfer
 
 Monitor the job:
 
 ```bash
-qstat -u ${USER}
+qstat -u "${USER}"
 ```
 
-Check the job output:
+The script creates this log directory before submission:
 
 ```bash
+mkdir -p "${HOME}/hpss_transfer_outputs"
 ls -lt "${HOME}/hpss_transfer_outputs/"
 cat "${HOME}/hpss_transfer_outputs/to_hpss.<job-id>.log"
 ```
@@ -323,19 +236,11 @@ another WCOSS2 login or batch session:
 hsi "ls -l /NCEPDEV/emc-global/1year/${USER}/dogwood_xfer/obs-2026.tar"
 ```
 
-For the example above, the archive is:
-
-```text
-/lfs/h2/emc/da/noscrub/catherine.thomas/obs/2026
-  -> /NCEPDEV/emc-global/1year/<user>/dogwood_xfer/obs-2026.tar
-```
-
-The archive contains the relative directory `2026/`, not the parent directory
-`.../obs/`.
+For a directory below 3 TiB, the archive contains the relative directory name,
+for example `2026/`. For split archives, transfer each `.tar` piece to Ursa and
+use the piece names reported in the log.
 
 ## Next step
 
 Continue with
 [Transferring Data from WCOSS2 to Ursa and to a Google Cloud Storage Bucket](ursa_hpss_to_gcs.md).
-For general GCS restrictions and verification requirements, see
-[Transferring Data to and from Google Cloud Storage](gcs_transfer.md).
