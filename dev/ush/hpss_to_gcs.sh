@@ -5,7 +5,7 @@
 # default, or either stage can be run alone.
 #
 # Usage:
-#   hpss_to_gcs.sh [-D | -U] [-H HPSS_TAR ... | -F HPSS_DIRECTORY] [options]
+#   hpss_to_gcs.sh [-D | -U] [-H LOCAL_OR_HPSS_INPUT ...] [options]
 #
 # Run it on an Ursa login node. By default it submits itself with sbatch, so the
 # transfer runs on a compute/service node. See docs/ursa_hpss_to_gcs.md.
@@ -13,8 +13,9 @@
 # Stage selection (if neither is given, both stages run for each file):
 #   -D            Download only: HPSS -> Ursa staging directory
 #   -U            Upload only: staging directory -> GCS bucket (with checksum check)
-#                 Give -H/-F to pick files by name, or omit both to upload every
-#                 *.tar file already in the staging directory
+#                 Give -H to pick staged files by name, glob, directory or
+#                 colon-separated list, or omit -H to upload every *.tar file
+#                 already in the staging directory
 #
 # Defaults:
 #   -A ACCOUNT    Slurm account (default: fv3-cpu)
@@ -24,8 +25,12 @@
 #   -j PROJECT    GCP project ID (default: wcoss-eae-project-1)
 #
 # Files (required unless -U is used alone):
-#   -H HPSS_TAR   Full HPSS path of a tar file; for several files, repeat -H or
-#                 list them after one -H
+#   -H INPUT      Local staged file, directory, glob or colon-separated list.
+#                 With -D, -H is a base name/glob and -R supplies the HPSS location.
+#                 Repeat -H or use tar1.tar:tar2.tar:*.tar.
+#   -R HPSS_LOCATION
+#                 Full HPSS tar path or HPSS directory; repeat or colon-separate.
+#                 Used by -D and by combined download/upload mode.
 #   -F HPSS_DIR   HPSS directory containing tar files; all *.tar entries are used.
 #                 For several directories, repeat -F or list them after one -F
 #
@@ -34,6 +39,7 @@
 #   -t TIME       Slurm walltime (default: 08:00:00)
 #   -q QOS        Slurm QOS
 #   -g DIR        Google Cloud SDK directory (default: ${HOME}/google-cloud-sdk)
+#   -P SECONDS    Upload progress interval (default: 600; use 1200 for 20-minute updates)
 #   -r            Remove the staged copy after the upload is verified (not valid with -D)
 #   -L            Run in the current shell instead of submitting a job (use inside salloc)
 #   -n            Print the sbatch command and exit
@@ -59,6 +65,44 @@ require_cmd() {
 # Print the crc32c hash of a local file or gs:// object (empty if unavailable)
 get_crc32c() {
     gcloud storage hash "$1" 2> /dev/null | awk 'tolower($0) ~ /crc32c_hash/ {print $NF; exit}'
+}
+
+monitor_upload_progress() {
+    local name="$1"
+    local pid="$2"
+    local interval="$3"
+    local source="${PWD}/${name}"
+    local size pos fd target percent mib
+
+    size=$(stat -c '%s' "${source}" 2> /dev/null || printf '0')
+    [[ "${size}" =~ ^[0-9]+$ ]] || size=0
+
+    while kill -0 "${pid}" 2> /dev/null; do
+        sleep "${interval}"
+        pos=0
+        if [[ -d "/proc/${pid}/fd" ]]; then
+            for fd in "/proc/${pid}"/fd/*; do
+                [[ -e "${fd}" ]] || continue
+                target=$(readlink "${fd}" 2> /dev/null || true)
+                [[ "${target}" == "${source}" || "${target}" == *"/${name}" ]] || continue
+                fdinfo="/proc/${pid}/fdinfo/${fd##*/}"
+                if [[ -r "${fdinfo}" ]]; then
+                    pos=$(awk '$1 == "pos:" {print $2; exit}' "${fdinfo}")
+                    [[ "${pos}" =~ ^[0-9]+$ ]] || pos=0
+                    break
+                fi
+            done
+        fi
+        if ((size > 0)); then
+            ((pos > size)) && pos=${size}
+            percent=$((pos * 100 / size))
+        else
+            percent=0
+        fi
+        mib=$(awk -v pos="${pos}" -v mib="$((1024 * 1024))" 'BEGIN {printf "%.1f", pos / mib}')
+        total_mib=$(awk -v size="${size}" -v mib="$((1024 * 1024))" 'BEGIN {printf "%.1f", size / mib}')
+        echo "$(date -u '+%Y-%m-%d %H:%M:%S UTC') ${name}: ${percent}% (${mib}/${total_mib} MiB)"
+    done
 }
 
 setup_gcloud() {
@@ -94,11 +138,20 @@ EOF
 # Fill the global array FILES with the entries to process.
 # Download stage: full HPSS paths. Upload-only: base names of staged files.
 resolve_files() {
-    local hpss_dir hpss_list entry name duplicates
-    local -a requested hpss_dirs
+    local hpss_dir hpss_list entry name duplicates input pattern match
+    local -a requested hpss_dirs hpss_locations local_inputs matches
 
-    mapfile -t requested < <(printf '%s' "${HPSS_TARS}" | awk 'NF')
+    mapfile -t hpss_locations < <(printf '%s' "${HPSS_LOCATIONS}" | awk 'NF')
+    mapfile -t local_inputs < <(printf '%s' "${LOCAL_INPUTS}" | awk 'NF')
     mapfile -t hpss_dirs < <(printf '%s' "${HPSS_DIRS}" | awk 'NF')
+
+    for hpss_location in "${hpss_locations[@]}"; do
+        if [[ "${hpss_location}" == *.tar ]]; then
+            requested+=("${hpss_location}")
+        else
+            hpss_dirs+=("${hpss_location%/}")
+        fi
+    done
 
     # Loop over arrays, not "while read": hsi reads stdin and would consume the
     # rest of the list, so only the first entry would be transferred.
@@ -113,9 +166,50 @@ resolve_files() {
         done <<< "$(printf '%s\n' "${hpss_list}" | awk '{print $NF}' | sort -u)"
     done
 
-    if ((${#requested[@]} == 0)) && [[ "${DO_DOWNLOAD}" == "NO" ]]; then
-        # Upload only and no names given: use whatever is staged
-        mapfile -t requested < <(find . -maxdepth 1 -type f -name '*.tar' -printf '%f\n' | sort)
+    if [[ "${DO_DOWNLOAD}" == "YES" ]]; then
+        if ((${#local_inputs[@]} > 0)); then
+            local -a selected=()
+            for input in "${local_inputs[@]}"; do
+                # Preserve backward compatibility: a full HPSS path is already a file request.
+                if [[ "${input}" == /* && "${input}" == *.tar ]]; then
+                    selected+=("${input}")
+                    continue
+                fi
+                for match in "${requested[@]}"; do
+                    name="${match##*/}"
+                    if [[ "${name}" == ${input} ]]; then
+                        selected+=("${match}")
+                    fi
+                done
+            done
+            requested=("${selected[@]}")
+        fi
+        ((${#requested[@]} > 0)) || fail "no HPSS .tar files were found for the requested inputs"
+    else
+        if ((${#local_inputs[@]} == 0)); then
+            mapfile -t requested < <(find . -maxdepth 1 -type f -name '*.tar' -printf '%f\n' | sort)
+        else
+            requested=()
+            for input in "${local_inputs[@]}"; do
+                matches=()
+                if [[ -d "${input}" ]]; then
+                    mapfile -t matches < <(find "${input%/}" -maxdepth 1 -type f -name '*.tar' -printf '%p\n' | sort)
+                elif [[ "${input}" == *'*'* || "${input}" == *'?'* || "${input}" == *'['* ]]; then
+                    if [[ "${input}" == /* ]]; then
+                        mapfile -t matches < <(compgen -G "${input}" | sort)
+                    else
+                        mapfile -t matches < <(compgen -G "${PWD}/${input}" | sort)
+                    fi
+                elif [[ -f "${input}" ]]; then
+                    matches+=("${input}")
+                elif [[ -f "${PWD}/${input}" ]]; then
+                    matches+=("${PWD}/${input}")
+                else
+                    fail "staged upload input not found: ${input}"
+                fi
+                requested+=("${matches[@]}")
+            done
+        fi
     fi
     ((${#requested[@]} > 0)) || fail "no .tar files were found for the requested inputs"
 
@@ -154,6 +248,7 @@ download_from_hpss() {
 # Upload one staged tar and verify its checksum in the bucket
 upload_to_gcs() {
     local name="$1" dest="$2"
+    local upload_pid monitor_pid upload_status size
     local local_crc remote_crc
 
     [[ -s "${name}" ]] || fail "${STAGING}/${name} not found; run the download stage (-D) first"
@@ -165,7 +260,17 @@ upload_to_gcs() {
         echo "Already in the bucket with a matching checksum, skipping upload: ${name}"
     else
         echo "Uploading ${name} to ${dest}/"
-        gcloud storage cp "${name}" "${dest}/${name}" || fail "upload failed for ${name}"
+        gcloud storage cp "${name}" "${dest}/${name}" &
+        upload_pid=$!
+        monitor_upload_progress "${name}" "${upload_pid}" "${PROGRESS_INTERVAL}" &
+        monitor_pid=$!
+        wait "${upload_pid}"
+        upload_status=$?
+        kill "${monitor_pid}" 2> /dev/null || true
+        wait "${monitor_pid}" 2> /dev/null || true
+        ((upload_status == 0)) || fail "upload failed for ${name}"
+        size=$(stat -c '%s' "${name}" 2> /dev/null || printf '0')
+        echo "$(date -u '+%Y-%m-%d %H:%M:%S UTC') ${name}: 100% (${size} bytes) upload complete"
         remote_crc=$(get_crc32c "${dest}/${name}")
     fi
 
@@ -229,6 +334,7 @@ ACCOUNT="fv3-cpu"
 PARTITION="u1-service"
 QOS=""
 WALLTIME="08:00:00"
+PROGRESS_INTERVAL="600"
 BUCKET="gs://wcoss-anton-space1"
 PREFIX="dir_name_bucket"
 STAGING="/scratch3/NCEPDEV/global/${USER}/hpss_to_gcs"
@@ -242,26 +348,35 @@ RUN_LOCAL="NO"
 DRY_RUN="NO"
 HPSS_TARS=""
 HPSS_DIRS=""
+HPSS_LOCATIONS=""
+LOCAL_INPUTS=""
 
-while getopts "A:p:q:t:H:F:b:d:s:g:j:DUrLnh" opt; do
+while getopts "A:p:q:t:P:H:R:F:b:d:s:g:j:DUrLnh" opt; do
     case "${opt}" in
         A) ACCOUNT="${OPTARG}" ;;
         p) PARTITION="${OPTARG}" ;;
         q) QOS="${OPTARG}" ;;
         t) WALLTIME="${OPTARG}" ;;
-        H | F)
-            # Also accept several values after one option: -H a.tar b.tar
+        P) PROGRESS_INTERVAL="${OPTARG}" ;;
+        H | R | F)
+            # Accept colon-separated values or several values after one option.
             values=("${OPTARG}")
             while ((OPTIND <= $#)) && [[ "${*:OPTIND:1}" != -* ]]; do
                 values+=("${*:OPTIND:1}")
                 OPTIND=$((OPTIND + 1))
             done
             for value in "${values[@]}"; do
-                if [[ "${opt}" == "H" ]]; then
-                    HPSS_TARS+="${value}"$'\n'
-                else
-                    HPSS_DIRS+="${value%/}"$'\n'
-                fi
+                IFS=':' read -r -a colon_values <<< "${value}"
+                for colon_value in "${colon_values[@]}"; do
+                    [[ -n "${colon_value}" ]] || continue
+                    if [[ "${opt}" == "H" ]]; then
+                        LOCAL_INPUTS+="${colon_value}"$'\n'
+                    elif [[ "${opt}" == "R" ]]; then
+                        HPSS_LOCATIONS+="${colon_value%/}"$'\n'
+                    else
+                        HPSS_DIRS+="${colon_value%/}"$'\n'
+                    fi
+                done
             done
             ;;
         b) BUCKET="${OPTARG%/}" ;;
@@ -296,21 +411,26 @@ if [[ "${DO_DOWNLOAD}" == "NO" && "${DO_UPLOAD}" == "NO" ]]; then
 fi
 
 (($# == 0)) || fail "unexpected arguments: $*"
-if [[ "${DO_DOWNLOAD}" == "YES" && -z "${HPSS_TARS}" && -z "${HPSS_DIRS}" ]]; then
-    fail "at least one -H HPSS_TAR or -F HPSS_DIRECTORY is required to download"
+if [[ "${DO_DOWNLOAD}" == "YES" &&
+      -z "${HPSS_LOCATIONS}" &&
+      -z "${HPSS_DIRS}" &&
+      -z "${LOCAL_INPUTS}" ]]; then
+    fail "at least one -H archive name, -R HPSS_LOCATION or -F HPSS_DIRECTORY is required to download"
 fi
 if [[ "${REMOVE_STAGED}" == "YES" && "${DO_UPLOAD}" == "NO" ]]; then
     fail "-r only applies when the upload stage runs; it cannot be used with -D alone"
 fi
 [[ "${BUCKET}" == gs://* ]] || fail "-b must be a gs:// bucket URL"
+[[ "${PROGRESS_INTERVAL}" =~ ^[1-9][0-9]*$ ]] ||
+    fail "-P PROGRESS_INTERVAL must be a positive number of seconds"
 if [[ "${RUN_LOCAL}" == "NO" ]]; then
     [[ -n "${ACCOUNT}" ]] || fail "-A ACCOUNT cannot be empty"
     [[ -n "${PARTITION}" ]] || fail "-p PARTITION cannot be empty"
 fi
 
 export HPSS2GCS_IN_JOB="YES"
-export HPSS_TARS HPSS_DIRS BUCKET PREFIX STAGING SDK_DIR GCP_PROJECT
-export DO_DOWNLOAD DO_UPLOAD REMOVE_STAGED
+export HPSS_LOCATIONS HPSS_DIRS LOCAL_INPUTS BUCKET PREFIX STAGING SDK_DIR GCP_PROJECT
+export DO_DOWNLOAD DO_UPLOAD REMOVE_STAGED PROGRESS_INTERVAL
 
 if [[ "${RUN_LOCAL}" == "YES" ]]; then
     run_transfer

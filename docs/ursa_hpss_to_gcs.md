@@ -424,11 +424,12 @@ Run it on an Ursa login node after the one-time setup in section 0. By default i
 submits itself with `sbatch`.
 
 ```bash
-# Transfer one or several named tar files:
+# Download and upload one or several named HPSS tar files:
 dev/ush/hpss_to_gcs.sh \
-  -H /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/<name>.tar
+  -R /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/ \
+  -H <name>.tar
 
-# Transfer every *.tar file in an HPSS directory:
+# Download and upload every *.tar file in an HPSS directory:
 dev/ush/hpss_to_gcs.sh \
   -F /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/
 ```
@@ -439,7 +440,8 @@ Options:
 | ------ | ------- |
 | `-A ACCOUNT` | Slurm account. Default `fv3-cpu` |
 | `-p PARTITION` | Slurm partition. Default `u1-service` |
-| `-H HPSS_TAR` | Full HPSS path of a tar file. For several files, repeat `-H` or list them after one `-H` |
+| `-H INPUT` | Upload/list input. Accept a staged filename, directory, glob or colon-separated list such as `run1.tar:run2.tar:*.tar`. In download mode, it is the base name/glob to select from `-R` or `-F` |
+| `-R HPSS_LOCATION` | HPSS tar path or directory used as the download source. Repeat or colon-separate several locations |
 | `-F HPSS_DIRECTORY` | HPSS directory containing tar files. Every `.tar` entry is transferred. For several directories, repeat `-F` or list them after one `-F` |
 | `-b BUCKET` | Bucket URL. Default `gs://wcoss-anton-space1` |
 | `-d PREFIX` | Folder (prefix) inside the bucket. Default `dir_name_bucket` |
@@ -447,6 +449,7 @@ Options:
 | `-t TIME` | Slurm walltime. Default `08:00:00` |
 | `-q QOS` | Slurm QOS |
 | `-g DIR` | Google Cloud SDK directory. Default `${HOME}/google-cloud-sdk` |
+| `-P SECONDS` | Upload progress-report interval. Default `600` seconds; use `1200` for 20-minute updates |
 | `-j PROJECT` | GCP project ID. Default `wcoss-eae-project-1` |
 | `-D` | Download only (HPSS to Ursa staging). Without `-D` or `-U`, both stages run |
 | `-U` | Upload only (staging to bucket, with checksum check). Use `-H`/`-F` to pick files, or omit both to upload every `*.tar` in the staging directory |
@@ -459,18 +462,9 @@ Example with two files:
 
 ```bash
 dev/ush/hpss_to_gcs.sh -A fv3-cpu -p u1-service -j wcoss-eae-project-1 -t 10:00:00 \
-  -H /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/run1.tar \
-  -H /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/run2.tar \
+  -R /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/ \
+  -H run1.tar:run2.tar \
   -b gs://<bucket-name> -d <folder> -s /scratch3/NCEPDEV/global/${USER}/stage -r
-```
-
-The two files can also follow a single `-H`:
-
-```bash
-dev/ush/hpss_to_gcs.sh \
-  -H /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/run1.tar \
-     /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/run2.tar \
-  -r
 ```
 
 All files in one run must have different names, because they share one staging
@@ -485,8 +479,11 @@ directory for both):
 # 1. HPSS -> Ursa staging only:
 dev/ush/hpss_to_gcs.sh -D -F /NCEPDEV/emc-global/1year/anton.fernando/wcoss2_transfers/
 
-# 2. Later, staging -> bucket only (all staged *.tar files), then delete the staged copies:
-dev/ush/hpss_to_gcs.sh -U -r
+# 2. Later, staging -> bucket only (all staged *.tar files), every 10 minutes:
+dev/ush/hpss_to_gcs.sh -U -P 600 -r
+
+# Upload selected staged files with a glob or colon-separated list:
+dev/ush/hpss_to_gcs.sh -U -H 'run1.tar:run2.tar:part*.tar' -P 600
 ```
 
 ### What the job does
