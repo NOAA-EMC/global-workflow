@@ -252,16 +252,33 @@ if hsi "ls ${HPSS_INDEX}" > /dev/null 2>&1; then
 fi
 
 echo "Creating archive: ${HPSS_TAR}"
-if [[ ${#LOCAL_DIR_SUBS[@]} -gt 0 ]]; then
-    cd "${LOCAL_DIRS[0]%/}"
-    htar -cvhPf "${HPSS_TAR}" "${LOCAL_DIR_SUBS[@]}"
-elif [[ ${#LOCAL_DIRS[@]} -eq 1 ]]; then
-    local_dir="${LOCAL_DIRS[0]%/}"
-    cd "$(dirname "${local_dir}")"
-    htar -cvhPf "${HPSS_TAR}" "$(basename "${local_dir}")"
-else
-    htar -cvhPf "${HPSS_TAR}" "${LOCAL_DIRS[@]}"
-fi
+create_htar_archive() {
+    set +e
+    if [[ ${#LOCAL_DIR_SUBS[@]} -gt 0 ]]; then
+        cd "${LOCAL_DIRS[0]%/}"
+        htar -cvhPf "${HPSS_TAR}" "${LOCAL_DIR_SUBS[@]}"
+    elif [[ ${#LOCAL_DIRS[@]} -eq 1 ]]; then
+        local_dir="${LOCAL_DIRS[0]%/}"
+        cd "$(dirname "${local_dir}")"
+        htar -cvhPf "${HPSS_TAR}" "$(basename "${local_dir}")"
+    else
+        htar -cvhPf "${HPSS_TAR}" "${LOCAL_DIRS[@]}"
+    fi
+    htar_rc=$?
+    set -e
+
+    if [[ ${htar_rc} -ne 0 ]]; then
+        echo "ERROR: htar failed with return status ${htar_rc}"
+        if grep -Fq "hpss_WriteList error -27" "${LOG_FILE}"; then
+            echo "ERROR: HPSS write failed: hpss_WriteList error -27"
+            echo "ERROR: the archive reached an HPSS size limit; split it into smaller tar files below 3 TiB"
+        fi
+        echo "TRANSFER FAILED: ${HPSS_TAR}"
+        echo "Log file: ${LOG_FILE}"
+        exit "${htar_rc}"
+    fi
+}
+create_htar_archive
 
 hsi "ls -l ${HPSS_TAR}"
 echo "TRANSFER SUCCESSFUL: ${HPSS_TAR}"
@@ -488,6 +505,7 @@ The script does not run the restricted-data check described in
 | `qsub: ... validate hook failed with not enough values to unpack` | The PBS job has no `place` setting. Add `#PBS -l place=vscatter:shared` and use a valid `#PBS -A` account |
 | `module load hpss` reports an unknown module | WCOSS2 does not need it. `hsi` and `htar` are already on `PATH` |
 | `hsi put` copies nothing and warns that the path is a link to a directory | `hsi put` ignores directories. Use `htar -cvhPf` instead |
+| `hpss_WriteList error -27` while `htar` is writing | The archive reached an HPSS size limit. The output log includes an explicit error and split guidance. Split it into smaller tar files below 3 TiB |
 | `rsync` or `scp` from a PBS job fails with `Permission denied` and `Too many authentication failures` | A batch job cannot answer the YubiKey prompt. Use HPSS as in this guide, or request unattended transfer access from RDHPCS |
 | The tar is not found on Ursa HPSS | HPSS paths are case sensitive. Use `anton.fernando`, not `Anton.Fernando` |
 | `gcloud: command not found` inside a batch job | Batch jobs do not read `.bashrc`. Source `path.bash.inc` in the script |

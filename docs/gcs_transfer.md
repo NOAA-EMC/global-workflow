@@ -21,6 +21,18 @@ Run GCS authentication and data transfers on approved login or compute nodes
 according to local HPC policy. Do not place credentials or service-account key
 files in source-code repositories.
 
+On Nimbus, `dev/ush/gcs_copy.sh` submits a one-node `compute-c1b` copy job.
+It accepts a GCS URL or local absolute path for either source or destination:
+
+```bash
+dev/ush/gcs_copy.sh \
+  gs://wcoss-anton-space1/cathy_wcoss2/hpssrestar.enkfgdas20261208.tar \
+  /lfs-c1b/work/global-workflow-data/tmp/
+```
+
+Use `-n` to print the Slurm command without submitting it. Use `-L` only inside
+an existing allocation. Run `-h` for all options.
+
 ## 1. Authentication
 
 Set the project and authenticate with the approved Google account:

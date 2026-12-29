@@ -192,16 +192,33 @@ if hsi "ls ${HPSS_INDEX}" > /dev/null 2>&1; then
 fi
 
 echo "Creating archive: ${HPSS_TAR}"
-if [[ ${#LOCAL_DIR_SUBS[@]} -gt 0 ]]; then
-    cd "${LOCAL_DIRS[0]%/}"
-    htar -cvhPf "${HPSS_TAR}" "${LOCAL_DIR_SUBS[@]}"
-elif [[ ${#LOCAL_DIRS[@]} -eq 1 ]]; then
-    local_dir="${LOCAL_DIRS[0]%/}"
-    cd "$(dirname "${local_dir}")"
-    htar -cvhPf "${HPSS_TAR}" "$(basename "${local_dir}")"
-else
-    htar -cvhPf "${HPSS_TAR}" "${LOCAL_DIRS[@]}"
-fi
+create_htar_archive() {
+    set +e
+    if [[ ${#LOCAL_DIR_SUBS[@]} -gt 0 ]]; then
+        cd "${LOCAL_DIRS[0]%/}"
+        htar -cvhPf "${HPSS_TAR}" "${LOCAL_DIR_SUBS[@]}"
+    elif [[ ${#LOCAL_DIRS[@]} -eq 1 ]]; then
+        local_dir="${LOCAL_DIRS[0]%/}"
+        cd "$(dirname "${local_dir}")"
+        htar -cvhPf "${HPSS_TAR}" "$(basename "${local_dir}")"
+    else
+        htar -cvhPf "${HPSS_TAR}" "${LOCAL_DIRS[@]}"
+    fi
+    htar_rc=$?
+    set -e
+
+    if [[ ${htar_rc} -ne 0 ]]; then
+        echo "ERROR: htar failed with return status ${htar_rc}"
+        if grep -Fq "hpss_WriteList error -27" "${LOG_FILE}"; then
+            echo "ERROR: HPSS write failed: hpss_WriteList error -27"
+            echo "ERROR: the archive reached an HPSS size limit; split it into smaller tar files below 3 TiB"
+        fi
+        echo "TRANSFER FAILED: ${HPSS_TAR}"
+        echo "Log file: ${LOG_FILE}"
+        exit "${htar_rc}"
+    fi
+}
+create_htar_archive
 
 hsi "ls -l ${HPSS_TAR}"
 echo "TRANSFER SUCCESSFUL: ${HPSS_TAR}"
@@ -285,6 +302,17 @@ A successful run contains `TRANSFER SUCCESSFUL`. It also creates an HPSS index
 file named `${ARCHIVE_NAME}.idx`. A failed run contains `TRANSFER FAILED` and
 the archive path. The `.tar` file is the archive used for the next transfer
 step.
+
+If `htar` reports `hpss_WriteList error -27`, the job log also includes:
+
+```text
+ERROR: HPSS write failed: hpss_WriteList error -27
+ERROR: the archive reached an HPSS size limit; split it into smaller tar files below 3 TiB
+```
+
+Split the requested directory by date or cycle and create a separate archive for
+each part. Do not retry with the same tar name while an incomplete archive may
+remain in HPSS.
 
 ## Verify the archive
 
