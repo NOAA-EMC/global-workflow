@@ -42,9 +42,21 @@ dev/ush/wcoss_to_hpss.sh \
 Use `--dry-run` to print the `qsub` command without submitting it. Use `--local`
 only in an interactive PBS allocation or under PBS itself.
 
+The script can also be submitted directly with `qsub -v`. The default walltime
+is 6 hours; to shorten it, use `-l walltime=`, not `-v`:
+
+```bash
+qsub -v "LOCAL_DIR=/lfs/path/a,LOCAL_DIR_SUBS=sub1:sub2,ARCHIVE_NAME=my-archive" \
+  dev/ush/wcoss_to_hpss.sh
+
+qsub -l walltime=04:00:00 -v "LOCAL_DIR=/lfs/path/a,ARCHIVE_NAME=my-archive" \
+  dev/ush/wcoss_to_hpss.sh
+```
+
 ## Split archives larger than 3 TiB
 
-The script estimates the local size of each selected directory with `du -s -B1`.
+The script estimates the local size of each selected directory with
+`du -sL -B1` (`-L` follows symbolic links, as `htar -h` does).
 It treats 3 TiB as `3 * 1024^4` bytes.
 
 If the selected data is above 3 TiB, the script:
@@ -79,7 +91,7 @@ prints a `WARNING` in that case.
 | `--hpss-dir DIR` | HPSS destination directory. Optional; it is created if needed. | `/NCEPDEV/emc-global/1year/${USER}/dogwood_xfer` |
 | `--account ACCOUNT` | PBS account. Default `GFS-DEV`. | `GFS-DEV` |
 | `--queue QUEUE` | PBS queue. Default `dev_transfer`. | `dev_transfer` |
-| `--walltime TIME` | PBS walltime. Default `06:00:00`. | `12:00:00` |
+| `--walltime TIME` | PBS walltime. Default and maximum `06:00:00`. | `04:00:00` |
 | `--dry-run` | Print the `qsub` command and split plan without submitting it. | |
 | `--local` | Run in the current shell instead of submitting a PBS job. | |
 

@@ -1,11 +1,24 @@
 #!/bin/bash
+#PBS -N to_hpss
+#PBS -j oe
+#PBS -A GFS-DEV
+#PBS -q dev_transfer
+#PBS -l select=1:ncpus=1:mem=3GB
+#PBS -l place=vscatter:shared
+#PBS -l walltime=06:00:00
 #
 # wcoss_to_hpss.sh: archive local /lfs directories and copy them to HPSS.
 #
-# On a WCOSS2 login node, this script submits a dev_transfer PBS job. Inside
-# the job it creates one tar for each planned archive piece. Directories larger
-# than 3 TiB are split at top-level subdirectories until every archive piece is
-# below the limit, unless an individual file or directory cannot be subdivided.
+# On a WCOSS2 login node, this script submits a dev_transfer PBS job (6 hour
+# walltime by default). It can also be submitted directly with qsub -v, using
+# LOCAL_DIR, LOCAL_DIRS (colon separated), LOCAL_DIR_SUBS (colon separated),
+# ARCHIVE_NAME and HPSS_DIR. To change the walltime with qsub, use
+# "qsub -l walltime=HH:MM:SS"; a "walltime=..." value inside -v is ignored.
+#
+# Inside the job it creates one tar for each planned archive piece. Directories
+# larger than 3 TiB are split at top-level subdirectories until every archive
+# piece is below the limit, unless an individual file or directory cannot be
+# subdivided.
 #
 # Usage:
 #   wcoss_to_hpss.sh --local-dir DIR [--local-dir DIR ...]
@@ -15,6 +28,11 @@
 #                    [--walltime 06:00:00] [--dry-run] [--local]
 
 set -euo pipefail
+
+# Values passed with qsub -v; read before LOCAL_DIRS is declared as an array
+QSUB_LOCAL_DIR="${LOCAL_DIR:-}"
+QSUB_LOCAL_DIRS="${LOCAL_DIRS:-}"
+QSUB_LOCAL_DIR_SUBS="${LOCAL_DIR_SUBS:-}"
 
 DEFAULT_USER="${USER:-$(id -un 2> /dev/null || echo unknown)}"
 DEFAULT_HPSS_DIR="/NCEPDEV/emc-global/1year/${DEFAULT_USER}/wcoss2_transfers"
@@ -114,12 +132,14 @@ while (($# > 0)); do
     esac
 done
 
-if [[ -n "${LOCAL_DIRS_ENV:-}" ]]; then
-    IFS=':' read -r -a env_dirs <<< "${LOCAL_DIRS_ENV}"
+if [[ -n "${LOCAL_DIRS_ENV:-}" || -n "${QSUB_LOCAL_DIRS}" ]]; then
+    IFS=':' read -r -a env_dirs <<< "${LOCAL_DIRS_ENV:-${QSUB_LOCAL_DIRS}}"
     LOCAL_DIRS=("${env_dirs[@]}")
+elif [[ -n "${QSUB_LOCAL_DIR}" ]]; then
+    LOCAL_DIRS=("${QSUB_LOCAL_DIR}")
 fi
-if [[ -n "${LOCAL_DIR_SUBS_ENV:-}" ]]; then
-    IFS=':' read -r -a env_subdirs <<< "${LOCAL_DIR_SUBS_ENV}"
+if [[ -n "${LOCAL_DIR_SUBS_ENV:-}" || -n "${QSUB_LOCAL_DIR_SUBS}" ]]; then
+    IFS=':' read -r -a env_subdirs <<< "${LOCAL_DIR_SUBS_ENV:-${QSUB_LOCAL_DIR_SUBS}}"
     LOCAL_DIR_SUBS=("${env_subdirs[@]}")
 fi
 if [[ -n "${ARCHIVE_NAME_ENV:-}" ]]; then
@@ -166,7 +186,8 @@ declare -a PIECES=()
 declare -a PIECE_SIZES=()
 
 size_bytes() {
-    du -s -B1 "$1" 2> /dev/null | awk '{print $1}'
+    # -L because htar -h archives the targets of symbolic links
+    du -sL -B1 "$1" 2> /dev/null | awk '{print $1}'
 }
 
 human_size() {
@@ -192,7 +213,7 @@ split_directory() {
     mapfile -d '' entries < <(find "${root}" -mindepth 1 -maxdepth 1 -print0 | sort -z)
     ((${#entries[@]} > 0)) || fail "cannot split empty directory: ${root}"
 
-    echo "Splitting ${root_label}: $(human_size "${root_size}")"
+    echo "Splitting ${root_label:-${root}}: $(human_size "${root_size}")"
     for entry in "${entries[@]}"; do
         entry_size=$(size_bytes "${entry}") || entry_size=0
         if [[ "${entry}" == "${root}"/* ]]; then
@@ -433,7 +454,7 @@ if [[ "${DRY_RUN}" == "YES" ]]; then
     echo "qsub command:"
     printf '  %q' "${qsub_cmd[@]}"
     echo
-    echo "No split plan is calculated before the job; the job reports exact pieces in:"
+    echo "The job recalculates this plan and logs it in:"
     echo "  ${LOG_DIR}/to_hpss.<PBS_JOBID>.log"
     exit 0
 fi
