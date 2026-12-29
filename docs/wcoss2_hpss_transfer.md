@@ -159,7 +159,7 @@ create_htar_archive() {
         echo "ERROR: htar failed with return status ${htar_rc}"
         if grep -Fq "hpss_WriteList error -27" "${LOG_FILE}"; then
             echo "ERROR: HPSS write failed: hpss_WriteList error -27"
-            echo "ERROR: the archive reached an HPSS size limit; split it into smaller tar files below 3 TiB"
+            echo "ERROR: the archive reached an HPSS size limit; split it into smaller tar files below 500 GiB"
         fi
         echo "TRANSFER FAILED: ${HPSS_TAR}"
         echo "Log file: ${LOG_FILE}"
@@ -220,7 +220,7 @@ If `htar` reports `hpss_WriteList error -27`, the job log also includes:
 
 ```text
 ERROR: HPSS write failed: hpss_WriteList error -27
-ERROR: the archive reached an HPSS size limit; split it into smaller tar files below 3 TiB
+ERROR: the archive reached an HPSS size limit; split it into smaller tar files below 500 GiB
 ```
 
 Split the requested directory by date or cycle and create a separate archive for
@@ -236,7 +236,7 @@ another WCOSS2 login or batch session:
 hsi "ls -l /NCEPDEV/emc-global/1year/${USER}/dogwood_xfer/obs-2026.tar"
 ```
 
-For a directory below 3 TiB, the archive contains the relative directory name,
+For a directory below 500 GiB, the archive contains the relative directory name,
 for example `2026/`. For split archives, transfer each `.tar` piece to Ursa and
 use the piece names reported in the log.
 

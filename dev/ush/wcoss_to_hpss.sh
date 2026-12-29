@@ -16,7 +16,7 @@
 # "qsub -l walltime=HH:MM:SS"; a "walltime=..." value inside -v is ignored.
 #
 # Inside the job it creates one tar for each planned archive piece. Directories
-# larger than 3 TiB are split at top-level subdirectories until every archive
+# larger than 500 GiB are split at top-level subdirectories until every archive
 # piece is below the limit, unless an individual file or directory cannot be
 # subdivided.
 #
@@ -36,7 +36,7 @@ QSUB_LOCAL_DIR_SUBS="${LOCAL_DIR_SUBS:-}"
 
 DEFAULT_USER="${USER:-$(id -un 2> /dev/null || echo unknown)}"
 DEFAULT_HPSS_DIR="/NCEPDEV/emc-global/1year/${DEFAULT_USER}/wcoss2_transfers"
-MAX_ARCHIVE_BYTES=$((3 * 1024 * 1024 * 1024 * 1024))
+MAX_ARCHIVE_BYTES=$((500 * 1024 * 1024 * 1024))
 LOG_DIR="${HOME}/hpss_transfer_outputs"
 
 ACCOUNT="GFS-DEV"
@@ -240,7 +240,7 @@ split_directory() {
                 current_paths=""
                 current_size=0
             fi
-            echo "WARNING: cannot split item above 3 TiB: ${full_entry_label} ($(human_size "${entry_size}"))"
+            echo "WARNING: cannot split item above 500 GiB: ${full_entry_label} ($(human_size "${entry_size}"))"
             PIECES+=("${full_entry_label}")
             PIECE_SIZES+=("${entry_size}")
         elif ((current_size + entry_size > MAX_ARCHIVE_BYTES)); then
@@ -332,7 +332,7 @@ build_plan() {
 
 print_plan() {
     local i piece archive_name
-    echo "3 TiB archive limit: $(human_size "${MAX_ARCHIVE_BYTES}")"
+    echo "500 GiB archive limit: $(human_size "${MAX_ARCHIVE_BYTES}")"
     echo "Archive pieces planned: ${#PIECES[@]}"
     if ((${#PIECES[@]} == 1)); then
         archive_name="${ARCHIVE_NAME}"
