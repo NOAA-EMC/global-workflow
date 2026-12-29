@@ -138,7 +138,7 @@ EOF
 # Fill the global array FILES with the entries to process.
 # Download stage: full HPSS paths. Upload-only: base names of staged files.
 resolve_files() {
-    local hpss_dir hpss_list entry name duplicates input pattern match
+    local hpss_dir hpss_list entry name duplicates input match
     local -a requested hpss_dirs hpss_locations local_inputs matches
 
     mapfile -t hpss_locations < <(printf '%s' "${HPSS_LOCATIONS}" | awk 'NF')
@@ -177,6 +177,8 @@ resolve_files() {
                 fi
                 for match in "${requested[@]}"; do
                     name="${match##*/}"
+                    # The right-hand side is intentionally a caller-provided glob.
+                    # shellcheck disable=SC2053
                     if [[ "${name}" == ${input} ]]; then
                         selected+=("${match}")
                     fi
@@ -346,7 +348,6 @@ DO_UPLOAD="NO"
 REMOVE_STAGED="NO"
 RUN_LOCAL="NO"
 DRY_RUN="NO"
-HPSS_TARS=""
 HPSS_DIRS=""
 HPSS_LOCATIONS=""
 LOCAL_INPUTS=""
