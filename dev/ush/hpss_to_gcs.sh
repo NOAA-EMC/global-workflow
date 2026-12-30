@@ -31,7 +31,8 @@
 #                 With -D, -H is a base name/glob and -R supplies the HPSS location.
 #                 Repeat -H or use tar1.tar:tar2.tar:*.tar.
 #   -R HPSS_LOCATION
-#                 Full HPSS tar path or HPSS directory; repeat or colon-separate.
+#                 Full HPSS archive path or HPSS directory; archive names need not
+#                 have a .tar suffix. Repeat or colon-separate.
 #                 Used by -D and by combined download/upload mode.
 #   -F HPSS_DIR   HPSS directory containing tar files; all *.tar entries are used.
 #                 For several directories, repeat -F or list them after one -F
@@ -175,13 +176,13 @@ resolve_files() {
     mapfile -t hpss_dirs < <(printf '%s' "${HPSS_DIRS}" | awk 'NF')
 
     for hpss_location in "${hpss_locations[@]}"; do
-        if [[ "${hpss_location}" == *.tar ]]; then
-            require_cmd hsi "HPSS access is required to check ${hpss_location}"
-            hsi -q "ls -l ${hpss_location}" 2>&1 < /dev/null ||
-                fail "HPSS tar not found: ${hpss_location}"
+        require_cmd hsi "HPSS access is required to check ${hpss_location}"
+        if hsi -q "ls -l ${hpss_location}" 2>&1 < /dev/null; then
             requested+=("${hpss_location}")
-        else
+        elif hsi -q "ls -1 ${hpss_location}" 2>&1 < /dev/null; then
             hpss_dirs+=("${hpss_location%/}")
+        else
+            fail "HPSS location not found: ${hpss_location}"
         fi
     done
 

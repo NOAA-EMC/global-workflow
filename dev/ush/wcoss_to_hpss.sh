@@ -61,7 +61,7 @@ Options:
                         Repeat to include multiple directories.
   --local-dir-sub DIR   Add a subdirectory below one --local-dir.
                         Repeat to select multiple subdirectories.
-  --archive-name NAME   Base archive name in HPSS. A .tar suffix is added.
+  --archive-name NAME   Base archive name in HPSS. A .tar suffix is added if omitted.
   --hpss-dir DIR        HPSS destination. Default: ${DEFAULT_HPSS_DIR}
   --account ACCOUNT     PBS account. Default: GFS-DEV
   --queue QUEUE         PBS queue. Default: dev_transfer
@@ -152,7 +152,9 @@ fi
 ((${#LOCAL_DIRS[@]} > 0)) || fail "at least one --local-dir is required"
 [[ -n "${ARCHIVE_NAME}" ]] || fail "--archive-name is required"
 [[ "${ARCHIVE_NAME}" != */* ]] || fail "archive name must not contain a path"
-[[ "${ARCHIVE_NAME}" != *.tar ]] || ARCHIVE_NAME="${ARCHIVE_NAME}.tar"
+if [[ "${ARCHIVE_NAME}" != *.tar ]]; then
+    ARCHIVE_NAME="${ARCHIVE_NAME}.tar"
+fi
 
 for local_dir in "${LOCAL_DIRS[@]}"; do
     local_dir="${local_dir%/}"

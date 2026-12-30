@@ -441,7 +441,7 @@ Options:
 | `-A ACCOUNT` | Slurm account. Default `fv3-cpu` |
 | `-p PARTITION` | Slurm partition. Default `u1-service` |
 | `-H INPUT` | Upload/list input. Accept a staged filename, directory, glob or colon-separated list such as `run1.tar:run2.tar:*.tar`. In download mode, it is the base name/glob to select from `-R` or `-F` |
-| `-R HPSS_LOCATION` | HPSS tar path or directory used as the download source. Repeat or colon-separate several locations |
+| `-R HPSS_LOCATION` | HPSS archive path or directory used as the download source. Archive names need not end in `.tar`. Repeat or colon-separate several locations |
 | `-F HPSS_DIRECTORY` | HPSS directory containing tar files. Every `.tar` entry is transferred. For several directories, repeat `-F` or list them after one `-F` |
 | `-b BUCKET` | Bucket name or URL. The script accepts `wcoss-anton-space1` or `gs://wcoss-anton-space1`. Default `wcoss-anton-space1` |
 | `-d PREFIX` | Folder (prefix) inside the bucket. Default `dir_name_bucket` |
