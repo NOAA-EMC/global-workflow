@@ -784,9 +784,14 @@ class GFSTasks(Tasks):
         data = f'{dmpdir}/{self.run}.@Y@m@d/@H/ocean/{self.run}.t@Hz.obsforge_marine_status.log'
         dep_dict = {'type': 'data', 'data': data}
         deps.append(rocoto.add_dependency(dep_dict))
+        bufr_deps = []
         data = f'{dmpdir}/{self.run}.@Y@m@d/@H/ocean/insitu/{self.run}.t@Hz.obsforge_marine_bufr_status.log'
         dep_dict = {'type': 'data', 'data': data}
-        deps.append(rocoto.add_dependency(dep_dict))
+        bufr_deps.append(rocoto.add_dependency(dep_dict))
+        data = f'{dmpdir}/{self.run}.@Y@m@d/@H/ocean/{self.run}.t@Hz.obsforge_marine_bufr_status.log'
+        dep_dict = {'type': 'data', 'data': data}
+        bufr_deps.append(rocoto.add_dependency(dep_dict))
+        deps.append(rocoto.create_dependency(dep_condition='or', dep=bufr_deps))
         dependencies = rocoto.create_dependency(dep_condition='and', dep=deps)
 
         resources = self.get_resource('prepoceanobs')
@@ -1011,7 +1016,6 @@ class GFSTasks(Tasks):
         if self._base.get('DOLETKF_OCN_INC', True):
             dep_dict = {'type': 'task', 'name': f"enkfgdas_marineanlecen"}
             deps.append(rocoto.add_dependency(dep_dict))
-        print(f"DEBUG: deps for marineanlfinal: {deps}")
         dependencies = rocoto.create_dependency(dep_condition='and', dep=deps)
 
         resources = self.get_resource('marineanlfinal')
@@ -2183,11 +2187,26 @@ class GFSTasks(Tasks):
             if self.run in ['gfs']:
                 dep_dict = {'type': 'task', 'name': f'{self.run}_atmanlprod'}
                 deps.append(rocoto.add_dependency(dep_dict))
+                if self.options['do_vminmon']:
+                    dep_dict = {'type': 'task', 'name': f'{self.run}_vminmon'}
+                    deps.append(rocoto.add_dependency(dep_dict))
             elif self.run in ['gdas']:
                 dep_dict = {'type': 'task', 'name': f'{self.run}_atmanlprod'}
                 deps.append(rocoto.add_dependency(dep_dict))
                 if self.options['do_fit2obs']:
                     dep_dict = {'type': 'task', 'name': f'{self.run}_fit2obs'}
+                    deps.append(rocoto.add_dependency(dep_dict))
+                if self.options['do_verfozn']:
+                    dep_dict = {'type': 'task', 'name': f'{self.run}_verfozn'}
+                    deps.append(rocoto.add_dependency(dep_dict))
+                if self.options['do_verfrad']:
+                    dep_dict = {'type': 'task', 'name': f'{self.run}_verfrad'}
+                    deps.append(rocoto.add_dependency(dep_dict))
+                if self.options['do_vminmon']:
+                    dep_dict = {'type': 'task', 'name': f'{self.run}_vminmon'}
+                    deps.append(rocoto.add_dependency(dep_dict))
+                if self.options['do_anlstat']:
+                    dep_dict = {'type': 'task', 'name': f'{self.run}_anlstat'}
                     deps.append(rocoto.add_dependency(dep_dict))
         if self.run in ['gfs'] and self.options['do_tracker']:
             dep_dict = {'type': 'task', 'name': f'{self.run}_tracker'}
@@ -2198,7 +2217,9 @@ class GFSTasks(Tasks):
         if self.run in ['gfs'] and self.options['do_genesis_fsu']:
             dep_dict = {'type': 'task', 'name': f'{self.run}_genesis_fsu'}
             deps.append(rocoto.add_dependency(dep_dict))
-        # Post job dependencies
+        # Forecast and post job dependencies
+        dep_dict = {'type': 'metatask', 'name': f'{self.run}_fcst'}
+        deps.append(rocoto.add_dependency(dep_dict))
         dep_dict = {'type': 'metatask', 'name': f'{self.run}_atmos_prod'}
         deps.append(rocoto.add_dependency(dep_dict))
         if self.options['do_ocean']:
@@ -2218,6 +2239,35 @@ class GFSTasks(Tasks):
                 dep_dict = {'type': 'task', 'name': f'{self.run}_wavepostbndpnt'}
                 deps.append(rocoto.add_dependency(dep_dict))
                 dep_dict = {'type': 'task', 'name': f'{self.run}_wavepostbndpntbll'}
+                deps.append(rocoto.add_dependency(dep_dict))
+        if self.options['do_bufrsnd'] and self.run in ['gfs']:
+            dep_dict = {'type': 'task', 'name': f'{self.run}_postsnd'}
+            deps.append(rocoto.add_dependency(dep_dict))
+        if self.options['do_gempak']:
+            dep_dict = {'type': 'metatask', 'name': f'{self.run}_gempak'}
+            deps.append(rocoto.add_dependency(dep_dict))
+            if self.run in ['gdas']:
+                dep_dict = {'type': 'task', 'name': f'{self.run}_gempakmetancdc'}
+                deps.append(rocoto.add_dependency(dep_dict))
+            elif self.run in ['gfs']:
+                if self.app_config.mode in ['cycled']:
+                    if self.options['do_goes']:
+                        dep_dict = {'type': 'task', 'name': f'{self.run}_npoess_pgrb2_0p25deg'}
+                        deps.append(rocoto.add_dependency(dep_dict))
+                        dep_dict = {'type': 'metatask', 'name': f'{self.run}_gempakgrb2spec'}
+                        deps.append(rocoto.add_dependency(dep_dict))
+                if self.options['do_wave']:
+                    dep_dict = {'type': 'metatask', 'name': f'{self.run}_wavegempak'}
+                    deps.append(rocoto.add_dependency(dep_dict))
+        if self.options['do_awips'] and self.run in ['gfs']:
+            dep_dict = {'type': 'metatask', 'name': f'{self.run}_awips_20km_1p0deg'}
+            deps.append(rocoto.add_dependency(dep_dict))
+            dep_dict = {'type': 'task', 'name': f'{self.run}_fbwind'}
+            deps.append(rocoto.add_dependency(dep_dict))
+            if self.options['do_wave']:
+                dep_dict = {'type': 'task', 'name': f'{self.run}_waveawipsbulls'}
+                deps.append(rocoto.add_dependency(dep_dict))
+                dep_dict = {'type': 'task', 'name': f'{self.run}_waveawipsgridded'}
                 deps.append(rocoto.add_dependency(dep_dict))
 
         dependencies = rocoto.create_dependency(dep_condition='and', dep=deps)
@@ -2508,7 +2558,7 @@ class GFSTasks(Tasks):
         # Build a dependency for the next forecast cycle
         # This only applies for the last GFS cycle
         dep_next_fcst_seg = None
-        if interval_gfs >= assim_freq:
+        if interval_gfs == assim_freq:
             deps = []
             dep_dict = {'type': 'task', 'name': 'gfs_fcst_seg0', 'offset':
                         f"{timedelta_to_HMS(self._base['interval_gfs'])}"}
@@ -2529,6 +2579,37 @@ class GFSTasks(Tasks):
                     dep_dict = {'type': 'streq', 'left': '@Y@m@d@H', 'right': skip_date}
                     deps.append(rocoto.add_dependency(dep_dict))
 
+            dep_next_fcst_seg = rocoto.create_dependency(dep_condition='or', dep=deps)
+
+        elif interval_gfs > assim_freq:
+            # If the GFS interval is greater than the assimilation frequency, then we need to
+            # check if the next forecast cycle is a gfs_cycle. If so, then we need the
+            # gfs_fcst_seg0 task to be completed before we can clean up the current cycle
+            sdate_gfs = self._base.get('SDATE_GFS')
+            edate = self._base.get('EDATE')
+            n_intervals = int((edate - sdate_gfs) // to_timedelta(f'{interval_gfs}H'))
+            cleanup_cycles_needing_gfs_fcst = []
+            # Build a list of cycles that need to wait for the next gfs_fcst_seg0 task
+            # to complete before cleanup. These cycles will be one assim_freq less than
+            # the gfs_cycles.
+            for i in range(n_intervals + 1):
+                gfs_cycle = sdate_gfs + to_timedelta(f'{i * interval_gfs}H')
+                cleanup_cycle = gfs_cycle - to_timedelta(f'{assim_freq}H')
+                cleanup_cycles_needing_gfs_fcst.append(cleanup_cycle.strftime("%Y%m%d%H"))
+
+            # Now check if the current cycle is equal to any of the cleanup cycles.
+            deps = []
+            for check_cycle in cleanup_cycles_needing_gfs_fcst:
+                dep_dict = {'type': 'streq', 'condition': 'not',
+                            'left': '@Y@m@d@H', 'right': check_cycle}
+                deps.append(rocoto.add_dependency(dep_dict))
+
+            dep_wait_on_fcst = rocoto.create_dependency(dep_condition='and', dep=deps)
+            dep_dict = {'type': 'task',
+                        'offset': f"{timedelta_to_HMS(to_timedelta(f'{assim_freq}H'))}",
+                        'name': 'gfs_fcst_seg0'}
+            dep_next_fcst = rocoto.add_dependency(dep_dict)
+            deps = [dep_wait_on_fcst, dep_next_fcst]
             dep_next_fcst_seg = rocoto.create_dependency(dep_condition='or', dep=deps)
 
         # Now start building RUN-specific dependencies
@@ -3347,6 +3428,10 @@ class GFSTasks(Tasks):
         else:
             dep_dict = {'type': 'task', 'name': f'{self.run}_esfc_gcycle'}
             deps.append(rocoto.add_dependency(dep_dict))
+            ens_run = self.options.get('eupd_cyc', 'gdas').lower()
+            if ens_run in ['gfs', 'both']:
+                dep_dict = {'type': 'metatask', 'name': f'{self.run}_ecmn'}
+                deps.append(rocoto.add_dependency(dep_dict))
         dependencies = rocoto.create_dependency(dep_condition='and', dep=deps)
 
         earcenvars = self.envars.copy()

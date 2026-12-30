@@ -20,7 +20,7 @@ if (( $# != 1 )); then
     echo "anal sfcanl_regrid sfcanl_gcycle analcalc analdiag anlstat fcst echgres"
     echo "upp atmos_products wdqms"
     echo "tracker genesis genesis_fsu"
-    echo "verfozn verfrad vminmon fit2obs metp arc_vrfy arc_tars cleanup"
+    echo "verfozn verfrad vminmon fit2obs metp arc_vrfy arc_tars cleanup fsm"
     echo "eobs ediag eupd ecen esfc_gcycle esfc_regrid efcs epos earc_vrfy earc_tars"
     echo "init_chem mom6ic oceanice_products"
     echo "waveinit waveprep wavepostgridded wavepostbndpnt wavepostbndpntbll wavepostpnt"
@@ -1221,6 +1221,14 @@ case ${step} in
     tasks_per_node=1
     threads_per_task=1
     memory="4096M"
+    ;;
+
+  "fsm")
+    walltime="06:00:00"
+    ntasks=1
+    tasks_per_node=1
+    threads_per_task=1
+    memory="20GB"
     ;;
 
   "stage_ic")
