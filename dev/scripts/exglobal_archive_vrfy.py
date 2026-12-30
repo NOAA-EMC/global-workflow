@@ -19,8 +19,7 @@ def main():
     archive = Archive(config)
 
     # Collect all archive variables in complete arch_dict for YAML templates
-    # Use static utility methods from ArchiveVrfyVars
-    arch_dict = ArchiveVrfyVars.get_all_yaml_vars(archive.task_config)
+    arch_dict = ArchiveVrfyVars(archive.task_config).get_all_yaml_vars()
 
     # Pass arch_dict to configure_vrfy which will render the Jinja2 YAML
     arcdir_set = archive.configure_vrfy(arch_dict)

@@ -1,0 +1,50 @@
+name: ci_pr_gate
+
+on:
+  workflow_call:
+    inputs:
+      machine:
+        required: true
+        type: string
+      pr_number:
+        required: true
+        type: string
+      run_id:
+        required: true
+        type: string
+      target_sha:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+# CI_RUN_ROOT is set by the GH "deployment" environment for the machine
+env:
+  PR_ROOT: ${{ vars.CI_RUN_ROOT }}/PR_${{ inputs.pr_number }}
+
+jobs:
+  gate:
+    name: Approve self-hosted runner usage
+    runs-on: ubuntu-slim
+    environment:
+      name: self-hosted-${{ inputs.machine }}
+      deployment: false
+    timeout-minutes: 30
+    steps:
+      - name: Await required approval
+        shell: bash
+        run: |
+          echo "Self-hosted runner use approved for '${{ inputs.machine }}'."
+
+  post_approval:
+    name: Run post-approval CI
+    needs: gate
+    uses: ./.github/workflows/ci_pr_run_tests.yaml
+    with:
+      machine: ${{ inputs.machine }}
+      pr_number: ${{ inputs.pr_number }}
+      run_id: ${{ inputs.run_id }}
+      target_sha: ${{ inputs.target_sha }}

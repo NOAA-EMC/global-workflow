@@ -1,46 +1,69 @@
-#!/bin/bash
+#! /usr/bin/env bash
+set -x
 
-date
-export PS4='+ $SECONDS + '
-set -xue
+source "${HOMEglobal}/ush/jjob_header.sh" -e "fsm" -c "base fsm"
 
-#-----------------------------------------------------------------------
-# GFS File Service Manager for ATMOS Prep Step
-#-----------------------------------------------------------------------
-pgm=$(basename "${BASH_SOURCE[0]}")
-export pgm
-export EXPDIR="${EXPDIR:-${HOMEglobal}/parm/config/${NET}}"
-export pid=${pid:-$$}
-export outid=${outid:-"LL${job}"}
-export DATA=${DATA:-${DATAROOT}/${jobid}}
-mkdir -p "${DATA}"
-cd "${DATA}"
-export cycle="t${cyc}z"
-setpdy.sh
-source ./PDY
+#{% if false %}
+source "${HOMEglobal}/ush/jjob_standard_vars.sh"
+#{% else %}
+#{% include jjob_var_setup.j2 %}
+#{% endif %}
 
-ROTDIR=$(compath.py "${envir}/${NET}/${gfs_ver}")
-export ROTDIR
+source "${USHglobal}/jjob_shell_setup.sh"
+# Set strict mode which will exit on error or undefined variable
+# and exit on error in a pipeline (e.g. if a command in "cmd | cmd2" fails)
+source "${USHglobal}/set_strict.sh"
+
+##############################################
+# Set date and cycle
+##############################################
+# shellcheck disable=SC2153
+GDATE=$(date --utc -d "${PDY} ${cyc} - ${assim_freq:-6} hours" +%Y%m%d%H)
+declare -rx GDATE
+declare -rx gPDY="${GDATE:0:8}"
+declare -rx gcyc="${GDATE:8:2}"
+
+# Construct COM variables
+if [[ "${RUN_ENVIR:-emc}" == "nco" ]]; then
+    ROTDIR=$(compath.py "${envir}/${NET}/${gfs_ver}")
+    export ROTDIR
+fi
 
 declare -rx COMIN="${ROTDIR}/${RUN}.${PDY}/${cyc}"
 
 declare -rx COMIN_ATMOS_HISTORY="${COMIN}/model/atmos/history"
 declare -rx COMIN_ATMOS_MASTER="${COMIN}/model/atmos/master"
-
 declare -rx COMIN_WAVE_HISTORY="${COMIN}/model/wave/history"
 declare -rx COMIN_OCEAN_HISTORY="${COMIN}/model/ocean/history"
 declare -rx COMIN_ICE_HISTORY="${COMIN}/model/ice/history"
 
-"${HOMEglobal}"/scripts/exglobal_fsm.sh
+##############################################
+# Begin JOB SPECIFIC work
+##############################################
+
+"${SCRglobal:-${SCRIPTSglobal}}/exglobal_fsm.sh" && true
 export err=$?
 if [[ ${err} -ne 0 ]]; then
-    err_exit "Failed to run the files system manager for!"
+    err_exit "Failed to run the File Service Manager for ${RUN} ${PDY}${cyc}"
 fi
 
-##################################################
+##############################################
+# End JOB SPECIFIC work
+##############################################
+
+##############################################
+# Final processing
+##############################################
+if [[ -e "${pgmout}" ]]; then
+    cat "${pgmout}"
+fi
+
+##########################################
 # Remove the Temporary working directory
-##################################################
-if [[ "${KEEPDATA^^}" != YES ]]; then
-    cd "${DATAROOT}"
+##########################################
+cd "${DATAROOT}" || true
+if [[ "${KEEPDATA}" == "NO" ]]; then
     rm -rf "${DATA}"
 fi
+
+exit 0

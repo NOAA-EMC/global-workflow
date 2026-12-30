@@ -1,0 +1,9 @@
+#! /usr/bin/env bash
+
+########## config.fsm ##########
+echo "BEGIN: config.fsm"
+
+# Get task specific resources
+source "${EXPDIR}/config.resources" fsm
+
+echo "END: config.fsm"
