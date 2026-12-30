@@ -168,7 +168,7 @@ EOF
 # Download stage: full HPSS paths. Upload-only: base names of staged files.
 resolve_files() {
     local hpss_dir hpss_list entry name duplicates input match
-    local -a requested hpss_dirs hpss_locations local_inputs matches
+    local -a requested=() hpss_dirs=() hpss_locations=() local_inputs=() matches=()
 
     mapfile -t hpss_locations < <(printf '%s' "${HPSS_LOCATIONS}" | awk 'NF')
     mapfile -t local_inputs < <(printf '%s' "${LOCAL_INPUTS}" | awk 'NF')
@@ -176,6 +176,9 @@ resolve_files() {
 
     for hpss_location in "${hpss_locations[@]}"; do
         if [[ "${hpss_location}" == *.tar ]]; then
+            require_cmd hsi "HPSS access is required to check ${hpss_location}"
+            hsi -q "ls -l ${hpss_location}" 2>&1 < /dev/null ||
+                fail "HPSS tar not found: ${hpss_location}"
             requested+=("${hpss_location}")
         else
             hpss_dirs+=("${hpss_location%/}")
@@ -450,7 +453,7 @@ while getopts "A:p:q:t:H:R:F:b:d:s:g:j:DUrLnh" opt; do
 done
 shift $((OPTIND - 1))
 
-# No stage flag means run everything
+# Combined stage aliases: neither stage flag or -UD means run everything.
 if [[ "${DO_DOWNLOAD}" == "NO" && "${DO_UPLOAD}" == "NO" ]]; then
     DO_DOWNLOAD="YES"
     DO_UPLOAD="YES"
