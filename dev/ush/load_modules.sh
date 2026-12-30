@@ -145,7 +145,7 @@ case "${MODULE_TYPE}" in
                     export LD_LIBRARY_PATH="${LD_LIBRARY_PATH}:/opt/cray/pe/mpich/8.1.29/ofi/intel/2022.1/lib"
                 fi
                 if [[ "${MACHINE_ID}" == "nimbus" ]]; then
-                    module_use "/lfs/work/alexander_richert/stack/spack-stack/envs/nco-sci-oneapi-2026.1.0/modules_flat/Core"
+                    module_use "/lfs-c1b/work/alexander_richert/stack/spack-stack/envs/nco-sci-oneapi-2026.1.0/modules_flat/Core"
                     module_load "${UFSDA_MODS}/nimbus.intel"
                 else
                     module_load "${UFSDA_MODS}/${MACHINE_ID}"
